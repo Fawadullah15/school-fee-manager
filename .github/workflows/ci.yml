@@ -37,6 +37,9 @@ jobs:
           backend/tests/test_dues.py
           backend/tests/test_health.py
           backend/tests/test_siblings.py
+          backend/tests/test_phase4_parent_portal.py
+          backend/tests/test_phase4b_attendance_exams.py
+          backend/tests/test_phase4c_transport_payroll_timetable.py
           -q -p no:warnings
 
   frontend-check:
