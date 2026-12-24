@@ -8,10 +8,10 @@ from sqlalchemy import (
     DateTime,
     Boolean,
 )
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class SMSMessage(Base):
+class SMSMessage(TenantMixin, Base):
     """
     SQLAlchemy model representing an SMS message in the local queue / history.
     Completely isolated from core financial tables.
@@ -54,7 +54,7 @@ class SMSMessage(Base):
         return f"<SMSMessage id={self.id} recipient='{self.recipient}' type='{self.message_type}' status='{self.status}'>"
 
 
-class SMSTemplate(Base):
+class SMSTemplate(TenantMixin, Base):
     """
     SQLAlchemy model representing a configurable SMS text template with safe placeholders.
     """

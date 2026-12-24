@@ -1,10 +1,10 @@
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Boolean, Date, DateTime, ForeignKey, UniqueConstraint, Text
 from sqlalchemy.orm import relationship
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class SchoolClass(Base):
+class SchoolClass(TenantMixin, Base):
     """
     Model representing a school class/grade (e.g. Nursery, Grade-1, Class 8, O-Levels).
     """
@@ -39,7 +39,7 @@ class SchoolClass(Base):
         return f"<SchoolClass id={self.id} name='{self.name}'>"
 
 
-class SchoolSection(Base):
+class SchoolSection(TenantMixin, Base):
     """
     Model representing a section under a class (e.g. Jasmine, Rose, Section-A, Blue).
     """
@@ -70,7 +70,7 @@ class SchoolSection(Base):
         return f"<SchoolSection id={self.id} class_id={self.class_id} name='{self.name}'>"
 
 
-class AcademicYear(Base):
+class AcademicYear(TenantMixin, Base):
     """
     Model representing an Academic Year session (e.g. 2024-25, 2025-26, 2026-27).
     Only one academic year should be flagged as is_current=True at a given time.
@@ -107,7 +107,7 @@ class AcademicYear(Base):
         return f"<AcademicYear id={self.id} name='{self.name}' is_current={self.is_current}>"
 
 
-class StudentEnrollment(Base):
+class StudentEnrollment(TenantMixin, Base):
     """
     Model representing a student's enrollment record for a specific academic year and class/section.
     Ensures full historical tracking across grades without modifying the permanent Student record.

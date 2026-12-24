@@ -17,10 +17,10 @@ from sqlalchemy import (
     Text,
     JSON,
 )
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class VoucherTemplate(Base):
+class VoucherTemplate(TenantMixin, Base):
     __tablename__ = "voucher_templates"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)

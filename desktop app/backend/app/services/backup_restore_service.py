@@ -78,6 +78,13 @@ def restore_json_bundle(
         raise AppException("Backup bundle has no tables data.", status_code=400)
 
     metadata = AppBase.metadata
+    # Phase 3: old bundles have no schools table; guarantee default
+    # school row so restored rows (school_id=1) satisfy the FK.
+    try:
+        from backend.app.db.tenancy import ensure_default_school
+        ensure_default_school(db)
+    except Exception:
+        pass
     restorable = []          # Table objects, FK-safe insert order
     skipped = []
     prepared: Dict[str, list] = {}

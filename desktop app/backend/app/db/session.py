@@ -59,7 +59,23 @@ else:
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+# Phase 3: session-level multi-school isolation (see app/db/tenancy.py)
+from backend.app.db.tenancy import register_tenancy_events as _register_tenancy
+_register_tenancy()
+
 Base = declarative_base()
+
+
+class TenantMixin:
+    """Phase 3 multi-school: every school-owned row carries school_id.
+
+    Default 1 = the original/default school, so existing single-school
+    data and code paths keep working. Session tenant events
+    (app/db/tenancy.py) stamp the active school on insert and filter
+    every ORM select to it.
+    """
+    from sqlalchemy import Column as _Column, ForeignKey as _FK, Integer as _Int
+    school_id = _Column(_Int, _FK("schools.id"), nullable=False, default=1, server_default="1", index=True)
 
 
 
@@ -136,6 +152,17 @@ def init_db() -> None:
         AppBase.metadata.create_all(bind=engine)
 
     _run_alembic_migrations(engine, existing_before, expected_tables)
+
+    # Phase 3: guarantee the default school row exists (id=1).
+    try:
+        from backend.app.db.tenancy import ensure_default_school
+        _db = SessionLocal()
+        try:
+            ensure_default_school(_db)
+        finally:
+            _db.close()
+    except Exception:
+        logger.warning("Default school seed skipped", exc_info=True)
 
     # Safe SQLite migration: Ensure performance indexes and schema integrity
     if database_url.startswith("sqlite"):
@@ -229,8 +256,8 @@ def init_db() -> None:
                 ay_count = conn.execute(text("SELECT COUNT(*) FROM academic_years;")).scalar()
                 if ay_count == 0:
                     conn.execute(text("""
-                        INSERT INTO academic_years (name, is_current, is_active, description, created_at, updated_at)
-                        VALUES ('2025-26', 1, 1, 'Current Academic Session', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+                        INSERT INTO academic_years (school_id, name, is_current, is_active, description, created_at, updated_at)
+                        VALUES (1, '2025-26', 1, 1, 'Current Academic Session', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
                     """))
                     conn.commit()
 
@@ -240,8 +267,8 @@ def init_db() -> None:
 
                 if curr_ay_id:
                     conn.execute(text(f"""
-                        INSERT OR IGNORE INTO student_enrollments (student_id, academic_year_id, class_name, section, status, created_at, updated_at)
-                        SELECT id, {curr_ay_id}, class_name, section, status, created_at, updated_at
+                        INSERT OR IGNORE INTO student_enrollments (school_id, student_id, academic_year_id, class_name, section, status, created_at, updated_at)
+                        SELECT school_id, id, {curr_ay_id}, class_name, section, status, created_at, updated_at
                         FROM students
                         WHERE id NOT IN (
                             SELECT student_id FROM student_enrollments WHERE academic_year_id = {curr_ay_id}
@@ -271,8 +298,8 @@ def init_db() -> None:
                     ]
                     for name, desc in default_cats:
                         conn.execute(text("""
-                            INSERT INTO expense_categories (name, description, is_active, created_at, updated_at)
-                            VALUES (:name, :desc, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+                            INSERT INTO expense_categories (school_id, name, description, is_active, created_at, updated_at)
+                            VALUES (1, :name, :desc, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
                         """), {"name": name, "desc": desc})
                     conn.commit()
 

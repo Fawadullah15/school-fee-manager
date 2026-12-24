@@ -505,6 +505,12 @@ export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOption
     const token = getAuthToken();
 
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+    // Phase 3 school switcher (super-admin): server ignores this for
+    // normal users, who are always scoped to their own school.
+    try {
+      const schoolId = typeof window !== "undefined" ? window.localStorage.getItem("sfm_school_id") : null;
+      if (schoolId) authHeaders["X-School-Id"] = schoolId;
+    } catch { /* storage unavailable */ }
 
 
 

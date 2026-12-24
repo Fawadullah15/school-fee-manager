@@ -6,10 +6,10 @@ from sqlalchemy import (
     Boolean,
     DateTime,
 )
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class User(Base):
+class User(TenantMixin, Base):
     """
     SQLAlchemy model representing a staff user in the local school fee management system.
     Supports 3-tier Role-Based Access Control (Administrator, Cashier, Viewer) and PIN authentication.
@@ -45,6 +45,9 @@ class User(Base):
     # never exported in backups (redacted) and never logged.
     totp_secret = Column(String(64), nullable=True)
     totp_enabled = Column(Boolean, default=False, nullable=False)
+    # Phase 3: platform super-admin (manages schools). Default False;
+    # first claim via POST /schools/bootstrap-super-admin.
+    is_super_admin = Column(Boolean, default=False, server_default='0', nullable=False)
 
     def __repr__(self):
         return f"<User id={self.id} username='{self.username}' role='{self.role}' active={self.is_active}>"

@@ -28,6 +28,17 @@ import {
 
 const SETTINGS_SECTIONS = [
   {
+    title: "Schools & Plan",
+    description:
+      "Your school, plan limits and usage. Platform super administrator can create schools and switch between them.",
+    href: "/settings/schools",
+    icon: School,
+    accent: "#2563EB",
+    accentBg: "#EFF6FF",
+    actionText: "Manage Schools",
+    tag: "Multi-School",
+  },
+  {
     title: "Software License & Activation",
     description:
       "View your installation authorization status, subscription term, cryptographic signature verification, or enter a new activation key.",

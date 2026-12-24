@@ -2,6 +2,27 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.3.0] - 2026-12-25 — Phase 3 commercial readiness
+
+- Multi-school tenancy: one system can now serve many schools with each
+  school's data fully separate (session-level isolation, cross-school
+  access returns not-found, cross-school writes refused). Existing data
+  migrates to the default school automatically (Alembic 007). Platform
+  super administrator creates schools and school admins and can switch
+  between schools; first super-admin is claimed once from Settings ->
+  Schools & Plan.
+- Plan tiers Trial/Basic/Pro with student/user limits and expiry in
+  code and on the Schools & Plan screen. Enforcement stays OFF unless
+  LICENSE_AUTH_ENABLED=true; no prices are shown.
+- Sales kit: public landing page (/landing), one-page sales sheet
+  (docs/sales), demo-school seed script (tools/seed_demo_school.py).
+- Support basics: docs/SUPPORT.md, GitHub issue templates, help entry
+  on the Schools & Plan screen.
+- Draft terms/privacy (docs/TERMS_DRAFT.md, docs/PRIVACY_DRAFT.md,
+  marked for lawyer review) and later-decision notes for hosting,
+  custom domain and WhatsApp Business API (docs/LATER_DECISIONS.md).
+  No purchases or signups made.
+
 ## [1.2.0] - 2026-12-25 — Phase 2 backend
 
 - Database migrations now run automatically on startup (Alembic): existing

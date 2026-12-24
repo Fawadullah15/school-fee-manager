@@ -2,10 +2,10 @@ from datetime import datetime, timezone, date
 from sqlalchemy import Column, Integer, String, Float, Date, DateTime, Boolean, Text, ForeignKey
 from sqlalchemy.orm import relationship
 
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class ExpenseCategory(Base):
+class ExpenseCategory(TenantMixin, Base):
     __tablename__ = "expense_categories"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -30,7 +30,7 @@ class ExpenseCategory(Base):
         return f"<ExpenseCategory id={self.id} name='{self.name}'>"
 
 
-class Expense(Base):
+class Expense(TenantMixin, Base):
     __tablename__ = "expenses"
 
     id = Column(Integer, primary_key=True, index=True)

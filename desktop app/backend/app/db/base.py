@@ -1,6 +1,7 @@
 # Import all models here so that Alembic and Base.metadata have access to them
 from backend.app.db.session import Base
 from backend.app.models.settings import SystemSetting
+from backend.app.models.school import School
 from backend.app.models.student import Student
 from backend.app.models.fee_structure import (
     FeeHead,
@@ -31,6 +32,7 @@ from backend.app.modules.sms.models import SMSMessage, SMSTemplate
 __all__ = [
     "Base",
     "SystemSetting",
+    "School",
     "Student",
     "StudentSibling",
     "FeeHead",

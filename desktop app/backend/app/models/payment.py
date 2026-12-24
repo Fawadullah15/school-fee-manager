@@ -11,10 +11,10 @@ from sqlalchemy import (
     Index,
 )
 from sqlalchemy.orm import relationship
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class Payment(Base):
+class Payment(TenantMixin, Base):
     """
     SQLAlchemy model representing a payment transaction collected from a student/guardian.
     """
@@ -67,7 +67,7 @@ class Payment(Base):
         return f"<Payment id={self.id} receipt='{self.receipt_number}' student_id={self.student_id} amount={self.amount}>"
 
 
-class PaymentAllocation(Base):
+class PaymentAllocation(TenantMixin, Base):
     """
     SQLAlchemy model representing the allocation of a Payment amount
     against a specific MonthlyFee voucher record.

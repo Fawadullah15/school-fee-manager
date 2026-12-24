@@ -1,0 +1,224 @@
+"""Phase 3: multi-school management + licensing screen data.
+
+- Super-admin manages schools and their admins.
+- Normal users only ever see their own school.
+- First super-admin is claimed once by an existing Administrator via
+  POST /schools/bootstrap-super-admin (no default credentials).
+- Plan enforcement stays OFF unless LICENSE_AUTH_ENABLED=true.
+"""
+import re
+from datetime import datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from backend.app.core.auth_deps import (
+    get_current_user,
+    require_admin,
+    require_super_admin,
+)
+from backend.app.core.config import settings
+from backend.app.core.security import hash_pin
+from backend.app.db.session import get_db
+from backend.app.db.tenancy import active_tenant
+from backend.app.models.school import PLAN_TIERS, School
+from backend.app.models.student import Student
+from backend.app.models.user import User
+from backend.app.services.plan_service import PLANS, plan_limits, school_expired
+
+router = APIRouter()
+
+
+class SchoolCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=200)
+    slug: Optional[str] = Field(None, max_length=80)
+    plan: str = Field("Trial")
+    admin_name: Optional[str] = None
+    admin_username: Optional[str] = None
+    admin_pin: Optional[str] = None
+
+
+class SchoolUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+    plan: Optional[str] = None
+    plan_expires_at: Optional[datetime] = None
+    logo_url: Optional[str] = None
+    primary_color: Optional[str] = None
+    contact_phone: Optional[str] = None
+    address: Optional[str] = None
+
+
+def _slugify(text):
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or "school"
+
+
+def _serialize(db, school):
+    students = db.query(Student).filter(Student.school_id == school.id).count()
+    users = db.query(User).filter(User.school_id == school.id).count()
+    limits = plan_limits(school.plan)
+    return {
+        "id": school.id,
+        "name": school.name,
+        "slug": school.slug,
+        "is_active": school.is_active,
+        "plan": school.plan,
+        "plan_expires_at": (
+            school.plan_expires_at.isoformat() if school.plan_expires_at else None
+        ),
+        "expired": school_expired(school),
+        "logo_url": school.logo_url,
+        "primary_color": school.primary_color,
+        "contact_phone": school.contact_phone,
+        "address": school.address,
+        "usage": {"students": students, "users": users},
+        "limits": limits,
+        "licensing_enforced": bool(settings.LICENSE_AUTH_ENABLED),
+    }
+
+
+@router.get("/plans", summary="Plan tiers (no prices; pricing is a later decision)")
+def list_plans(current_user: User = Depends(get_current_user)):
+    return {
+        "licensing_enforced": bool(settings.LICENSE_AUTH_ENABLED),
+        "plans": [
+            {"name": name, **limits} for name, limits in PLANS.items()
+        ],
+    }
+
+
+@router.get("", summary="List schools (super-admin: all; others: own school)")
+def list_schools(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if getattr(current_user, "is_super_admin", False):
+        schools = db.query(School).order_by(School.id).all()
+    else:
+        schools = (
+            db.query(School)
+            .filter(School.id == (current_user.school_id or 1))
+            .all()
+        )
+    return [_serialize(db, s) for s in schools]
+
+
+@router.get("/current", summary="Current school + plan/usage (licensing screen)")
+def current_school(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    school_id = active_tenant(db) or current_user.school_id or 1
+    school = db.query(School).filter(School.id == school_id).first()
+    if not school:
+        raise HTTPException(status_code=404, detail="School not found.")
+    data = _serialize(db, school)
+    data["is_super_admin"] = bool(getattr(current_user, "is_super_admin", False))
+    return data
+
+
+@router.post(
+    "/bootstrap-super-admin",
+    summary="Claim platform super-admin (once, by an Administrator)",
+)
+def bootstrap_super_admin(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    # Platform view for this check: clear tenant filter on users.
+    db.info.pop("tenant_school_id", None)
+    existing = db.query(User).filter(User.is_super_admin.is_(True)).first()
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A super administrator already exists.",
+        )
+    user = db.query(User).filter(User.id == current_user.id).first()
+    user.is_super_admin = True
+    db.commit()
+    return {"is_super_admin": True, "username": user.username}
+
+
+@router.post("", status_code=status.HTTP_201_CREATED,
+             summary="Create a school (super-admin)")
+def create_school(
+    payload: SchoolCreate,
+    current_user: User = Depends(require_super_admin),
+    db: Session = Depends(get_db),
+):
+    if payload.plan not in PLAN_TIERS:
+        raise HTTPException(status_code=422, detail="Unknown plan tier.")
+    slug = _slugify(payload.slug or payload.name)
+    if db.query(School).filter(School.slug == slug).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A school with this slug already exists.",
+        )
+    school = School(name=payload.name.strip(), slug=slug, plan=payload.plan)
+    db.add(school)
+    db.flush()
+
+    admin_created = None
+    if payload.admin_username:
+        if not payload.admin_pin or len(payload.admin_pin) < 4:
+            db.rollback()
+            raise HTTPException(
+                status_code=422,
+                detail="School admin PIN must be at least 4 characters.",
+            )
+        if db.query(User).filter(
+            User.username == payload.admin_username
+        ).first():
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="That username is already taken.",
+            )
+        admin = User(
+            name=payload.admin_name or "School Administrator",
+            username=payload.admin_username,
+            pin_hash=hash_pin(payload.admin_pin),
+            role="Administrator",
+            is_active=True,
+            school_id=school.id,
+        )
+        db.add(admin)
+        admin_created = payload.admin_username
+    db.commit()
+    db.refresh(school)
+    data = _serialize(db, school)
+    data["admin_username"] = admin_created
+    return data
+
+
+@router.patch("/{school_id}", summary="Update school / plan / branding")
+def update_school(
+    school_id: int,
+    payload: SchoolUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    is_super = bool(getattr(current_user, "is_super_admin", False))
+    own = (current_user.school_id or 1) == school_id
+    if not is_super and not (own and current_user.role in ("Administrator", "Admin")):
+        raise HTTPException(status_code=403, detail="Not allowed for this school.")
+    school = db.query(School).filter(School.id == school_id).first()
+    if not school:
+        raise HTTPException(status_code=404, detail="School not found.")
+    updates = payload.model_dump(exclude_unset=True)
+    if not is_super:
+        # School admins may edit branding/contact only, never plan/status.
+        updates = {
+            k: v for k, v in updates.items()
+            if k in ("name", "logo_url", "primary_color", "contact_phone", "address")
+        }
+    if "plan" in updates and updates["plan"] not in PLAN_TIERS:
+        raise HTTPException(status_code=422, detail="Unknown plan tier.")
+    for key, value in updates.items():
+        setattr(school, key, value)
+    db.commit()
+    db.refresh(school)
+    return _serialize(db, school)

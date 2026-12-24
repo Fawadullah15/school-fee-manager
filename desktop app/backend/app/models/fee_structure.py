@@ -10,10 +10,10 @@ from sqlalchemy import (
     ForeignKey,
 )
 from sqlalchemy.orm import relationship
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class FeeHead(Base):
+class FeeHead(TenantMixin, Base):
     """
     SQLAlchemy model representing a configurable fee category (e.g. Tuition Fee,
     Admission Fee, Exam Fee, Transport, Computer Fee, Lab Charges).
@@ -50,7 +50,7 @@ class FeeHead(Base):
         return f"<FeeHead id={self.id} name={self.name} type={self.fee_type} default_amount={self.default_amount}>"
 
 
-class FeeStructure(Base):
+class FeeStructure(TenantMixin, Base):
     """
     SQLAlchemy model representing a class-wise fee schedule template
     for a specific academic period (e.g. Class 5 Standard Fee 2026-2027).
@@ -103,7 +103,7 @@ class FeeStructure(Base):
         return f"<FeeStructure id={self.id} class_name={self.class_name} name={self.name}>"
 
 
-class FeeStructureItem(Base):
+class FeeStructureItem(TenantMixin, Base):
     """
     SQLAlchemy model representing an individual fee head amount configured
     within a Class Fee Structure (e.g. Class 5 -> Tuition Fee = Rs. 5,000).
@@ -145,7 +145,7 @@ class FeeStructureItem(Base):
         return f"<FeeStructureItem id={self.id} head_id={self.fee_head_id} amount={self.amount}>"
 
 
-class StudentConcession(Base):
+class StudentConcession(TenantMixin, Base):
     """
     SQLAlchemy model representing an individual student concession/scholarship rule
     applied to a specific fee head (e.g. Ali Khan -> 20% concession on Tuition Fee).

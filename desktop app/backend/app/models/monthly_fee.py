@@ -12,10 +12,10 @@ from sqlalchemy import (
     Index,
 )
 from sqlalchemy.orm import relationship
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class FeeGenerationBatch(Base):
+class FeeGenerationBatch(TenantMixin, Base):
     """
     SQLAlchemy model representing an execution batch of monthly fee generation
     for audit tracking, reporting, and rollback reference.
@@ -53,7 +53,7 @@ class FeeGenerationBatch(Base):
         return f"<FeeGenerationBatch id={self.id} period='{self.billing_period}' generated={self.fees_generated}>"
 
 
-class MonthlyFee(Base):
+class MonthlyFee(TenantMixin, Base):
     """
     SQLAlchemy model representing an actual generated monthly fee record/voucher
     for a specific student and billing period.
@@ -140,7 +140,7 @@ class MonthlyFee(Base):
         return f"<MonthlyFee id={self.id} student_id={self.student_id} period='{self.billing_period}' total={self.total_due}>"
 
 
-class MonthlyFeeItem(Base):
+class MonthlyFeeItem(TenantMixin, Base):
     """
     SQLAlchemy model representing an itemized snapshot row inside a MonthlyFee voucher
     (e.g. Tuition Fee: Base Rs. 5000, Concession Rs. 1000, Final Rs. 4000).

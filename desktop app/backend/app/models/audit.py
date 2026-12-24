@@ -9,10 +9,10 @@ from sqlalchemy import (
     Index,
 )
 
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class AuditLog(Base):
+class AuditLog(TenantMixin, Base):
     """
     Append-only audit trail model recording security, user, financial, and system events.
     Never stores plaintext credentials, PINs, or sensitive tokens.

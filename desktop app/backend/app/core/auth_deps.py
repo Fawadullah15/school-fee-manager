@@ -5,6 +5,7 @@ from backend.app.db.session import get_db
 from backend.app.models.user import User
 from backend.app.core.security import decode_access_token
 from backend.app.core.config import settings
+from backend.app.db.tenancy import apply_tenant_context
 
 
 def get_token_from_header(
@@ -27,6 +28,7 @@ def get_token_from_header(
 
 def get_current_user(
     token: Optional[str] = Depends(get_token_from_header),
+    x_school_id: Optional[str] = Header(None, alias="X-School-Id"),
     db: Session = Depends(get_db),
 ) -> User:
     """
@@ -61,11 +63,15 @@ def get_current_user(
             detail="This staff account has been disabled. Please contact the administrator.",
         )
 
+    # Phase 3: scope every query in this request to the user's school
+    # (super-admin may switch via X-School-Id header).
+    apply_tenant_context(db, user, x_school_id)
     return user
 
 
 def get_current_user_optional(
     token: Optional[str] = Depends(get_token_from_header),
+    x_school_id: Optional[str] = Header(None, alias="X-School-Id"),
     db: Session = Depends(get_db),
 ) -> Optional[User]:
     """
@@ -81,6 +87,7 @@ def get_current_user_optional(
         user = db.query(User).filter(User.username == payload["sub"]).first()
         if not user or not user.is_active:
             return None
+        apply_tenant_context(db, user, x_school_id)
         return user
     except Exception:
         return None
@@ -176,3 +183,15 @@ def require_module(module_name: str):
         return license_data
     return _module_dependency
 
+
+
+def require_super_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Phase 3: platform super-admin only (school management)."""
+    if not getattr(current_user, "is_super_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Super administrator permission required.",
+        )
+    return current_user

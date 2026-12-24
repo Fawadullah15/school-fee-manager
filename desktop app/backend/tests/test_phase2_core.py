@@ -60,6 +60,11 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     eng = create_engine(f"sqlite:///{tmp_path}/old.db")
     base.Base.metadata.create_all(eng)
     with eng.begin() as conn:
+        # Phase 3: default school row for FK (school_id defaults to 1)
+        conn.execute(text(
+            "INSERT INTO schools (id, name, slug, is_active, plan,"
+            " created_at, updated_at) VALUES (1,'Default School','default',"
+            " 1,'Trial',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"))
         conn.execute(text("ALTER TABLE users DROP COLUMN totp_secret"))
         conn.execute(text("ALTER TABLE users DROP COLUMN totp_enabled"))
         for ix in (
@@ -89,7 +94,7 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "006_phase2"
+        ).scalar() == "007_phase3_tenancy"
         row = conn.execute(
             text("SELECT username, totp_enabled FROM users")
         ).one()
@@ -105,7 +110,7 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng2.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "006_phase2"
+        ).scalar() == "007_phase3_tenancy"
 
 
 # ------------------------------------------------------------------- restore
@@ -131,6 +136,8 @@ def test_restore_dry_run_and_real_on_disposable_db(tmp_path):
     eng = create_engine(f"sqlite:///{tmp_path}/restore.db")
     base.Base.metadata.create_all(eng)
     session = sessionmaker(bind=eng)()
+    from backend.app.db.tenancy import ensure_default_school
+    ensure_default_school(session)
     session.add(User(name="Keep Admin", username="keep_admin_p2",
                      pin_hash="original-hash", role="Administrator",
                      is_active=True))

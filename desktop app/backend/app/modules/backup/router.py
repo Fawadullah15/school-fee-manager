@@ -374,6 +374,19 @@ def restore_json_backup(
     Staff users and licence state are never restored. Use dry_run=true
     first to preview record counts without changing anything.
     """
+    # Phase 3 multi-school safety: a full restore replaces ALL schools'
+    # data, so once more than one school exists only the super-admin
+    # may run it (single-school installs keep the old admin flow).
+    from backend.app.models.school import School
+    if db.query(School).count() > 1 and not getattr(
+        current_user, "is_super_admin", False
+    ):
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=403,
+            detail="Full restore needs the super administrator when "
+                   "multiple schools exist.",
+        )
     from backend.app.services.backup_restore_service import restore_json_bundle
 
     return restore_json_bundle(

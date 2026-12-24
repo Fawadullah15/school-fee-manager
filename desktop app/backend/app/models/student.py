@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index, desc
 from sqlalchemy.orm import relationship
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 from backend.app.models.academic import StudentEnrollment
 
 
 
-class Student(Base):
+class Student(TenantMixin, Base):
     """
     SQLAlchemy model representing a school student record.
     Acts as the foundational entity for fee allocations, monthly billing vouchers,

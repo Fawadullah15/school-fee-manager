@@ -20,11 +20,14 @@ from backend.app.db.session import engine, SessionLocal, get_db
 from backend.app.models.user import User
 from backend.app.core.security import hash_pin, decode_access_token
 from backend.app.core.auth_deps import get_current_user, get_token_from_header
+from backend.app.db.tenancy import apply_tenant_context
+from fastapi import Header as _Header
 from backend.app.main import app
 
 
 def override_get_current_user(
     token: Optional[str] = Depends(get_token_from_header),
+    x_school_id: Optional[str] = _Header(None, alias="X-School-Id"),
     db: Session = Depends(get_db),
 ) -> User:
     """
@@ -60,7 +63,7 @@ def override_get_current_user(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="This staff account has been disabled.",
             )
-        db.commit()
+        apply_tenant_context(db, user, x_school_id)
         return user
 
     # Default fallback for unannotated functional test calls
@@ -76,7 +79,7 @@ def override_get_current_user(
         db.add(admin)
         db.commit()
         db.refresh(admin)
-    db.commit()
+    apply_tenant_context(db, admin, x_school_id)
     return admin
 
 

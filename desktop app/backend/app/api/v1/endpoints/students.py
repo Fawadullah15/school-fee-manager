@@ -60,6 +60,13 @@ def create_student(
     current_user: Optional[User] = Depends(require_cashier_or_admin),
     db: Session = Depends(get_db),
 ) -> StudentResponse:
+    # Phase 3 plan limits — no-op unless LICENSE_AUTH_ENABLED=true.
+    from backend.app.models.school import School
+    from backend.app.services.plan_service import enforce_plan
+    _school = db.query(School).filter(
+        School.id == (getattr(current_user, "school_id", None) or 1)
+    ).first()
+    enforce_plan(db, _school, resource="students")
     return student_service.create_student(db=db, student_in=student_in)
 
 

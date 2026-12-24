@@ -6,10 +6,10 @@ from sqlalchemy import (
     ForeignKey,
     UniqueConstraint,
 )
-from backend.app.db.session import Base
+from backend.app.db.session import Base, TenantMixin
 
 
-class StudentSibling(Base):
+class StudentSibling(TenantMixin, Base):
     """
     Direct student-to-student two-way sibling relationship table.
     Stores normalized pairs (student_id_1 < student_id_2) to ensure
