@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui/LoadingState";
@@ -19,6 +20,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
   error = null,
   onRetry,
 }) => {
+  const { t } = useLanguage();
   const paidPct = feeStatus?.paid_percentage || 0;
   const partialPct = feeStatus?.partial_percentage || 0;
   const unpaidPct = feeStatus?.unpaid_percentage || 0;
@@ -30,7 +32,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <PieChart size={18} color="var(--color-primary)" />
-            <span>Fee Status Distribution</span>
+            <span>{t("feeStatusDistribution")}</span>
           </div>
         }
         subtitle="Current billing cycle collection progress"
@@ -48,7 +50,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
               }}
             >
               <RefreshCw size={12} />
-              <span>Retry</span>
+              <span>{t("retry")}</span>
             </button>
           ) : (
             <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
@@ -159,7 +161,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
                   <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-success)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <CheckCircle2 size={12} />
-                    <span>Paid</span>
+                    <span>{t("paid")}</span>
                   </span>
                   <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-success)" }}>
                     {paidPct}%
@@ -185,7 +187,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
                   <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-warning)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <AlertTriangle size={12} />
-                    <span>Partial</span>
+                    <span>{t("partial")}</span>
                   </span>
                   <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-warning)" }}>
                     {partialPct}%
@@ -211,7 +213,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
                   <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-error)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
                     <AlertCircle size={12} />
-                    <span>Unpaid</span>
+                    <span>{t("unpaid")}</span>
                   </span>
                   <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-error)" }}>
                     {unpaidPct}%

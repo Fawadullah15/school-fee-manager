@@ -1,0 +1,43 @@
+{
+  "background_color": "#FFFFFF",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "description": "School fee management for staff and parents: fees, receipts, homework diary, leave applications and notices. English and Urdu.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icons/maskable-512.png",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "lang": "en",
+  "name": "School Fee Manager",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Fee Manager",
+  "start_url": "/parent",
+  "theme_color": "#2563EB"
+}

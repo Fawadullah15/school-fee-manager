@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import { DuesSummaryData } from "@/types/dues";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { AlertCircle, Users, Clock, ArrowUpRight, CheckCircle2 } from "lucide-react";
@@ -14,6 +15,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
   summary,
   isLoading = false,
 }) => {
+  const { t } = useLanguage();
   if (isLoading) {
     return (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
@@ -56,7 +58,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Total Outstanding Dues
+            {t("totalOutstandingDues")}
           </span>
           <div
             style={{
@@ -98,7 +100,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Students With Dues
+            {t("studentsWithDues")}
           </span>
           <div
             style={{
@@ -140,7 +142,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Prior Period Arrears
+            {t("priorPeriodArrears")}
           </span>
           <div
             style={{
@@ -182,7 +184,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Oldest Unpaid Age
+            {t("oldestUnpaidAge")}
           </span>
           <div
             style={{

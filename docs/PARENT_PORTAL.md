@@ -38,3 +38,26 @@ No paid SMS is needed — the school office issues the PIN.
 - Parent PINs are stored hashed, never shown after creation, and are
   not included in backup exports (accounts are preserved on restore,
   like staff users).
+
+## Homework diary & leave applications (Phase 5)
+
+- **Homework**: staff use the **Homework Diary** page to add homework
+  per class, subject and date (section optional — empty means all
+  sections; draft entries stay hidden). Parents see published homework
+  for their children's class/section in the portal, labelled with the
+  child it is for.
+- **Leave**: a parent applies for a linked child with dates and a
+  reason, and can cancel while it is pending. The administrator
+  approves or rejects it (with an optional note) on the **Leave
+  Applications** page. Approving marks **Leave** in attendance for
+  every date in the range — creating attendance rows when missing and
+  overwriting an earlier Present/Absent mark, with the application
+  number in the remark. Rejecting or cancelling never changes
+  attendance. Parents see the status and the school's note.
+- **Urdu**: the portal has an اردو / English switch; Urdu is
+  right-to-left. The choice is remembered on the device.
+- **Install the app (PWA)**: on a phone, open the portal and use the
+  browser menu "Add to Home Screen" / "Install app". The installed app
+  opens the parent portal and shows a basic offline shell without
+  internet; fee, homework and leave data always load fresh from the
+  school system and are never stored by the offline shell.

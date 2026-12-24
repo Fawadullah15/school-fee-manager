@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -26,10 +27,10 @@ export interface StudentTableProps {
 
 /** Return status badge variant and label */
 function statusBadge(student: Student): { variant: "success" | "neutral" | "warning"; label: string } {
-  if (student.status === "Active") return { variant: "success", label: "Active" };
-  if (student.status === "Graduated") return { variant: "warning", label: "Graduated" };
-  if (student.status === "Left") return { variant: "neutral", label: "Left School" };
-  return { variant: "success", label: "Active" };
+  if (student.status === "Active") return { variant: "success", label: "active" };
+  if (student.status === "Graduated") return { variant: "warning", label: "graduated" };
+  if (student.status === "Left") return { variant: "neutral", label: "leftSchool" };
+  return { variant: "success", label: "active" };
 }
 
 const iconBtn = (color?: string): React.CSSProperties => ({
@@ -56,6 +57,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
   onWhatsAppReminder,
 }) => {
   const { canManageStudents } = useAuth();
+  const { t } = useLanguage();
 
   if (isLoading && students.length === 0) {
     return (
@@ -107,14 +109,14 @@ export const StudentTable: React.FC<StudentTableProps> = ({
       <Table>
         <Thead>
           <Tr>
-            <Th>Student ID</Th>
-            <Th>Student Name</Th>
-            <Th>Father / Guardian</Th>
-            <Th>Class & Section</Th>
-            <Th>Phone Number</Th>
-            <Th>Monthly Fee</Th>
-            <Th>Status</Th>
-            <Th style={{ textAlign: "right" }}>Actions</Th>
+            <Th>{t("studentId")}</Th>
+            <Th>{t("studentName")}</Th>
+            <Th>{t("fatherGuardian")}</Th>
+            <Th>{t("classSection")}</Th>
+            <Th>{t("phoneNumber")}</Th>
+            <Th>{t("monthlyFee")}</Th>
+            <Th>{t("status")}</Th>
+            <Th style={{ textAlign: "right" }}>{t("actions")}</Th>
           </Tr>
         </Thead>
         <Tbody>
@@ -214,7 +216,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
 
                 {/* Status Badge */}
                 <Td>
-                  <Badge variant={variant}>{label}</Badge>
+                  <Badge variant={variant}>{t(label as "active" | "graduated" | "leftSchool")}</Badge>
                 </Td>
 
                 {/* Actions */}

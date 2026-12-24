@@ -2,6 +2,29 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.7.0] - 2026-12-25 — Phase 5 parent engagement
+
+- Homework diary: staff add/edit/delete homework per class, subject and
+  date (optional section, draft/published) on the new Homework Diary
+  page; parents see only published homework for their linked
+  children's class/section in the Parent Portal.
+- Leave applications: parents apply for a linked child (dates/reason)
+  and can cancel while pending; the administrator approves/rejects
+  with an optional note on the new Leave Applications page; parents
+  see the status and note. Approved leave marks Leave in attendance
+  for every date in the range (rows created when missing, earlier
+  marks overwritten; rejected/cancelled leave never touches
+  attendance).
+- Full Urdu: parent portal, dashboard, students, fee collection, dues
+  and settings basics translated with correct RTL (Noto Nastaliq);
+  English toggle kept, including a language switch on /parent.
+- PWA: installable app — web app manifest, branded icons, theme
+  colour and a service worker with an offline shell that never caches
+  API/auth responses.
+- Alembic 011 (homework_entries, leave_applications; tenant-scoped,
+  idempotent). Phase roadmap recorded in docs/PHASE_PLAN.md
+  (Phase 6 school operations, Phase 7 growth, Phase 8 later paid).
+
 ## [1.6.0] - 2026-12-25 — Phase 4 parallel merge fix
 
 - Parent portal (Phase 4A), attendance/exams (4B) and transport/payroll/

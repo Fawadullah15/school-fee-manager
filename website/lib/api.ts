@@ -3433,3 +3433,33 @@ export async function fetchResultCardObjectUrl(studentId: number, termId: number
   const blob = await fetchBlobFromApi(`/exams/result-card/${studentId}.pdf?exam_term_id=${termId}`);
   return URL.createObjectURL(blob);
 }
+
+// --- Phase 5: Homework diary + leave applications (staff side) ---
+export type Phase5Record = Record<string, any>;
+export async function getHomework(params?: Phase5Record): Promise<Phase5Record[]> {
+  const qs = new URLSearchParams();
+  Object.entries(params || {}).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") qs.append(k, String(v));
+  });
+  const suffix = qs.toString() ? `?${qs}` : "";
+  return await fetchFromApi<Phase5Record[]>(`/homework${suffix}`);
+}
+export async function createHomework(payload: Phase5Record): Promise<Phase5Record> {
+  return await fetchFromApi<Phase5Record>("/homework", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function updateHomework(id: number, payload: Phase5Record): Promise<Phase5Record> {
+  return await fetchFromApi<Phase5Record>(`/homework/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+}
+export async function deleteHomework(id: number): Promise<Phase5Record> {
+  return await fetchFromApi<Phase5Record>(`/homework/${id}`, { method: "DELETE" });
+}
+export async function getLeaveApplications(statusFilter?: string): Promise<Phase5Record[]> {
+  const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
+  return await fetchFromApi<Phase5Record[]>(`/leave-applications${qs}`);
+}
+export async function decideLeaveApplication(id: number, decision: string, adminNote?: string): Promise<Phase5Record> {
+  return await fetchFromApi<Phase5Record>(`/leave-applications/${id}/decision`, {
+    method: "POST",
+    body: JSON.stringify({ decision, admin_note: adminNote || undefined }),
+  });
+}

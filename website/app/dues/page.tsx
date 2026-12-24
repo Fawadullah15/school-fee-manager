@@ -202,7 +202,7 @@ export default function OutstandingDuesPage() {
     router.push(`/payments?student_id=${student.student_id}`);
   };
 
-  // Export CSV
+  // {t("exportCsv")}
   const handleExportCSV = () => {
     if (students.length === 0) {
       toastError("Export Failed", "No student records match the current filter.");
@@ -305,9 +305,7 @@ export default function OutstandingDuesPage() {
                 if (activeTab === "students") fetchStudentDues();
                 if (activeTab === "classes") fetchClassDues();
               }}
-            >
-              Refresh
-            </Button>
+            >{t("refresh")}</Button>
 
             <Button
               variant="outline"
@@ -315,7 +313,7 @@ export default function OutstandingDuesPage() {
               icon={<Download size={14} />}
               onClick={handleExportCSV}
             >
-              Export CSV
+              {t("exportCsv")}
             </Button>
 
             <Button
@@ -324,7 +322,7 @@ export default function OutstandingDuesPage() {
               icon={<Printer size={14} />}
               onClick={handlePrint}
             >
-              Print Report
+              {t("printReport")}
             </Button>
           </div>
         </div>
@@ -369,7 +367,7 @@ export default function OutstandingDuesPage() {
             }}
           >
             <Users size={15} />
-            <span>Student Dues List ({totalStudents})</span>
+            <span>{t("studentDuesList")} ({totalStudents})</span>
           </button>
 
           <button
@@ -390,7 +388,7 @@ export default function OutstandingDuesPage() {
             }}
           >
             <Layers size={15} />
-            <span>Class-wise Summary ({classItems.length})</span>
+            <span>{t("classWiseSummary")} ({classItems.length})</span>
           </button>
         </div>
 

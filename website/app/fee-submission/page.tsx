@@ -375,9 +375,9 @@ export default function FeeSubmissionPage() {
               onClick={() => setActiveTab(activeTab === "counter" ? "receipts" : "counter")}
               style={{ fontWeight: 600 }}
             >
-              {activeTab === "counter" ? "Payment Receipts & Bulk Print" : "Fee Collection Counter"}
+              {activeTab === "counter" ? t("paymentReceiptsBulkPrint") : t("feeCollectionCounter")}
             </Button>
-            <Badge variant="info">Counter Cashier Mode</Badge>
+            <Badge variant="info">{t("counterCashierMode")}</Badge>
           </div>
         </div>
 
@@ -410,7 +410,7 @@ export default function FeeSubmissionPage() {
             }}
           >
             <CreditCard size={15} />
-            <span>Fee Collection Counter</span>
+            <span>{t("feeCollectionCounter")}</span>
           </button>
 
           <button
@@ -432,7 +432,7 @@ export default function FeeSubmissionPage() {
             }}
           >
             <Receipt size={15} />
-            <span>Payment Receipts & Bulk Print</span>
+            <span>{t("paymentReceiptsBulkPrint")}</span>
           </button>
         </div>
 
@@ -515,7 +515,7 @@ export default function FeeSubmissionPage() {
             title={
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Search size={18} color="var(--color-primary)" />
-                <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>Search & Select Student</span>
+                <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>{t("searchSelectStudent")}</span>
               </div>
             }
             subtitle="Look up student by full name, admission ID (e.g. ST-1001), or class"

@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
-import { useLanguage } from "@/lib/i18n-context";
+import { useLanguage, TranslationKey } from "@/lib/i18n-context";
 import {
   Palette,
   ShieldCheck,
@@ -220,9 +220,29 @@ const SETTINGS_SECTIONS = [
   },
 ];
 
+const SETTINGS_TITLE_KEYS: Record<string, TranslationKey> = {
+  "/settings/schools": "setSchoolsPlan",
+  "/settings/parent-portal": "setParentPortal",
+  "/settings/license": "setLicense",
+  "/settings/profile": "setProfile",
+  "/settings/whatsapp": "setWhatsapp",
+  "/settings/gsm": "setGsm",
+  "/settings/archived": "setArchived",
+  "/settings/classes": "setClasses",
+  "/settings/fees": "setFees",
+  "/settings/voucher-customization": "setVoucher",
+  "/settings/users": "setUsers",
+  "/settings/security": "setSecurity",
+  "/settings/backup": "setBackup",
+  "/settings/appearance": "setAppearance",
+  "/settings/audit": "setAudit",
+  "/settings/reset": "setReset",
+  "/settings/about": "setAbout"
+};
+
 export default function SettingsIndexPage() {
   const { isViewer, isAdmin, isLoading: isAuthLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   if (!isAuthLoading && isViewer) {
     return (
@@ -232,10 +252,10 @@ export default function SettingsIndexPage() {
             <ShieldAlert size={28} />
           </div>
           <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-            Access Restricted
+            {t("accessRestricted")}
           </h2>
           <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Your account has a <strong>Viewer</strong> role and does not have permission to access system settings.
+            {t("viewerNoSettings")}
           </p>
         </div>
       </AppShell>
@@ -309,7 +329,7 @@ export default function SettingsIndexPage() {
                 color: "rgba(255,255,255,0.72)", fontSize: "0.8125rem",
                 marginTop: "0.25rem", fontWeight: 400,
               }}>
-                Manage your institutional profile, staff access, security policies, and data safety.
+                {t("settingsOverview")}
               </p>
             </div>
           </div>
@@ -321,13 +341,13 @@ export default function SettingsIndexPage() {
             fontSize: "0.6875rem", fontWeight: 700, letterSpacing: "0.1em",
             textTransform: "uppercase", color: "var(--color-text-muted)",
           }}>
-            Configuration Areas
+            {t("configurationAreas")}
           </span>
           <div style={{ flex: 1, height: "1px", background: "var(--color-border)" }} />
           <span style={{
             fontSize: "0.6875rem", fontWeight: 600, color: "var(--color-text-muted)",
           }}>
-            {visibleSettings.length} sections
+            {visibleSettings.length} {t("sectionsWord")}
           </span>
         </div>
 
@@ -417,7 +437,7 @@ export default function SettingsIndexPage() {
                       color: "var(--color-text)", margin: "0 0 0.375rem",
                       letterSpacing: "-0.01em",
                     }}>
-                      {sec.title}
+                      {SETTINGS_TITLE_KEYS[sec.href] ? t(SETTINGS_TITLE_KEYS[sec.href]) : sec.title}
                     </h3>
                     <p style={{
                       fontSize: "0.78125rem",
@@ -441,7 +461,7 @@ export default function SettingsIndexPage() {
                       color: sec.accent,
                       letterSpacing: "-0.01em",
                     }}>
-                      {sec.actionText}
+                      {language === "ur" ? t("openSection") : sec.actionText}
                     </span>
                     <div style={{
                       width: "28px", height: "28px", borderRadius: "var(--radius-sm)",

@@ -219,7 +219,7 @@ export default function StudentsPage() {
               {t("studentManagement")}
             </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Enroll students, assign grade classes, configure monthly tuition fees, and maintain records.
+              {t("studentsOverview")}
             </p>
           </div>
 
@@ -241,7 +241,7 @@ export default function StudentsPage() {
               }}
             >
               <UserCheck size={14} />
-              <span>Active Students: {activeCount || total}</span>
+              <span>{t("activeStudents")}: {activeCount || total}</span>
             </div>
 
             <Button
@@ -285,13 +285,13 @@ export default function StudentsPage() {
               <div style={{ padding: "2.5rem", textAlign: "center", backgroundColor: "var(--color-error-light)" }}>
                 <AlertCircle size={28} color="var(--color-error)" style={{ margin: "0 auto 0.75rem auto", display: "block" }} />
                 <h3 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--color-error)", marginBottom: "0.25rem" }}>
-                  Unable to load students
+                  {t("unableToLoadStudents")}
                 </h3>
                 <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>
                   {error}
                 </p>
                 <Button variant="primary" size="sm" icon={<RefreshCw size={14} />} onClick={fetchStudentList}>
-                  Retry
+                  {t("retry")}
                 </Button>
               </div>
             ) : (
@@ -320,7 +320,7 @@ export default function StudentsPage() {
                 }}
               >
                 <div style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
-                  Showing {(page - 1) * pageSize + 1} to {Math.min(page * pageSize, total)} of {total} students
+                  {t("showing")} {(page - 1) * pageSize + 1} {t("to")} {Math.min(page * pageSize, total)} {t("of")} {total} {t("students")}
                 </div>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
                   <Button
@@ -329,18 +329,14 @@ export default function StudentsPage() {
                     icon={<ChevronLeft size={14} />}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page <= 1}
-                  >
-                    Previous
-                  </Button>
+                  >{t("previous")}</Button>
                   <Button
                     variant="outline"
                     size="sm"
                     icon={<ChevronRight size={14} />}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={page >= totalPages}
-                  >
-                    Next
-                  </Button>
+                  >{t("next")}</Button>
                 </div>
               </div>
             )}
@@ -385,16 +381,16 @@ export default function StudentsPage() {
           onConfirm={confirmArchive}
           title={
             archiveTarget?.reason === "Graduated"
-              ? "Graduate Student"
-              : "Mark Student as Left School"
+              ? t("graduateStudent")
+              : t("markAsLeft")
           }
           message={
             archiveTarget?.reason === "Graduated"
               ? `Are you sure you want to mark ${archiveTarget?.student.full_name} (${archiveTarget?.student.student_id}) as Graduated? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.`
               : `Are you sure you want to mark ${archiveTarget?.student.full_name} (${archiveTarget?.student.student_id}) as Left School? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.`
           }
-          confirmLabel={archiveTarget?.reason === "Graduated" ? "Graduate Student" : "Mark as Left School"}
-          cancelLabel="Cancel"
+          confirmLabel={archiveTarget?.reason === "Graduated" ? t("graduateStudent") : t("markAsLeft")}
+          cancelLabel={t("cancel")}
           variant="warning"
         />
 

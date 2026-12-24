@@ -31,6 +31,7 @@ from backend.app.api.v1.endpoints import (
     payroll,
     timetable,
     parent_portal,
+    phase5,
 )
 
 api_router = APIRouter()
@@ -86,3 +87,7 @@ api_router.include_router(attendance.router, prefix="/attendance", tags=["Daily 
 api_router.include_router(exams.router, prefix="/exams", tags=["Exams & Results (Phase 4B)"])
 
 api_router.include_router(parent_portal.router, prefix="/parent-portal", tags=["Parent Portal & Notices (Phase 4A)"])
+
+api_router.include_router(phase5.homework_router, prefix="/homework", tags=["Homework Diary (Phase 5)"])
+api_router.include_router(phase5.leave_router, prefix="/leave-applications", tags=["Leave Applications (Phase 5)"])
+api_router.include_router(phase5.parent_router, prefix="/parent-portal", tags=["Parent Homework & Leave (Phase 5)"])

@@ -35,7 +35,7 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const { isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { error: toastError } = useToast();
 
   const fetchDashboard = useCallback(
@@ -96,11 +96,11 @@ export default function DashboardPage() {
                 {t("feeDashboard")}
               </h1>
               <Badge variant="success" icon={<ShieldCheck size={12} />}>
-                School Active
+                {t("schoolActive")}
               </Badge>
             </div>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              Overview of student enrollment, fee collections, remaining dues, and school finances.
+              {t("dashboardOverview")}
             </p>
           </div>
 
@@ -113,12 +113,12 @@ export default function DashboardPage() {
                 value={period}
                 onChange={handlePeriodChange}
                 options={[
-                  { value: "this_month", label: "This Month" },
-                  { value: "last_month", label: "Last Month" },
-                  { value: "this_year", label: "This Academic Year" },
-                  { value: "all_time", label: "All Time" },
-                  { value: "today", label: "Today" },
-                  { value: "this_week", label: "This Week" },
+                  { value: "this_month", label: t("thisMonth") },
+                  { value: "last_month", label: t("lastMonth") },
+                  { value: "this_year", label: t("thisAcademicYear") },
+                  { value: "all_time", label: t("allTime") },
+                  { value: "today", label: t("today") },
+                  { value: "this_week", label: t("thisWeek") },
                 ]}
               />
             </div>
@@ -147,9 +147,9 @@ export default function DashboardPage() {
             
             {/* Card 1: Total Students */}
             <MetricCard
-              title={summaryData?.total_students.label || "Total Students"}
+              title={language === "ur" ? t("totalStudents") : (summaryData?.total_students?.label || t("totalStudents"))}
               value={summaryData?.total_students.formatted_value || "0"}
-              subtitle={summaryData?.total_students.period_label || "Active Students"}
+              subtitle={summaryData?.total_students.period_label || t("activeStudents")}
               trend={summaryData?.total_students.trend_label}
               icon={<Users size={20} />}
               iconBg="var(--color-secondary)"
@@ -162,7 +162,7 @@ export default function DashboardPage() {
 
             {/* Card 2: Expected Fees */}
             <MetricCard
-              title={summaryData?.expected_fees?.label || "Expected Fees"}
+              title={language === "ur" ? t("expectedFees") : (summaryData?.expected_fees?.label || t("expectedFees"))}
               value={summaryData?.expected_fees?.formatted_value || "Rs. 0"}
               subtitle={summaryData?.expected_fees?.period_label || summaryData?.period_display_name}
               trend={summaryData?.expected_fees?.trend_label}
@@ -177,7 +177,7 @@ export default function DashboardPage() {
 
             {/* Card 3: Collected */}
             <MetricCard
-              title={summaryData?.collected?.label || "Collected"}
+              title={language === "ur" ? t("collected") : (summaryData?.collected?.label || t("collected"))}
               value={summaryData?.collected?.formatted_value || "Rs. 0"}
               subtitle={summaryData?.collected?.period_label || summaryData?.period_display_name}
               trend={summaryData?.collected?.trend_label}
@@ -192,9 +192,9 @@ export default function DashboardPage() {
 
             {/* Card 4: Remaining */}
             <MetricCard
-              title={summaryData?.remaining?.label || "Remaining"}
+              title={language === "ur" ? t("remaining") : (summaryData?.remaining?.label || t("remaining"))}
               value={summaryData?.remaining?.formatted_value || "Rs. 0"}
-              subtitle={summaryData?.remaining?.period_label || "Outstanding Dues"}
+              subtitle={summaryData?.remaining?.period_label || t("outstandingDues")}
               trend={summaryData?.remaining?.trend_label}
               icon={<Clock size={20} />}
               iconBg="#FEF3C7"
@@ -212,9 +212,9 @@ export default function DashboardPage() {
             
             {/* Card 5: Penalties */}
             <MetricCard
-              title={summaryData?.penalties?.label || "Penalties"}
+              title={language === "ur" ? t("penalties") : (summaryData?.penalties?.label || t("penalties"))}
               value={summaryData?.penalties?.formatted_value || "Rs. 0"}
-              subtitle={summaryData?.penalties?.period_label || "Late Fees"}
+              subtitle={summaryData?.penalties?.period_label || t("lateFees")}
               trend={summaryData?.penalties?.trend_label}
               icon={<ShieldAlert size={20} />}
               iconBg="var(--color-error-light)"
@@ -227,9 +227,9 @@ export default function DashboardPage() {
 
             {/* Card 6: Concessions */}
             <MetricCard
-              title={summaryData?.concessions?.label || "Concessions"}
+              title={language === "ur" ? t("concessions") : (summaryData?.concessions?.label || t("concessions"))}
               value={summaryData?.concessions?.formatted_value || "Rs. 0"}
-              subtitle={summaryData?.concessions?.period_label || "Fee Discounts"}
+              subtitle={summaryData?.concessions?.period_label || t("feeDiscounts")}
               trend={summaryData?.concessions?.trend_label}
               icon={<Percent size={20} />}
               iconBg="#F3E8FF"
@@ -242,7 +242,7 @@ export default function DashboardPage() {
 
             {/* Card 7: Expenses */}
             <MetricCard
-              title={summaryData?.expenses?.label || "Expenses"}
+              title={language === "ur" ? t("expenses") : (summaryData?.expenses?.label || t("expenses"))}
               value={summaryData?.expenses?.formatted_value || "Rs. 0"}
               subtitle={summaryData?.expenses?.period_label || summaryData?.period_display_name}
               trend={summaryData?.expenses?.trend_label}
@@ -257,9 +257,9 @@ export default function DashboardPage() {
 
             {/* Card 8: Net Revenue */}
             <MetricCard
-              title={summaryData?.net_revenue?.label || "Net Revenue"}
+              title={language === "ur" ? t("netRevenue") : (summaryData?.net_revenue?.label || t("netRevenue"))}
               value={summaryData?.net_revenue?.formatted_value || "Rs. 0"}
-              subtitle={summaryData?.net_revenue?.period_label || "Collected - Expenses"}
+              subtitle={summaryData?.net_revenue?.period_label || t("collectedMinusExpenses")}
               trend={summaryData?.net_revenue?.trend_label}
               icon={<TrendingUp size={20} />}
               iconBg="#D1FAE5"

@@ -23,6 +23,8 @@ import {
   Zap,
   ClipboardCheck,
   Award,
+  BookOpen,
+  CalendarOff,
 } from "lucide-react";
 import { APP_METADATA } from "@/lib/constants";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -122,6 +124,20 @@ const SIDEBAR_LINKS = [
     labelKey: "exams" as TranslationKey,
     href: "/exams",
     icon: Award,
+    badge: null,
+  },
+  {
+    name: "Homework Diary",
+    labelKey: "homework" as TranslationKey,
+    href: "/homework",
+    icon: BookOpen,
+    badge: null,
+  },
+  {
+    name: "Leave Applications",
+    labelKey: "leaveApplications" as TranslationKey,
+    href: "/leave",
+    icon: CalendarOff,
     badge: null,
   },
   {

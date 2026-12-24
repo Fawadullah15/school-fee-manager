@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
@@ -20,13 +21,14 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
   error = null,
   onRetry,
 }) => {
+  const { t } = useLanguage();
   return (
     <Card>
       <CardHeader
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Receipt size={18} color="var(--color-primary)" />
-            <span>Recent Payment Ledger</span>
+            <span>{t("recentPaymentLedger")}</span>
           </div>
         }
         subtitle="Latest fee payment vouchers issued"
@@ -44,7 +46,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
               }}
             >
               <RefreshCw size={12} />
-              <span>Retry</span>
+              <span>{t("retry")}</span>
             </button>
           ) : (
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
@@ -92,11 +94,11 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             <Thead>
               <Tr>
                 <Th>Receipt #</Th>
-                <Th>Student</Th>
+                <Th>{t("student")}</Th>
                 <Th>Admission #</Th>
-                <Th>Date</Th>
-                <Th>Amount Paid</Th>
-                <Th>Status</Th>
+                <Th>{t("date")}</Th>
+                <Th>{t("amountPaid")}</Th>
+                <Th>{t("status")}</Th>
               </Tr>
             </Thead>
             <Tbody>

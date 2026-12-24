@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import Link from "next/link";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ import {
 
 export const QuickActions: React.FC = () => {
   const { canCollectPayment, canManageStudents, isViewer } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <Card>
@@ -23,7 +25,7 @@ export const QuickActions: React.FC = () => {
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Zap size={18} color="var(--color-primary)" />
-            <span>Quick Actions</span>
+            <span>{t("quickActions")}</span>
           </div>
         }
         subtitle="Frequently performed school administration tasks"
@@ -55,7 +57,7 @@ export const QuickActions: React.FC = () => {
                 <CreditCard size={16} />
                 <strong style={{ fontSize: "0.85rem" }}>+ Collect Fee</strong>
               </div>
-              <span style={{ fontSize: "0.7rem", opacity: 0.85 }}>Record student payment</span>
+              <span style={{ fontSize: "0.7rem", opacity: 0.85 }}>{t("recordStudentPayment")}</span>
             </Link>
           )}
 
@@ -84,7 +86,7 @@ export const QuickActions: React.FC = () => {
                 <UserPlus size={16} />
                 <strong style={{ fontSize: "0.85rem" }}>+ Add Student</strong>
               </div>
-              <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>Enroll new student</span>
+              <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{t("enrollNewStudent")}</span>
             </Link>
           )}
 
@@ -111,9 +113,9 @@ export const QuickActions: React.FC = () => {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
               <AlertCircle size={16} color="var(--color-warning)" />
-              <strong style={{ fontSize: "0.85rem" }}>View Dues</strong>
+              <strong style={{ fontSize: "0.85rem" }}>{t("viewDues")}</strong>
             </div>
-            <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>Check overdue aging</span>
+            <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{t("checkOverdueAging")}</span>
           </Link>
 
           {/* Action 4: Financial Reports */}
@@ -138,9 +140,9 @@ export const QuickActions: React.FC = () => {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
               <BarChart3 size={16} color="var(--color-primary)" />
-              <strong style={{ fontSize: "0.85rem" }}>Financial Reports</strong>
+              <strong style={{ fontSize: "0.85rem" }}>{t("financialReports")}</strong>
             </div>
-            <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>Income & collection reports</span>
+            <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{t("incomeCollectionReports")}</span>
           </Link>
 
         </div>

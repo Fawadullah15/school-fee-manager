@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 import { Search, UserPlus, X } from "lucide-react";
 
 export interface StudentFilterBarProps {
@@ -25,6 +26,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
   onAddStudent,
 }) => {
   const { canManageStudents } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <div
@@ -47,7 +49,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
         {/* Search Bar */}
         <div style={{ minWidth: "260px", flex: "1 1 260px" }}>
           <Input
-            placeholder="Search by student name, ID, father, phone..."
+            placeholder={t("searchStudentsPlaceholder")}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             leftIcon={<Search size={16} />}
@@ -71,7 +73,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
             value={selectedClass}
             onChange={(e) => onClassChange(e.target.value)}
             options={[
-              { value: "All", label: "All Classes" },
+              { value: "All", label: t("allClasses") },
               ...availableClasses.map((c) => ({ value: c, label: c })),
             ]}
           />
@@ -87,7 +89,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
           icon={<UserPlus size={16} />}
           onClick={onAddStudent}
         >
-          + Add Student
+          + {t("addStudent")}
         </Button>
       )}
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n-context";
 import { StudentDuesItem, DuesFilterParams } from "@/types/dues";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
@@ -54,6 +55,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
   isLoading = false,
 }) => {
   const { canCollectPayment } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <div
@@ -92,7 +94,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
           />
           <input
             type="text"
-            placeholder="Search student, roll #, phone..."
+            placeholder={t("searchDuesPlaceholder")}
             value={filters.search || ""}
             onChange={(e) => onFilterChange({ ...filters, search: e.target.value, page: 1 })}
             style={{
@@ -121,7 +123,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Classes</option>
+            <option value="All">{t("allClasses")}</option>
             {availableClasses.map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -142,8 +144,8 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Aging Brackets</option>
-            <option value="Current">Current (Not Overdue)</option>
+            <option value="All">{t("allAgingBrackets")}</option>
+            <option value="Current">{t("currentNotOverdue")}</option>
             <option value="1–30 Days">1–30 Days Overdue</option>
             <option value="31–60 Days">31–60 Days Overdue</option>
             <option value="61–90 Days">61–90 Days Overdue</option>
@@ -163,9 +165,9 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Statuses</option>
-            <option value="Active">Active Students</option>
-            <option value="Inactive">Inactive / Left</option>
+            <option value="All">{t("allStatuses")}</option>
+            <option value="Active">{t("activeStudents")}</option>
+            <option value="Inactive">{t("inactiveLeft")}</option>
           </select>
 
           {/* Sort By */}
@@ -181,10 +183,10 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               cursor: "pointer",
             }}
           >
-            <option value="highest_outstanding">Highest Dues First</option>
-            <option value="lowest_outstanding">Lowest Dues First</option>
-            <option value="oldest_due">Oldest Due Date First</option>
-            <option value="name">Student Name (A-Z)</option>
+            <option value="highest_outstanding">{t("highestDuesFirst")}</option>
+            <option value="lowest_outstanding">{t("lowestDuesFirst")}</option>
+            <option value="oldest_due">{t("oldestDueFirst")}</option>
+            <option value="name">{t("studentNameAz")}</option>
           </select>
         </div>
       </div>
@@ -214,14 +216,14 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
           <Table>
             <Thead>
               <Tr>
-              <Th>Student & ID</Th>
-              <Th>Class</Th>
-              <Th style={{ textAlign: "right" }}>Total Billed</Th>
-              <Th style={{ textAlign: "right" }}>Total Paid</Th>
-              <Th style={{ textAlign: "right" }}>Outstanding Dues</Th>
-              <Th>Oldest Due</Th>
-              <Th>Aging</Th>
-              <Th style={{ textAlign: "right" }}>Actions</Th>
+              <Th>{t("studentAndId")}</Th>
+              <Th>{t("classLabel")}</Th>
+              <Th style={{ textAlign: "right" }}>{t("totalBilled")}</Th>
+              <Th style={{ textAlign: "right" }}>{t("totalPaid")}</Th>
+              <Th style={{ textAlign: "right" }}>{t("outstandingDues")}</Th>
+              <Th>{t("oldestDue")}</Th>
+              <Th>{t("aging")}</Th>
+              <Th style={{ textAlign: "right" }}>{t("actions")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -310,7 +312,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                         }}
                       >
                         <Eye size={12} />
-                        <span>Details</span>
+                        <span>{t("details")}</span>
                       </button>
 
                       {canCollectPayment && (
@@ -331,7 +333,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                           }}
                         >
                           <CreditCard size={12} />
-                          <span>Pay</span>
+                          <span>{t("pay")}</span>
                         </button>
                       )}
                     </div>

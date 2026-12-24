@@ -20,6 +20,7 @@ from backend.app.core.config import settings
 from backend.app.core.logging import setup_logging
 from backend.app.core.errors import register_exception_handlers
 from backend.app.api.v1.api import api_router
+from backend.app.api.v1.endpoints.pwa import router as pwa_router
 from backend.app.db.session import init_db
 
 setup_logging()
@@ -108,6 +109,9 @@ app.add_middleware(
 
 # Mount versioned API routes
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# Phase 5 PWA icons at /icons/*.png (before the static frontend mount)
+app.include_router(pwa_router)
 
 
 @app.get("/health", tags=["Health"])
