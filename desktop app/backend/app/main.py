@@ -27,6 +27,21 @@ setup_logging()
 logger = logging.getLogger(__name__)
 
 
+def _redacted_db_target(db_url: str) -> str:
+    """Scheme/host/database only — never log credentials from DATABASE_URL."""
+    from urllib.parse import urlparse
+
+    try:
+        parsed = urlparse(db_url)
+        if parsed.scheme.startswith("sqlite"):
+            return f"{parsed.scheme}:///{Path(parsed.path).name}"
+        host = parsed.hostname or "unknown-host"
+        port = f":{parsed.port}" if parsed.port else ""
+        return f"{parsed.scheme}://{host}{port}{parsed.path}"
+    except Exception:
+        return "<database target redacted>"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
@@ -34,12 +49,12 @@ async def lifespan(app: FastAPI):
     Creates tables if not present on startup with detailed diagnostic logging.
     """
     db_url = settings.get_database_url()
-    logger.info(f"FastAPI startup: initializing database connection against {db_url}")
+    logger.info(f"FastAPI startup: initializing database connection against {_redacted_db_target(db_url)}")
     try:
         init_db()
         logger.info("Database schema and migrations verified successfully.")
     except Exception as e:
-        logger.error(f"Database initialization error during startup on {db_url}: {e}", exc_info=True)
+        logger.error(f"Database initialization error during startup on {_redacted_db_target(db_url)}: {e}", exc_info=True)
     yield
 
 

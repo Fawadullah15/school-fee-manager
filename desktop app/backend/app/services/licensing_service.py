@@ -11,7 +11,7 @@ from datetime import datetime, date, timezone, timedelta
 from typing import Optional, Dict, Any, Tuple, List
 from sqlalchemy.orm import Session
 
-from backend.app.core.config import get_default_data_dir
+from backend.app.core.config import get_default_data_dir, settings
 from backend.app.models.license import LicenseInfo
 from backend.app.core.license_codec import (
     verify_license_key_19,
@@ -348,6 +348,25 @@ class LicensingService:
         Determines the authoritative licensing status for the application.
         Directly checks local license vault and installation binding.
         """
+        if not settings.LICENSE_AUTH_ENABLED:
+            # License auth disabled by configuration (reversible via
+            # LICENSE_AUTH_ENABLED=true); report licensed so no activation
+            # gate is shown. Licensing module and data are retained.
+            return LicenseStatusResponse(
+                is_licensed=True,
+                status=STATE_ACTIVE,
+                status_label="Active",
+                plan=None,
+                license_type=None,
+                product_identifier="SCHOOL-FEE-MANAGER-DESKTOP",
+                is_demo=False,
+                is_lifetime=True,
+                formatted_remaining_time="Lifetime Access",
+                days_remaining=None,
+                last_validated_at=datetime.now(timezone.utc),
+                warning_message=None,
+            )
+
         is_valid, vault_data, message, state = cls.load_and_validate_vault()
 
         if not is_valid:

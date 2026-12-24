@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.models.user import User
 from backend.app.core.security import decode_access_token
+from backend.app.core.config import settings
 
 
 def get_token_from_header(
@@ -135,6 +136,8 @@ def require_active_license(
     Blocks any access to protected application operations if unlicensed, expired, revoked,
     suspended, or bound to a different machine.
     """
+    if not settings.LICENSE_AUTH_ENABLED:
+        return {"license_auth_disabled": True}
     from backend.app.services.licensing_service import LicensingService, STATE_ACTIVE
 
     is_valid, vault_data, message, state = LicensingService.load_and_validate_vault()
@@ -158,6 +161,8 @@ def require_module(module_name: str):
     def _module_dependency(
         license_data: dict = Depends(require_active_license),
     ) -> dict:
+        if not settings.LICENSE_AUTH_ENABLED:
+            return license_data
         from backend.app.services.licensing_service import LicensingService
         if not LicensingService.is_module_permitted(module_name):
             raise HTTPException(

@@ -91,6 +91,11 @@ class Settings(BaseSettings):
         "https://tauri.localhost",
     ]
 
+    # License activation gate. Disabled by default (owner decision 2026-12-24):
+    # the app goes straight to first-run setup/login. Set
+    # LICENSE_AUTH_ENABLED=true to re-enable activation enforcement.
+    LICENSE_AUTH_ENABLED: bool = False
+
     # Remote Licensing Server
     LICENSE_SERVER_URL: str = "http://127.0.0.1:8080"
     LICENSE_PUBLIC_KEY_PEM: str = ""
