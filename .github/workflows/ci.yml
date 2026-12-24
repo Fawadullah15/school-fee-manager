@@ -40,6 +40,7 @@ jobs:
           backend/tests/test_phase4_parent_portal.py
           backend/tests/test_phase4b_attendance_exams.py
           backend/tests/test_phase4c_transport_payroll_timetable.py
+          backend/tests/test_phase5_parent_engagement.py
           -q -p no:warnings
 
   frontend-check:
