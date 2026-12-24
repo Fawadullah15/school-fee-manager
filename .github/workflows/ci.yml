@@ -31,6 +31,7 @@ jobs:
           python -m pytest
           backend/tests/test_phase1_quick_wins.py
           backend/tests/test_phase2_core.py
+          backend/tests/test_phase3_tenancy.py
           backend/tests/test_fee_generation.py
           backend/tests/test_payments.py
           backend/tests/test_dues.py
