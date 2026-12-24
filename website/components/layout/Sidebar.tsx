@@ -23,22 +23,26 @@ import { APP_METADATA } from "@/lib/constants";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { useAuth } from "@/lib/auth-context";
 import { getSchoolProfile } from "@/lib/api";
+import { useLanguage, TranslationKey } from "@/lib/i18n-context";
 
 const SIDEBAR_LINKS = [
   {
     name: "Quick Actions",
+    labelKey: "quickActions" as TranslationKey,
     href: "/quick-actions",
     icon: Zap,
     badge: null,
   },
   {
     name: "Dashboard",
+    labelKey: "dashboard" as TranslationKey,
     href: "/",
     icon: LayoutDashboard,
     badge: null,
   },
   {
     name: "Students",
+    labelKey: "students" as TranslationKey,
     href: "/students",
     icon: Users,
     badge: null,
@@ -47,54 +51,63 @@ const SIDEBAR_LINKS = [
 
   {
     name: "Siblings",
+    labelKey: "siblings" as TranslationKey,
     href: "/siblings",
     icon: Users2,
     badge: null,
   },
   {
     name: "Fee Generation",
+    labelKey: "feeGeneration" as TranslationKey,
     href: "/fee-generation",
     icon: Sparkles,
     badge: null,
   },
   {
     name: "Fee Submission",
+    labelKey: "feeSubmission" as TranslationKey,
     href: "/fee-submission",
     icon: CreditCard,
     badge: null,
   },
   {
     name: "Fee Submission History",
+    labelKey: "paymentHistory" as TranslationKey,
     href: "/payments",
     icon: History,
     badge: null,
   },
   {
     name: "Outstanding Dues",
+    labelKey: "outstandingDues" as TranslationKey,
     href: "/dues",
     icon: AlertCircle,
     badge: null,
   },
   {
     name: "Reports",
+    labelKey: "reports" as TranslationKey,
     href: "/reports",
     icon: BarChart3,
     badge: null,
   },
   {
     name: "WhatsApp",
+    labelKey: "whatsapp" as TranslationKey,
     href: "/whatsapp",
     icon: MessageSquare,
     badge: null,
   },
   {
     name: "SMS Reminders",
+    labelKey: "smsReminders" as TranslationKey,
     href: "/sms",
     icon: MessageSquare,
     badge: null,
   },
   {
     name: "Expenses",
+    labelKey: "expenses" as TranslationKey,
     href: "/expenses",
     icon: Receipt,
     badge: null,
@@ -105,6 +118,7 @@ export const Sidebar: React.FC = () => {
   const pathname = usePathname();
   const { theme } = useTheme();
   const { isViewer, isAdministration, isAdmin } = useAuth();
+  const { t } = useLanguage();
   const [schoolName, setSchoolName] = useState<string>("");
   const [schoolLogo, setSchoolLogo] = useState<string | null>(null);
 
@@ -271,7 +285,7 @@ export const Sidebar: React.FC = () => {
             padding: "0.25rem 0.75rem 0.5rem 0.75rem",
           }}
         >
-          Main Navigation
+          {t("mainNavigation")}
         </div>
 
         {visibleLinks.map((item) => {
@@ -317,7 +331,7 @@ export const Sidebar: React.FC = () => {
                 >
                   <Icon size={18} />
                 </span>
-                <span>{item.name}</span>
+                <span>{t(item.labelKey)}</span>
               </div>
               {item.badge && (
                 <span
@@ -385,7 +399,7 @@ export const Sidebar: React.FC = () => {
                   >
                     <Settings size={18} />
                   </span>
-                  <span>Settings</span>
+                  <span>{t("settings")}</span>
                 </div>
               </Link>
             );

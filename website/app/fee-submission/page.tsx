@@ -13,6 +13,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 import { ReceiptModal } from "@/components/receipts/ReceiptModal";
 import {
   FeeCollectionDashboard,
@@ -56,6 +57,7 @@ import {
 
 export default function FeeSubmissionPage() {
   const { canCollectPayment, isLoading: isAuthLoading } = useAuth();
+  const { t } = useLanguage();
   const { success, error: toastError } = useToast();
 
 
@@ -357,7 +359,7 @@ export default function FeeSubmissionPage() {
                 <CreditCard size={20} color="#FFFFFF" />
               </div>
               <h1 style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--color-text)", margin: 0 }}>
-                Fee Submission & Collection
+                {t("feeSubmissionCollection")}
               </h1>
             </div>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "4px", margin: 0 }}>

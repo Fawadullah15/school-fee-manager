@@ -532,3 +532,46 @@ img, table {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Phase 2: Urdu RTL, accessibility */
+html[dir="rtl"] body,
+html[dir="rtl"] button,
+html[dir="rtl"] input,
+html[dir="rtl"] select,
+html[dir="rtl"] textarea {
+  font-family: "Noto Nastaliq Urdu", var(--font-family);
+}
+html[dir="rtl"] body {
+  line-height: 1.9;
+}
+/* Flip the fixed sidebar + content offset in RTL (sidebar uses inline left:0) */
+html[dir="rtl"] .app-container > aside {
+  left: auto !important;
+  right: 0 !important;
+  border-right: none !important;
+  border-left: 1px solid #1E293B;
+}
+html[dir="rtl"] .main-wrapper {
+  margin-left: 0;
+  margin-right: var(--sidebar-width);
+}
+.skip-link {
+  position: absolute;
+  top: -48px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  transition: top 0.15s ease;
+}
+.skip-link:focus-visible {
+  top: 0.75rem;
+  color: #FFFFFF;
+}
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

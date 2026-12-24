@@ -2,6 +2,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, Path, status, UploadFile, File
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
+from pydantic import BaseModel
 from backend.app.db.session import get_db
 from backend.app.core.auth_deps import require_admin
 from backend.app.models.user import User
@@ -296,7 +297,7 @@ def export_backup_bundle(
     import backend.app.db.base  # noqa: F401  (registers all models)
     from backend.app.db.base import Base as AppBase
 
-    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret", "token"}
+    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret"}
 
     def _clean(value):
         if isinstance(value, (datetime, date)):
@@ -350,4 +351,36 @@ def export_backup_bundle(
         headers={
             "Content-Disposition": f'attachment; filename="school-fee-backup-{stamp}.json"'
         },
+    )
+
+
+class RestoreJsonRequest(BaseModel):
+    bundle: dict
+    confirm: str
+    dry_run: bool = False
+
+
+@router.post(
+    "/restore-json",
+    summary="Restore a JSON backup bundle (Administrator only, confirm=RESTORE)",
+)
+def restore_json_backup(
+    payload: RestoreJsonRequest,
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Replace school data from a downloaded json-bundle-v1 backup.
+
+    Staff users and licence state are never restored. Use dry_run=true
+    first to preview record counts without changing anything.
+    """
+    from backend.app.services.backup_restore_service import restore_json_bundle
+
+    return restore_json_bundle(
+        db=db,
+        bundle=payload.bundle,
+        confirm=payload.confirm,
+        dry_run=payload.dry_run,
+        username=current_user.username if current_user else "Administrator",
+        user_id=current_user.id if current_user else None,
     )

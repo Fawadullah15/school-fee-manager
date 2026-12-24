@@ -62,6 +62,58 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 
+
+# Set when the Alembic step in init_db fails (app still starts; see log).
+last_migration_error = None
+
+
+def _run_alembic_migrations(bind_engine, existing_before, expected_tables) -> None:
+    """Bring the schema to Alembic head without ever crashing startup.
+
+    - Existing database with no alembic_version (created by create_all in
+      earlier versions): stamp at 005 (the pre-Phase-2 schema), then
+      upgrade to head — 006 only adds columns/indexes, idempotently.
+    - Fresh database (create_all just built the current schema): stamp head.
+    - Already versioned: upgrade to head if behind.
+    Failures are logged clearly and recorded in ``last_migration_error``;
+    the app keeps starting so /health stays up for diagnosis.
+    """
+    global last_migration_error
+    try:
+        from pathlib import Path
+
+        from alembic import command
+        from alembic.config import Config
+        from alembic.runtime.migration import MigrationContext
+        from alembic.script import ScriptDirectory
+
+        backend_dir = Path(__file__).resolve().parents[2]
+        cfg = Config(str(backend_dir / "alembic.ini"))
+        cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+        cfg.attributes["configure_logging"] = False
+        head = ScriptDirectory.from_config(cfg).get_current_head()
+
+        with bind_engine.begin() as conn:
+            current = MigrationContext.configure(conn).get_current_revision()
+            cfg.attributes["connection"] = conn
+            if current is None:
+                if set(existing_before) & set(expected_tables):
+                    command.stamp(cfg, "005_student_archival")
+                    command.upgrade(cfg, "head")
+                else:
+                    command.stamp(cfg, "head")
+            elif current != head:
+                command.upgrade(cfg, "head")
+        last_migration_error = None
+        logger.info("Database schema at Alembic head (%s).", head)
+    except Exception as exc:  # never block startup/health on migration
+        last_migration_error = f"{type(exc).__name__}: {exc}"
+        logger.error(
+            "Alembic migration FAILED; app starting with possibly older "
+            "schema. Error: %s", last_migration_error, exc_info=True,
+        )
+
+
 def init_db() -> None:
     """
     Initialize and create all defined database tables, and run safe schema migrations.
@@ -69,17 +121,21 @@ def init_db() -> None:
     import backend.app.db.base  # noqa: F401
     from backend.app.db.base import Base as AppBase
     from sqlalchemy import inspect, text
+    existing_before = set(inspect(engine).get_table_names())
+    expected_tables = set(AppBase.metadata.tables.keys())
 
     if not database_url.startswith("sqlite"):
         # Fast cold start: one inspector query instead of create_all's
         # per-table checks against Neon. Only create when something is
         # actually missing; never alters or drops existing tables.
-        existing = set(inspect(engine).get_table_names())
-        expected = set(AppBase.metadata.tables.keys())
+        existing = existing_before
+        expected = expected_tables
         if not expected.issubset(existing):
             AppBase.metadata.create_all(bind=engine)
     else:
         AppBase.metadata.create_all(bind=engine)
+
+    _run_alembic_migrations(engine, existing_before, expected_tables)
 
     # Safe SQLite migration: Ensure performance indexes and schema integrity
     if database_url.startswith("sqlite"):

@@ -84,6 +84,7 @@ export function AuditLogTable() {
     today_count: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [isForbidden, setIsForbidden] = useState(false);
   const [availableClasses, setAvailableClasses] = useState<SchoolClass[]>([]);
 
   // Search & Filters
@@ -139,7 +140,11 @@ export function AuditLogTable() {
       const res = await getAuditLogs(params);
       setData(res);
     } catch (err: any) {
-      error("Activity Log Error", err.message || "Failed to load activity logs.");
+      if (err?.status === 403 || /permission|administrator/i.test(err?.message || "")) {
+        setIsForbidden(true);
+      } else {
+        error("Activity Log Error", err.message || "Failed to load activity logs.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -175,6 +180,32 @@ export function AuditLogTable() {
       changed: prev?.[key] !== curr?.[key],
     }));
   }, [selectedLog]);
+
+  if (isForbidden) {
+    return (
+      <div
+        role="alert"
+        style={{
+          padding: "3rem 1.5rem",
+          textAlign: "center",
+          backgroundColor: "#FFFFFF",
+          borderRadius: "var(--radius-lg)",
+          border: "1px solid var(--color-border)",
+          maxWidth: "600px",
+          margin: "2rem auto",
+        }}
+      >
+        <ShieldCheck size={32} color="var(--color-text-secondary)" aria-hidden="true" style={{ margin: "0 auto 1rem", display: "block" }} />
+        <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
+          Administrators Only
+        </h2>
+        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>
+          The activity log can only be viewed by an Administrator account. Please sign in as an
+          administrator, or ask your school administrator if you need something from the log.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>

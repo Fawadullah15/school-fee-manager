@@ -20,6 +20,8 @@ import {
   linkSiblings,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
+import { StudentImportPanel } from "@/components/students/StudentImportPanel";
 import { Student, StudentFormData } from "@/types/student";
 import {
   Users,
@@ -28,11 +30,14 @@ import {
   ChevronRight,
   AlertCircle,
   RefreshCw,
+  Upload,
 } from "lucide-react";
 
 
 export default function StudentsPage() {
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
+  const [showImport, setShowImport] = useState<boolean>(false);
   const [students, setStudents] = useState<Student[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [activeCount, setActiveCount] = useState<number>(0);
@@ -211,7 +216,7 @@ export default function StudentsPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-              Student Management
+              {t("studentManagement")}
             </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
               Enroll students, assign grade classes, configure monthly tuition fees, and maintain records.
@@ -239,8 +244,25 @@ export default function StudentsPage() {
               <span>Active Students: {activeCount || total}</span>
             </div>
 
+            <Button
+              variant="outline"
+              size="md"
+              icon={<Upload size={14} />}
+              onClick={() => setShowImport((v) => !v)}
+              aria-expanded={showImport}
+            >
+              {t("importStudents")}
+            </Button>
+
           </div>
         </div>
+
+        {showImport && (
+          <StudentImportPanel
+            onClose={() => setShowImport(false)}
+            onImported={() => { fetchStudentList(); }}
+          />
+        )}
 
         {/* Filter Bar */}
         <StudentFilterBar

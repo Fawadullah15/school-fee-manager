@@ -9,10 +9,11 @@ from backend.app.schemas.user import (
     AuthTokenResponse,
     SetupStatusResponse,
     UserResponse,
+    TotpCodeRequest,
 )
 from backend.app.services.auth_service import auth_service
 from backend.app.services.audit_service import audit_service
-from backend.app.core.auth_deps import get_current_active_user
+from backend.app.core.auth_deps import get_current_active_user, require_admin
 from backend.app.models.user import User
 
 router = APIRouter()
@@ -67,6 +68,7 @@ def staff_login(
         username=payload.username,
         pin=payload.pin,
         ip_address=client_ip,
+        totp_code=payload.totp_code,
     )
 
 
@@ -102,3 +104,98 @@ def get_authenticated_user(
     current_user: User = Depends(get_current_active_user),
 ) -> UserResponse:
     return UserResponse.model_validate(current_user)
+
+
+# ---------------------------------------------------------------------------
+# TOTP two-factor authentication (Phase 2, Administrator accounts)
+# ---------------------------------------------------------------------------
+
+@router.post("/totp/setup", summary="Start TOTP setup (returns secret + otpauth URI)")
+def totp_setup(
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.core.errors import AppException
+    from backend.app.services import totp_service
+
+    if current_user.totp_enabled:
+        raise AppException(
+            "Two-factor authentication is already enabled. Disable it first to set up again.",
+            status_code=400,
+        )
+    secret = totp_service.generate_secret()
+    current_user.totp_secret = secret
+    current_user.totp_enabled = False  # pending until a code is verified
+    db.commit()
+    audit_service.log_event(
+        db=db, action="TOTP_SETUP_STARTED", module="AUTH",
+        username=current_user.username,
+        details="Administrator started two-factor (TOTP) setup.",
+        status="SUCCESS", user_id=current_user.id,
+    )
+    return {
+        "secret": secret,
+        "otpauth_uri": totp_service.provisioning_uri(secret, current_user.username),
+        "issuer": totp_service.ISSUER,
+        "account": current_user.username,
+        "message": "Add this secret to your authenticator app, then confirm with a code to enable.",
+    }
+
+
+@router.post("/totp/enable", summary="Enable TOTP after verifying a code")
+def totp_enable(
+    payload: TotpCodeRequest,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.core.errors import AppException
+    from backend.app.services import totp_service
+
+    if current_user.totp_enabled:
+        return {"enabled": True, "message": "Two-factor authentication is already enabled."}
+    if not current_user.totp_secret:
+        raise AppException("Start two-factor setup first.", status_code=400)
+    if not totp_service.verify_code(current_user.totp_secret, payload.code):
+        raise AppException("That code is not correct. Please try the current code.", status_code=401)
+    current_user.totp_enabled = True
+    db.commit()
+    audit_service.log_event(
+        db=db, action="TOTP_ENABLED", module="AUTH",
+        username=current_user.username,
+        details="Administrator enabled two-factor (TOTP) authentication.",
+        status="SUCCESS", user_id=current_user.id,
+    )
+    return {"enabled": True, "message": "Two-factor authentication enabled."}
+
+
+@router.post("/totp/disable", summary="Disable TOTP (current code required)")
+def totp_disable(
+    payload: TotpCodeRequest,
+    current_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.core.errors import AppException
+    from backend.app.services import totp_service
+
+    if not current_user.totp_enabled:
+        return {"enabled": False, "message": "Two-factor authentication is not enabled."}
+    if not totp_service.verify_code(current_user.totp_secret, payload.code):
+        raise AppException("That code is not correct. Please try the current code.", status_code=401)
+    current_user.totp_enabled = False
+    current_user.totp_secret = None
+    db.commit()
+    audit_service.log_event(
+        db=db, action="TOTP_DISABLED", module="AUTH",
+        username=current_user.username,
+        details="Administrator disabled two-factor (TOTP) authentication.",
+        status="SUCCESS", user_id=current_user.id,
+    )
+    return {"enabled": False, "message": "Two-factor authentication disabled."}
+
+
+@router.get("/totp/status", summary="TOTP status for the signed-in user")
+def totp_status(current_user: User = Depends(get_current_active_user)):
+    return {
+        "enabled": bool(current_user.totp_enabled),
+        "pending": bool(current_user.totp_secret) and not current_user.totp_enabled,
+    }

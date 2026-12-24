@@ -19,6 +19,7 @@ import {
   getSchoolProfile,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 import {
   DuesSummaryData,
   StudentDuesItem,
@@ -39,6 +40,7 @@ type DuesTab = "students" | "classes";
 export default function OutstandingDuesPage() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<DuesTab>("students");
 
   // Summary Data State
@@ -286,7 +288,7 @@ export default function OutstandingDuesPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-              Outstanding Dues & Arrears Tracking
+              {t("duesTracking")}
             </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
               Real-time administrative visibility into student debt, aging distribution, and class-wise dues concentration.

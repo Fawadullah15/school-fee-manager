@@ -4,6 +4,7 @@ import React from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { SecuritySettingsForm } from "@/components/settings/SecuritySettingsForm";
+import { TotpCard } from "@/components/settings/TotpCard";
 import { Lock } from "lucide-react";
 
 export default function SecuritySettingsPage() {
@@ -19,7 +20,10 @@ export default function SecuritySettingsPage() {
         adminOnly={true}
       >
 
-        <SecuritySettingsForm />
+        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+          <SecuritySettingsForm />
+          <TotpCard />
+        </div>
       </SettingsPageShell>
     </AppShell>
   );

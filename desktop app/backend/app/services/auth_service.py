@@ -103,6 +103,7 @@ class AuthService:
         username: str,
         pin: str,
         ip_address: Optional[str] = None,
+        totp_code: Optional[str] = None,
     ) -> AuthTokenResponse:
         """
         Validates username & PIN, checks lockouts, and issues session tokens.
@@ -182,6 +183,30 @@ class AuthService:
                 ip_address=ip_address,
             )
             raise AppException(auth_failed_msg, status_code=401)
+
+        # TOTP two-factor (Phase 2): required only when enabled for this user.
+        if getattr(user, "totp_enabled", False):
+            from backend.app.services import totp_service
+            if not totp_service.verify_code(user.totp_secret, totp_code):
+                user.failed_attempts += 1
+                if user.failed_attempts >= 5:
+                    user.locked_until = now + timedelta(minutes=5)
+                db.commit()
+                audit_service.log_event(
+                    db=db,
+                    action="LOGIN_FAILED",
+                    module="AUTH",
+                    username=clean_username,
+                    details="Two-factor code missing or incorrect.",
+                    status="FAILED",
+                    user_id=user.id,
+                    ip_address=ip_address,
+                )
+                raise AppException(
+                    "Two-factor code required or incorrect. Enter the 6-digit "
+                    "code from your authenticator app.",
+                    status_code=401,
+                )
 
         # Reset failed attempts on successful login
         user.failed_attempts = 0

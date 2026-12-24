@@ -1,5 +1,6 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, Path, status
+from fastapi import APIRouter, Depends, Query, Path, status, Request
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.core.auth_deps import get_current_user, require_cashier_or_admin
@@ -233,3 +234,131 @@ def download_bulk_receipts_pdf(
     )
 
 
+
+
+# ---------------------------------------------------------------------------
+# Receipt QR verification + WhatsApp receipt (Phase 2)
+# ---------------------------------------------------------------------------
+
+def receipt_verify_token(receipt_number: str) -> str:
+    """HMAC token so a printed QR cannot be forged or enumerated."""
+    import hashlib
+    import hmac as _hmac
+
+    from backend.app.core.security import get_auth_secret_key
+
+    return _hmac.new(
+        get_auth_secret_key().encode("utf-8"),
+        f"receipt-verify:{receipt_number}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+
+
+def _receipt_verify_url(request: Request, receipt_number: str) -> str:
+    base = str(request.base_url).rstrip("/")
+    return f"{base}/api/v1/payments/verify/{receipt_number}?t={receipt_verify_token(receipt_number)}"
+
+
+def _get_payment_or_404(db: Session, payment_id: int):
+    from backend.app.core.errors import AppException
+    from backend.app.models.payment import Payment
+
+    payment = db.query(Payment).filter(Payment.id == payment_id).first()
+    if not payment:
+        raise AppException("Payment not found.", status_code=404)
+    return payment
+
+
+@router.get(
+    "/{payment_id}/receipt-qr.svg",
+    summary="QR code (SVG) linking to public receipt verification",
+)
+def get_receipt_qr_svg(
+    request: Request,
+    payment_id: int = Path(..., ge=1, le=2147483647),
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    import io
+
+    payment = _get_payment_or_404(db, payment_id)
+    url = _receipt_verify_url(request, payment.receipt_number)
+    try:
+        import segno
+    except ImportError:
+        from backend.app.core.errors import AppException
+        raise AppException("QR generation is not available on this server.", status_code=500)
+    out = io.BytesIO()
+    segno.make(url, error="m").save(out, kind="svg", scale=6, border=2)
+    return Response(content=out.getvalue(), media_type="image/svg+xml")
+
+
+@router.get(
+    "/verify/{receipt_no}",
+    summary="Public receipt verification (QR target; signed token required)",
+)
+def verify_receipt(
+    receipt_no: str = Path(..., min_length=3, max_length=50),
+    t: Optional[str] = Query(None, description="Verification token from the QR code"),
+    db: Session = Depends(get_db),
+):
+    import hmac as _hmac
+
+    from backend.app.core.errors import AppException
+    from backend.app.models.payment import Payment
+
+    if not t or not _hmac.compare_digest(t, receipt_verify_token(receipt_no)):
+        raise AppException("Invalid receipt verification link.", status_code=403)
+    payment = (
+        db.query(Payment).filter(Payment.receipt_number == receipt_no).first()
+    )
+    if not payment:
+        raise AppException("Receipt not found.", status_code=404)
+    return {
+        "receipt_number": payment.receipt_number,
+        "student_name": payment.student.full_name if payment.student else None,
+        "amount": payment.amount,
+        "payment_date": payment.payment_date,
+        "status": "Reversed" if payment.is_reversed else "Paid",
+    }
+
+
+@router.get(
+    "/{payment_id}/whatsapp-receipt",
+    summary="WhatsApp deep link with receipt text for the guardian",
+)
+def get_whatsapp_receipt(
+    request: Request,
+    payment_id: int = Path(..., ge=1, le=2147483647),
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from backend.app.core.errors import AppException
+    from backend.app.core.whatsapp_utils import (
+        WhatsAppNumberError,
+        build_whatsapp_message_url,
+        normalize_phone_number,
+    )
+
+    payment = _get_payment_or_404(db, payment_id)
+    student = payment.student
+    try:
+        phone = normalize_phone_number(student.guardian_phone if student else None)
+    except WhatsAppNumberError as exc:
+        raise AppException(str(exc), status_code=400)
+    status_text = "Reversed" if payment.is_reversed else "Paid"
+    message = (
+        f"Fee receipt {payment.receipt_number}\n"
+        f"Student: {student.full_name if student else ''}"
+        f" ({student.class_name if student else ''})\n"
+        f"Amount: Rs. {payment.amount:,.0f}\n"
+        f"Date: {payment.payment_date}\n"
+        f"Status: {status_text}\n"
+        f"Verify: {_receipt_verify_url(request, payment.receipt_number)}"
+    )
+    return {
+        "whatsapp_url": build_whatsapp_message_url(phone, message),
+        "phone": phone,
+        "message": message,
+        "receipt_number": payment.receipt_number,
+    }

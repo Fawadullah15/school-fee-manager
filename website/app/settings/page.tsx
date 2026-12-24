@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 import {
   Palette,
   ShieldCheck,
@@ -198,6 +199,7 @@ const SETTINGS_SECTIONS = [
 
 export default function SettingsIndexPage() {
   const { isViewer, isAdmin, isLoading: isAuthLoading } = useAuth();
+  const { t } = useLanguage();
 
   if (!isAuthLoading && isViewer) {
     return (
@@ -277,7 +279,7 @@ export default function SettingsIndexPage() {
                 fontSize: "1.5rem", letterSpacing: "-0.03em",
                 lineHeight: 1.2, margin: 0,
               }}>
-                System Settings
+                {t("systemSettings")}
               </h1>
               <p style={{
                 color: "rgba(255,255,255,0.72)", fontSize: "0.8125rem",

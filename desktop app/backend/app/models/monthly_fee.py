@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     ForeignKey,
     UniqueConstraint,
+    Index,
 )
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base
@@ -117,6 +118,7 @@ class MonthlyFee(Base):
     # Database-level constraint: exactly one monthly fee record per student per billing cycle
     __table_args__ = (
         UniqueConstraint("student_id", "billing_year", "billing_month", name="uq_student_billing_month"),
+        Index("ix_monthly_fees_student_period_status", "student_id", "billing_year", "billing_month", "status"),
     )
 
     # Relationships

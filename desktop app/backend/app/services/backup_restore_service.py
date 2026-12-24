@@ -1,0 +1,230 @@
+"""Restore a Phase 1 JSON backup bundle (``json-bundle-v1``).
+
+Safety rules:
+- Administrator-only endpoint, explicit ``confirm="RESTORE"`` required.
+- ``users`` and ``license_info`` are never restored (staff PINs / licence
+  state on this installation stay untouched), nor are backup bookkeeping
+  tables or the Alembic version table.
+- Redacted/secret columns are never inserted; sensitive ``system_settings``
+  rows (auth secret etc.) already on this installation are preserved.
+- Real restore runs in one transaction: any error rolls everything back.
+- ``dry_run`` validates and reports counts without touching data rows.
+"""
+import logging
+from datetime import date, datetime
+from typing import Any, Dict
+
+from sqlalchemy import Boolean, Date, DateTime, text
+from sqlalchemy.orm import Session
+
+from backend.app.core.errors import AppException
+
+logger = logging.getLogger(__name__)
+
+EXPECTED_APP = "School Fee Management System"
+EXPECTED_FORMAT = "json-bundle-v1"
+
+SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records"}
+REDACTED_COLUMNS = {
+    "pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret",
+}
+# system_settings keys that must never be overwritten/removed by a restore.
+SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin", "private_key")
+
+
+def _is_sensitive_setting_key(key: Any) -> bool:
+    return isinstance(key, str) and any(m in key.lower() for m in SENSITIVE_SETTING_MARKERS)
+
+
+def _parse_value(column, value):
+    if value is None:
+        return None
+    if isinstance(column.type, DateTime) and isinstance(value, str):
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if isinstance(column.type, Date) and isinstance(value, str):
+        return date.fromisoformat(value[:10])
+    if isinstance(column.type, Boolean) and isinstance(value, (int, str)):
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes")
+        return bool(value)
+    return value
+
+
+def restore_json_bundle(
+    db: Session,
+    bundle: Any,
+    confirm: str,
+    dry_run: bool = False,
+    username: str = "Administrator",
+    user_id=None,
+) -> Dict[str, Any]:
+    import backend.app.db.base  # noqa: F401  (registers all models)
+    from backend.app.db.base import Base as AppBase
+
+    if confirm != "RESTORE":
+        raise AppException(
+            'Restore not confirmed. Type RESTORE to confirm replacing current data.',
+            status_code=400,
+        )
+    if not isinstance(bundle, dict):
+        raise AppException("Backup bundle must be a JSON object.", status_code=400)
+    if bundle.get("app") != EXPECTED_APP or bundle.get("backup_format") != EXPECTED_FORMAT:
+        raise AppException(
+            "This file is not a School Fee Manager JSON backup (json-bundle-v1).",
+            status_code=400,
+        )
+    tables_in = bundle.get("tables")
+    if not isinstance(tables_in, dict):
+        raise AppException("Backup bundle has no tables data.", status_code=400)
+
+    metadata = AppBase.metadata
+    restorable = []          # Table objects, FK-safe insert order
+    skipped = []
+    prepared: Dict[str, list] = {}
+
+    for table in metadata.sorted_tables:
+        name = table.name
+        if name in SKIP_TABLES or "backup" in name:
+            if name in tables_in:
+                skipped.append(name)
+            continue
+        if name not in tables_in:
+            skipped.append(name)  # absent from bundle: left untouched
+            continue
+        rows = tables_in[name]
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise AppException(
+                f"Backup table '{name}' is damaged (expected a list of records).",
+                status_code=400,
+            )
+        required = [
+            c.name for c in table.columns
+            if not c.nullable and c.default is None and c.server_default is None
+            and not c.autoincrement
+        ]
+        cleaned_rows = []
+        for idx, row in enumerate(rows):
+            if name == "system_settings" and _is_sensitive_setting_key(row.get("key")):
+                continue  # never import secrets from a bundle
+            cleaned = {}
+            for col in table.columns:
+                if col.name in REDACTED_COLUMNS or col.name not in row:
+                    continue
+                try:
+                    cleaned[col.name] = _parse_value(col, row[col.name])
+                except (ValueError, TypeError):
+                    raise AppException(
+                        f"Backup table '{name}' record {idx + 1} has an unreadable "
+                        f"value in column '{col.name}'. Restore cancelled; no data changed.",
+                        status_code=400,
+                    )
+            missing = [c for c in required if cleaned.get(c) is None]
+            if missing:
+                raise AppException(
+                    f"Backup table '{name}' record {idx + 1} is missing required "
+                    f"field(s): {', '.join(missing)}. Restore cancelled; no data changed.",
+                    status_code=400,
+                )
+            cleaned_rows.append(cleaned)
+        restorable.append(table)
+        prepared[name] = cleaned_rows
+
+    # Tables in the bundle that we do not recognise are ignored, not fatal.
+    for name in tables_in:
+        if name not in metadata.tables and name not in skipped:
+            skipped.append(name)
+
+    counts = {name: len(rows) for name, rows in prepared.items()}
+    result = {
+        "success": True,
+        "dry_run": bool(dry_run),
+        "restored_counts": counts,
+        "total_rows": sum(counts.values()),
+        "skipped_tables": sorted(skipped),
+        "message": (
+            "Dry run only — no data was changed."
+            if dry_run
+            else "Backup restored successfully."
+        ),
+    }
+
+    if dry_run:
+        _audit(db, username, user_id, "BACKUP_RESTORE_DRY_RUN", counts)
+        return result
+
+    try:
+        # Delete children before parents, insert parents before children.
+        for table in reversed(restorable):
+            if table.name == "system_settings":
+                existing = db.execute(
+                    text("SELECT key FROM system_settings")
+                ).scalars().all()
+                keep = [k for k in existing if _is_sensitive_setting_key(k)]
+                if keep:
+                    db.execute(
+                        table.delete().where(~table.c.key.in_(keep))
+                    )
+                else:
+                    db.execute(table.delete())
+            else:
+                db.execute(table.delete())
+        for table in restorable:
+            rows = prepared[table.name]
+            if rows:
+                db.execute(table.insert(), rows)
+        _reset_postgres_sequences(db, restorable)
+        db.commit()
+    except AppException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        logger.exception("JSON backup restore failed; transaction rolled back.")
+        raise AppException(
+            "Restore failed and was rolled back — your existing data is unchanged. "
+            "Please check the backup file and try again.",
+            status_code=400,
+        )
+
+    _audit(db, username, user_id, "BACKUP_RESTORED_JSON", counts)
+    return result
+
+
+def _reset_postgres_sequences(db: Session, tables) -> None:
+    """Explicit-id inserts don't advance Postgres sequences; realign them."""
+    if db.bind is None or db.bind.dialect.name != "postgresql":
+        return
+    for table in tables:
+        if "id" not in table.c:
+            continue
+        db.execute(
+            text(
+                "SELECT setval(pg_get_serial_sequence(:tbl, 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM \"{table.name}\"), 1), "
+                f"(SELECT MAX(id) IS NOT NULL FROM \"{table.name}\")) "
+                "WHERE pg_get_serial_sequence(:tbl, 'id') IS NOT NULL"
+            ),
+            {"tbl": table.name},
+        )
+
+
+def _audit(db, username, user_id, action, counts) -> None:
+    try:
+        from backend.app.services.audit_service import audit_service
+
+        audit_service.log_event(
+            db=db,
+            user_id=user_id,
+            username=username,
+            action=action,
+            module="BACKUP",
+            details=(
+                f"{'Checked (dry run)' if 'DRY_RUN' in action else 'Restored'} "
+                f"JSON backup bundle: {sum(counts.values())} records across "
+                f"{len(counts)} tables (users/licence untouched)."
+            ),
+            metadata={"table_counts": counts},
+            status="SUCCESS",
+        )
+    except Exception:
+        logger.warning("Could not write restore audit event.", exc_info=True)

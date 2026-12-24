@@ -12,6 +12,7 @@ import { PaymentReceiptData } from "@/types/payment";
 import { VoucherTemplate } from "@/types/voucher_template";
 import { SchoolProfile } from "@/types/auth";
 import { Printer, FileText, Smartphone, AlertCircle, X } from "lucide-react";
+import { ReceiptQrWhatsApp } from "@/components/receipts/ReceiptQrWhatsApp";
 
 export type ReceiptFormat = "a4" | "thermal80" | "thermal58";
 
@@ -269,6 +270,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             )}
           </div>
         ) : null}
+
+        {receiptData && paymentId ? <ReceiptQrWhatsApp paymentId={paymentId} /> : null}
       </div>
 
       {/* Print CSS Styles */}

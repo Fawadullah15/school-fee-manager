@@ -6,7 +6,7 @@ from backend.app.db.session import get_db
 
 from backend.app.schemas.audit import AuditLogListResponse
 from backend.app.services.audit_service import audit_service
-from backend.app.core.auth_deps import get_current_user_optional
+from backend.app.core.auth_deps import require_admin
 from backend.app.models.user import User
 
 router = APIRouter()
@@ -32,7 +32,7 @@ def get_audit_logs(
     sort_order: str = Query("desc", description="Sort order: desc (newest first) or asc (oldest first)"),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=100),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> AuditLogListResponse:
     return audit_service.get_logs(
@@ -71,7 +71,7 @@ def export_audit_logs_csv(
     end_date: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     sort_order: str = Query("desc"),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     csv_data = audit_service.export_logs_csv(

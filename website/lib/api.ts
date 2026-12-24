@@ -634,7 +634,9 @@ export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOption
 
 
 
-    throw new Error(friendlyMessage);
+    const apiError = new Error(friendlyMessage) as Error & { status?: number };
+    apiError.status = res.status;
+    throw apiError;
 
   }
 
@@ -1992,7 +1994,7 @@ export async function bootstrapAdmin(data: {
 
 
 
-export async function staffLogin(data: { username: string; pin: string }): Promise<AuthTokenResponse> {
+export async function staffLogin(data: { username: string; pin: string; totp_code?: string }): Promise<AuthTokenResponse> {
 
   const res = await fetchFromApi<AuthTokenResponse>("/auth/login", {
 
@@ -3243,4 +3245,135 @@ export async function downloadBackupExport(): Promise<void> {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+// ==========================================
+// Phase 2: backup restore, TOTP, student import, reports, receipt QR
+// Response shapes are intentionally tolerant (index signatures) because
+// these endpoints were built in parallel with this frontend.
+// ==========================================
+
+export type Phase2Record = Record<string, any>;
+
+/** Multipart upload with the auth header (no JSON Content-Type). */
+export async function uploadFormData<T>(endpoint: string, formData: FormData): Promise<T> {
+  const token = getAuthToken();
+  let res: Response;
+  try {
+    res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+      method: "POST",
+      body: formData,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("Cannot connect right now. Please check your internet and try again.");
+  }
+  if (!res.ok) {
+    let message = "That could not be completed. Please check the file and try again.";
+    try {
+      const data = await res.json();
+      if (typeof data?.detail === "string" && data.detail.length <= 300) message = data.detail;
+    } catch { /* keep fallback */ }
+    const err = new Error(message) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return (await res.json()) as T;
+}
+
+/** Authenticated binary fetch (template download, receipt QR image). */
+export async function fetchBlobFromApi(endpoint: string): Promise<Blob> {
+  const token = getAuthToken();
+  const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const err = new Error(
+      res.status === 403
+        ? "You do not have permission to perform this action."
+        : "That file could not be loaded. Please try again."
+    ) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return await res.blob();
+}
+
+// --- Backup restore from JSON bundle (admin) ---
+export async function restoreBackupJson(bundle: unknown, dryRun: boolean): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/backup/restore-json", {
+    method: "POST",
+    body: JSON.stringify({ bundle, confirm: "RESTORE", dry_run: dryRun }),
+    timeoutMs: 120000,
+  });
+}
+
+// --- Two-step verification (TOTP) ---
+export async function getTotpStatus(): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/auth/totp/status");
+}
+export async function setupTotp(): Promise<{ secret: string; otpauth_uri: string } & Phase2Record> {
+  return await fetchFromApi<{ secret: string; otpauth_uri: string } & Phase2Record>("/auth/totp/setup", { method: "POST" });
+}
+export async function enableTotp(code: string): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/auth/totp/enable", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+export async function disableTotp(code: string): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/auth/totp/disable", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+// --- Student bulk import ---
+export async function downloadStudentImportTemplate(): Promise<void> {
+  const blob = await fetchBlobFromApi("/students/import/template");
+  const isCsv = blob.type.includes("csv") || blob.type.includes("text");
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = isCsv ? "student-import-template.csv" : "student-import-template.xlsx";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+export async function previewStudentImport(file: File): Promise<Phase2Record> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return await uploadFormData<Phase2Record>("/students/import/preview", formData);
+}
+export type StudentImportMode = "skip_duplicates" | "update";
+export async function importStudents(file: File, mode: StudentImportMode): Promise<Phase2Record> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("mode", mode);
+  return await uploadFormData<Phase2Record>("/students/import", formData);
+}
+
+// --- Phase 2 reports ---
+export async function getMonthComparisonReport(): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/reports/month-comparison");
+}
+export async function getClassCollectionReport(): Promise<Phase2Record> {
+  return await fetchFromApi<Phase2Record>("/reports/class-collection");
+}
+export async function getDailyCashSummary(date?: string): Promise<Phase2Record> {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : "";
+  return await fetchFromApi<Phase2Record>(`/reports/daily-cash-summary${qs}`);
+}
+
+// --- Receipt QR + WhatsApp receipt ---
+/** Fetches the QR SVG with auth and returns an object URL (caller revokes). */
+export async function fetchReceiptQrObjectUrl(paymentId: number): Promise<string> {
+  const blob = await fetchBlobFromApi(`/payments/${paymentId}/receipt-qr.svg`);
+  return URL.createObjectURL(blob);
+}
+export async function getWhatsAppReceiptUrl(paymentId: number): Promise<{ url: string }> {
+  return await fetchFromApi<{ url: string }>(`/payments/${paymentId}/whatsapp-receipt`);
 }

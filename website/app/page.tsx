@@ -14,6 +14,7 @@ import { getDashboardSummary } from "@/lib/api";
 import { DashboardSummaryData, PeriodFilter } from "@/types/dashboard";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 import {
   Users,
   CreditCard,
@@ -34,6 +35,7 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const { isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const { error: toastError } = useToast();
 
   const fetchDashboard = useCallback(
@@ -91,7 +93,7 @@ export default function DashboardPage() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
               <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em" }}>
-                Fee Management Dashboard
+                {t("feeDashboard")}
               </h1>
               <Badge variant="success" icon={<ShieldCheck size={12} />}>
                 School Active
@@ -129,8 +131,9 @@ export default function DashboardPage() {
               onClick={() => fetchDashboard(period)}
               disabled={isLoading}
               title="Refresh dashboard metrics"
+              aria-label={t("refresh")}
             >
-              Refresh
+              {t("refresh")}
             </Button>
 
           </div>

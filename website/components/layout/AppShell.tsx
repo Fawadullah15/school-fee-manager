@@ -23,7 +23,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <Sidebar />
       <div className="main-wrapper">
         <Navbar />
-        <main className="content-area">
+        <main className="content-area" id="main-content" tabIndex={-1}>
           {isAuthenticated && isLicensed ? (
             children
           ) : !isBackendConnected && !isLoadingLicense ? (

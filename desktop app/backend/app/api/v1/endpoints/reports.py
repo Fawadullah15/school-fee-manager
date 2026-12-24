@@ -68,3 +68,35 @@ def get_student_payment_history(
         page_size=page_size,
     )
 
+
+
+@router.get("/month-comparison", summary="Expected vs collected by billing month")
+def get_month_comparison(
+    months: int = Query(6, ge=1, le=24),
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return reports_service.get_month_comparison(db=db, months=months)
+
+
+@router.get("/class-collection", summary="Per-class expected vs collected for a month")
+def get_class_collection(
+    month: Optional[int] = Query(None, ge=1, le=12),
+    year: Optional[int] = Query(None, ge=2000, le=2100),
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from datetime import date as _date
+    today = _date.today()
+    return reports_service.get_class_collection(
+        db=db, month=month or today.month, year=year or today.year
+    )
+
+
+@router.get("/daily-cash-summary", summary="Daily collection totals by payment method")
+def get_daily_cash_summary(
+    date: Optional[str] = Query(None, description="YYYY-MM-DD (default today)"),
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return reports_service.get_daily_cash_summary(db=db, date_str=date)

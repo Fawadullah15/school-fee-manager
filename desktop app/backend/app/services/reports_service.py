@@ -464,4 +464,120 @@ class ReportsService:
         )
 
 
+    # --- Phase 2 reports -------------------------------------------------
+    # Definitions (no invented data): "expected" = sum of MonthlyFee
+    # total_due for the billing period (excluding Cancelled); "collected"
+    # = sum of paid_amount allocated to those same fee records.
+
+    @staticmethod
+    def get_month_comparison(db: Session, months: int = 6) -> Dict[str, Any]:
+        months = max(1, min(int(months or 6), 24))
+        today = date.today()
+        periods = []
+        year, month = today.year, today.month
+        for _ in range(months):
+            periods.append((year, month))
+            month -= 1
+            if month == 0:
+                month, year = 12, year - 1
+        periods.reverse()
+
+        items = []
+        for y, m in periods:
+            row = (
+                db.query(
+                    func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
+                    func.count(MonthlyFee.id),
+                )
+                .filter(
+                    MonthlyFee.billing_year == y,
+                    MonthlyFee.billing_month == m,
+                    MonthlyFee.status != "Cancelled",
+                )
+                .one()
+            )
+            expected, collected, count = float(row[0]), float(row[1]), int(row[2])
+            items.append({
+                "year": y,
+                "month": m,
+                "period_label": date(y, m, 1).strftime("%B %Y"),
+                "expected": expected,
+                "collected": collected,
+                "outstanding": max(0.0, expected - collected),
+                "collection_percentage": round(collected / expected * 100, 2) if expected > 0 else 0.0,
+                "fees_count": count,
+            })
+        return {"months": months, "items": items}
+
+    @staticmethod
+    def get_class_collection(db: Session, month: int, year: int) -> Dict[str, Any]:
+        if not (1 <= int(month) <= 12):
+            raise AppException("month must be between 1 and 12.", status_code=400)
+        rows = (
+            db.query(
+                MonthlyFee.class_name,
+                func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
+                func.count(func.distinct(MonthlyFee.student_id)),
+            )
+            .filter(
+                MonthlyFee.billing_year == int(year),
+                MonthlyFee.billing_month == int(month),
+                MonthlyFee.status != "Cancelled",
+            )
+            .group_by(MonthlyFee.class_name)
+            .order_by(MonthlyFee.class_name.asc())
+            .all()
+        )
+        items = []
+        for class_name, expected, collected, students in rows:
+            expected, collected = float(expected), float(collected)
+            items.append({
+                "class_name": class_name,
+                "expected": expected,
+                "collected": collected,
+                "outstanding": max(0.0, expected - collected),
+                "collection_percentage": round(collected / expected * 100, 2) if expected > 0 else 0.0,
+                "students_count": int(students),
+            })
+        return {
+            "month": int(month),
+            "year": int(year),
+            "period_label": date(int(year), int(month), 1).strftime("%B %Y"),
+            "items": items,
+            "total_expected": sum(i["expected"] for i in items),
+            "total_collected": sum(i["collected"] for i in items),
+        }
+
+    @staticmethod
+    def get_daily_cash_summary(db: Session, date_str: Optional[str] = None) -> Dict[str, Any]:
+        day = (date_str or date.today().isoformat())[:10]
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+        except ValueError:
+            raise AppException("date must be YYYY-MM-DD.", status_code=400)
+        rows = (
+            db.query(
+                Payment.payment_method,
+                func.coalesce(func.sum(Payment.amount), 0.0),
+                func.count(Payment.id),
+            )
+            .filter(Payment.payment_date == day, Payment.is_reversed == False)  # noqa: E712
+            .group_by(Payment.payment_method)
+            .order_by(Payment.payment_method.asc())
+            .all()
+        )
+        items = [
+            {"payment_method": method, "total": float(total), "count": int(count)}
+            for method, total, count in rows
+        ]
+        return {
+            "date": day,
+            "items": items,
+            "total_collected": sum(i["total"] for i in items),
+            "payments_count": sum(i["count"] for i in items),
+        }
+
+
 reports_service = ReportsService()

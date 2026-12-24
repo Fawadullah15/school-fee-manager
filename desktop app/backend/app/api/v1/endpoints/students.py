@@ -1,5 +1,6 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, Path, status
+from fastapi import APIRouter, Depends, Query, Path, status, UploadFile, File, Form
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.core.auth_deps import get_current_user, require_cashier_or_admin, require_admin
@@ -73,6 +74,48 @@ def get_available_classes(
     db: Session = Depends(get_db),
 ) -> List[str]:
     return student_service.get_available_classes(db=db)
+
+
+
+# --- Bulk import (Phase 2) — declared before /{student_id} routes ---
+
+@router.get("/import/template", summary="Download bulk-import CSV template")
+def download_import_template(
+    current_user: Optional[User] = Depends(require_cashier_or_admin),
+):
+    from backend.app.services.student_import_service import template_csv
+    return Response(
+        content=template_csv(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="student-import-template.csv"'},
+    )
+
+
+@router.post("/import/preview", summary="Preview bulk student import (CSV/XLSX)")
+async def preview_student_import(
+    file: UploadFile = File(...),
+    current_user: Optional[User] = Depends(require_cashier_or_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.student_import_service import preview
+    content = await file.read()
+    return preview(db=db, filename=file.filename or "", content=content)
+
+
+@router.post("/import", summary="Bulk import students (CSV/XLSX)")
+async def import_students_endpoint(
+    file: UploadFile = File(...),
+    mode: str = Form("skip_duplicates"),
+    current_user: Optional[User] = Depends(require_cashier_or_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.student_import_service import import_students
+    content = await file.read()
+    return import_students(
+        db=db, filename=file.filename or "", content=content, mode=mode,
+        username=current_user.username if current_user else "Staff",
+        user_id=current_user.id if current_user else None,
+    )
 
 
 @router.get(

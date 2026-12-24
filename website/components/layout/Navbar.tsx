@@ -12,6 +12,8 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import { useAuth } from "@/lib/auth-context";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
+import { useLanguage } from "@/lib/i18n-context";
+import { Languages } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
@@ -21,6 +23,7 @@ export const Navbar: React.FC = () => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const { theme } = useTheme();
   const { user, role, isAuthenticated, isInitialized, logout } = useAuth();
+  const { language, toggleLanguage, t } = useLanguage();
 
   const checkBackendHealth = async () => {
     try {
@@ -132,6 +135,23 @@ export const Navbar: React.FC = () => {
 
       {/* Right Status Actions */}
       <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+        {/* Language toggle (English / Urdu RTL) */}
+        <button
+          type="button"
+          onClick={toggleLanguage}
+          aria-label={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
+          title={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
+          style={{
+            display: "flex", alignItems: "center", gap: "0.4rem",
+            padding: "0.4rem 0.7rem", borderRadius: "var(--radius-sm)",
+            border: "1px solid var(--color-border)", backgroundColor: "var(--color-surface)",
+            color: "var(--color-text)", fontSize: "0.8125rem", fontWeight: 600, cursor: "pointer",
+          }}
+        >
+          <Languages size={15} aria-hidden="true" />
+          <span>{language === "ur" ? "English" : "اردو"}</span>
+        </button>
+
         {/* Backend Status Indicator */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           {loading && !health ? (
@@ -207,7 +227,8 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={logout}
-              title="Sign Out"
+              title={t("logout")}
+              aria-label={t("logout")}
               style={{
                 background: "none",
                 border: "none",

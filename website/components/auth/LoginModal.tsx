@@ -17,6 +17,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const { success, warning, error } = useToast();
   const [username, setUsername] = useState("");
   const [pin, setPin] = useState("");
+  const [totpCode, setTotpCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,7 +29,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
 
     setIsLoading(true);
     try {
-      await login(username.trim(), pin.trim());
+      await login(username.trim(), pin.trim(), totpCode.trim() || undefined);
       success("Sign In Successful", "Welcome back.");
       if (onClose) onClose();
     } catch (err: any) {
@@ -85,6 +86,23 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
           <p className="text-xs text-[var(--text-muted)] mt-1">4 to 8 digit numeric security PIN</p>
         </div>
 
+
+        <div>
+          <Input
+            label="Authenticator Code (if enabled)"
+            type="text"
+            inputMode="numeric"
+            placeholder="6-digit code"
+            maxLength={6}
+            value={totpCode}
+            onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+            autoComplete="one-time-code"
+            name="totp_code"
+          />
+          <p className="text-xs text-[var(--text-muted)] mt-1">
+            Only needed if you turned on two-step verification. Leave blank otherwise.
+          </p>
+        </div>
 
         <div className="pt-2">
           <Button

@@ -111,7 +111,7 @@ def create_access_token(payload: Dict[str, Any], expires_delta: Optional[timedel
     if expires_delta:
         expire = now + expires_delta
     else:
-        expire = now + timedelta(hours=24)
+        expire = now + timedelta(hours=8)  # Phase 2: shorter-lived sessions
     data["exp"] = int(expire.timestamp())
 
     payload_json = json.dumps(data, separators=(",", ":")).encode("utf-8")

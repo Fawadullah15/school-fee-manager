@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Boolean,
     ForeignKey,
+    Index,
 )
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base
@@ -18,6 +19,7 @@ class Payment(Base):
     SQLAlchemy model representing a payment transaction collected from a student/guardian.
     """
     __tablename__ = "payments"
+    __table_args__ = (Index("ix_payments_student_date", "student_id", "payment_date"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     receipt_number = Column(String(50), unique=True, index=True, nullable=False)  # e.g. "PAY-2026-00001"

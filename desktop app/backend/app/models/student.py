@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, desc
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index, desc
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base
 from backend.app.models.academic import StudentEnrollment
@@ -13,6 +13,7 @@ class Student(Base):
     payment collections, and SMS notification reminders.
     """
     __tablename__ = "students"
+    __table_args__ = (Index("ix_students_class_status", "class_name", "status"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     

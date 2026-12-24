@@ -31,7 +31,7 @@ interface AuthContextType {
   canManageBackups: boolean;
   isLoading: boolean;
   isInitialized: boolean;
-  login: (username: string, pin: string) => Promise<void>;
+  login: (username: string, pin: string, totpCode?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   bootstrap: (data: { name: string; username: string; pin: string; confirm_pin: string }) => Promise<void>;
@@ -130,8 +130,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  const login = async (username: string, pin: string) => {
-    const res = await staffLogin({ username, pin });
+  const login = async (username: string, pin: string, totpCode?: string) => {
+    const res = await staffLogin({
+      username,
+      pin,
+      ...(totpCode ? { totp_code: totpCode } : {}),
+    });
     setUser(res.user);
     lastActivityRef.current = Date.now();
   };

@@ -39,6 +39,7 @@ import { GoogleDriveSettingsCard } from "@/components/backup/GoogleDriveSettings
 import { RestoreConfirmationModal } from "@/components/backup/RestoreConfirmationModal";
 import { RestoreUploadModal } from "@/components/backup/RestoreUploadModal";
 import { TestBackupModal } from "@/components/backup/TestBackupModal";
+import { RestoreJsonSection } from "@/components/backup/RestoreJsonSection";
 
 export default function BackupAndRestorePage() {
   const [health, setHealth] = useState<BackupHealthStatus | null>(null);
@@ -277,6 +278,9 @@ export default function BackupAndRestorePage() {
               Download Backup
             </Button>
           </div>
+
+          {/* Restore from downloaded JSON backup (dry-run preview first) */}
+          <RestoreJsonSection onRestored={loadData} />
 
           {/* Important Backup Responsibility Notice */}
           <div

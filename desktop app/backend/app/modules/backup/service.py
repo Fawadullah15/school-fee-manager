@@ -793,7 +793,10 @@ class BackupService:
         8. Cleans up staging file.
         """
         staging_dir = Path(self.local_provider.backup_dir) / "staging"
-        matched_files = list(staging_dir.glob(f"staged_{temp_file_token}_*")) if staging_dir.exists() else []
+        matched_files = [
+            f for f in staging_dir.glob(f"staged_{temp_file_token}_*")
+            if f.is_file() and not f.name.endswith(("-wal", "-shm", "-journal"))
+        ] if staging_dir.exists() else []
 
         if not matched_files or not matched_files[0].exists():
             raise AppException(

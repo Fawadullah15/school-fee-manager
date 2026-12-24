@@ -68,6 +68,12 @@ class UserListResponse(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     pin: str
+    # Optional: only required when the account has TOTP two-factor enabled.
+    totp_code: Optional[str] = None
+
+
+class TotpCodeRequest(BaseModel):
+    code: str
 
 
 class AuthTokenResponse(BaseModel):

@@ -12,6 +12,7 @@ import { FeeHeadCollectionReport } from "@/components/reports/FeeHeadCollectionR
 import { StudentPaymentHistoryReport } from "@/components/reports/StudentPaymentHistoryReport";
 import { PrintableFinancialReport } from "@/components/reports/PrintableFinancialReport";
 import { ReceiptModal } from "@/components/receipts/ReceiptModal";
+import { Phase2Reports } from "@/components/reports/Phase2Reports";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -430,6 +431,9 @@ export default function FinancialReportsPage() {
             isLoading={isHistoryLoading}
           />
         )}
+
+        {/* Month comparison, class collection %, daily cash summary */}
+        <Phase2Reports />
 
         {/* Receipt Modal Integration */}
         <ReceiptModal

@@ -41,5 +41,10 @@ class User(Base):
     )
     last_login_at = Column(DateTime, nullable=True)
 
+    # TOTP two-factor (Phase 2): secret stored only while pending/enabled;
+    # never exported in backups (redacted) and never logged.
+    totp_secret = Column(String(64), nullable=True)
+    totp_enabled = Column(Boolean, default=False, nullable=False)
+
     def __repr__(self):
         return f"<User id={self.id} username='{self.username}' role='{self.role}' active={self.is_active}>"

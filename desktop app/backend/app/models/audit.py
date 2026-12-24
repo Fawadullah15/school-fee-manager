@@ -6,6 +6,7 @@ from sqlalchemy import (
     Text,
     DateTime,
     Float,
+    Index,
 )
 
 from backend.app.db.session import Base
@@ -18,6 +19,7 @@ class AuditLog(Base):
     Preserves historical activity data independently from source records.
     """
     __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_logs_created_module", "created_at", "module"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     user_id = Column(Integer, nullable=True, index=True)

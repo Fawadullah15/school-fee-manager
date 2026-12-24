@@ -2,6 +2,31 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.2.0] - 2026-12-25 — Phase 2 backend
+
+- Database migrations now run automatically on startup (Alembic): existing
+  installations are stamped and upgraded in place, fresh installs are
+  stamped at head; a migration failure is logged clearly but never blocks
+  the health endpoint. New performance indexes for fees, payments,
+  students and the activity log.
+- Restore from JSON backup: Administrator can restore a downloaded backup
+  bundle (dry-run preview first, type RESTORE to confirm). Staff accounts
+  and licence state are never overwritten; a damaged file rolls back
+  completely. See docs/BACKUP_RESTORE.md for the restore drill and the
+  free weekly-backup routine.
+- Stronger login: sessions now last 8 hours (was 24). Optional TOTP
+  two-factor authentication for Administrator accounts (authenticator
+  app code required at login once enabled).
+- Bulk student import: download a CSV template, preview a CSV/XLSX file
+  with per-row errors and duplicate warnings, then import with
+  skip-duplicates or update mode.
+- New reports: month comparison (expected vs collected), per-class
+  collection for a month, and daily cash summary by payment method.
+- Receipt QR code (SVG) linking to a signed public verification page,
+  plus a WhatsApp receipt deep link for guardians.
+- Activity Log (audit) endpoints are now Administrator-only.
+- Payments list pagination confirmed capped (page_size max 200).
+
 ## [1.1.0] - 2026-12-25 — Phase 1 quick wins
 
 - Faster cold start: database schema check is now a single fast query on
