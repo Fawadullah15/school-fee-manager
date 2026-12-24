@@ -30,6 +30,7 @@ from backend.app.api.v1.endpoints import (
     transport,
     payroll,
     timetable,
+    parent_portal,
 )
 
 api_router = APIRouter()
@@ -83,3 +84,5 @@ except ImportError:
 
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Daily Attendance (Phase 4B)"])
 api_router.include_router(exams.router, prefix="/exams", tags=["Exams & Results (Phase 4B)"])
+
+api_router.include_router(parent_portal.router, prefix="/parent-portal", tags=["Parent Portal & Notices (Phase 4A)"])

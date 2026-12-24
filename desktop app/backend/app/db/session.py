@@ -118,6 +118,17 @@ def _run_alembic_migrations(bind_engine, existing_before, expected_tables) -> No
                     command.upgrade(cfg, "head")
                 else:
                     command.stamp(cfg, "head")
+            elif current == "009_phase4c":
+                # Parallel-merge legacy: 4C briefly shipped as a second
+                # 009 head; it is now 010 after 009_phase4_parent_portal.
+                # Parent tables are created by create_all above; stamp to
+                # the parent revision then upgrade (010 is idempotent).
+                from sqlalchemy import text as _text
+                conn.execute(_text(
+                    "UPDATE alembic_version SET version_num = "
+                    "'009_phase4_parent_portal' WHERE version_num = "
+                    "'009_phase4c'"))
+                command.upgrade(cfg, "head")
             elif current != head:
                 command.upgrade(cfg, "head")
         last_migration_error = None

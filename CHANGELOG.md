@@ -2,6 +2,27 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.6.0] - 2026-12-25 — Phase 4 parallel merge fix
+
+- Parent portal (Phase 4A), attendance/exams (4B) and transport/payroll/
+  timetable (4C) now coexist: parent-portal API routes and models restored
+  after the parallel pushes clobbered shared registrations.
+- Alembic chain single-headed again: 008 attendance/exams ->
+  009 parent portal -> 010 transport/payroll/timetable (4C renumbered
+  from its duplicate 009; idempotent, existing databases upgrade safely).
+
+## [1.5.1] - 2026-12-25 — Phase 4A parent portal & notices
+
+- Parent Portal at /parent: guardians sign in with phone + school-issued
+  PIN (no paid SMS) and see only their own linked children — fee status
+  and balance, fee history, payment receipts — plus school/class notices.
+- Administrator manages parent accounts in Settings -> Parent Portal &
+  Notices: create (children auto-linked by guardian phone), PIN shown
+  once, reset PIN, enable/disable; publish/hide/delete notices.
+- Isolation: school-scoped; unlinked-child access not-found; parent and
+  staff tokens not interchangeable; PIN lockout after 5 failures.
+  Alembic 009. Guide: docs/PARENT_PORTAL.md.
+
 ## [1.5.0] - 2026-12-25 — Phase 4C transport + payroll + timetable
 
 - Transport: vehicles, routes with monthly fee, student assignments;
@@ -10,7 +31,7 @@ All notable changes to School Fee Manager are recorded here.
   print; finalizing adds the total to Expenses (Salaries & Staff).
 - Timetable: class grid by day/period with class and teacher clash
   protection, print view.
-- Alembic 009; all new tables tenant-scoped (multi-school isolation).
+- Alembic 010 (renumbered in 1.6.0 merge fix); tenant-scoped tables.
 
 ## [1.4.0] - 2026-12-25 — Phase 4B attendance + exams/results
 

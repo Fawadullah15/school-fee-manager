@@ -33,6 +33,7 @@ from backend.app.models.voucher_template import VoucherTemplate
 from backend.app.models.phase4c import (TransportVehicle, TransportRoute,
     StudentTransportAssignment, StaffMember, PayrollRun, Payslip, TimetableEntry)
 from backend.app.modules.sms.models import SMSMessage, SMSTemplate
+from backend.app.models.parent_portal import ParentAccount, ParentStudentLink, Notice
 
 __all__ = [
     "Base",
@@ -69,5 +70,8 @@ __all__ = [
     "SMSTemplate", "TransportVehicle", "TransportRoute",
     "StudentTransportAssignment", "StaffMember", "PayrollRun", "Payslip",
     "TimetableEntry",
+    "ParentAccount",
+    "ParentStudentLink",
+    "Notice",
 ]
 
