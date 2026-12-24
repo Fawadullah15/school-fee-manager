@@ -391,8 +391,22 @@ _ICONS_B64 = {
 }
 
 
+_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#2563EB"/>
+  <rect x="72" y="72" width="368" height="368" rx="61" fill="#FFFFFF"/>
+  <text x="256" y="256" font-family="Arial, Helvetica, sans-serif" font-size="215" font-weight="bold" fill="#2563EB" text-anchor="middle" dominant-baseline="central">S</text>
+  <circle cx="369" cy="143" r="23" fill="#06B6D4"/>
+</svg>"""
+
+
 @router.get("/icons/{icon_name}", include_in_schema=False)
 async def pwa_icon(icon_name: str):
+    if icon_name == "icon.svg":
+        return Response(
+            content=_ICON_SVG,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=604800, immutable"},
+        )
     encoded = _ICONS_B64.get(icon_name)
     if encoded is None:
         raise HTTPException(status_code=404, detail="Icon not found.")
