@@ -1,5 +1,6 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, Path, status, UploadFile, File
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.core.auth_deps import require_admin
@@ -273,3 +274,80 @@ def clear_google_drive_folder(
     return backup_service.get_google_drive_status(db=db)
 
 
+@router.get(
+    "/export",
+    summary="Download a full JSON backup bundle of school data (Administrator only)",
+)
+def export_backup_bundle(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    """One-click cloud backup: every table as JSON in a single download.
+
+    Works on Postgres (cloud) and SQLite (desktop) alike. Secrets are
+    never exported: PIN hashes and license key material are redacted.
+    """
+    import json
+    from datetime import date, datetime, timezone
+    from decimal import Decimal
+
+    from sqlalchemy import text
+
+    import backend.app.db.base  # noqa: F401  (registers all models)
+    from backend.app.db.base import Base as AppBase
+
+    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret", "token"}
+
+    def _clean(value):
+        if isinstance(value, (datetime, date)):
+            return value.isoformat()
+        if isinstance(value, Decimal):
+            return float(value)
+        if isinstance(value, (bytes, bytearray)):
+            return None
+        return value
+
+    tables = {}
+    counts = {}
+    for table_name in sorted(AppBase.metadata.tables.keys()):
+        rows = db.execute(text(f'SELECT * FROM "{table_name}"')).mappings().all()
+        cleaned = [
+            {
+                key: (None if key in redacted_columns else _clean(value))
+                for key, value in dict(row).items()
+            }
+            for row in rows
+        ]
+        tables[table_name] = cleaned
+        counts[table_name] = len(cleaned)
+
+    bundle = {
+        "app": "School Fee Management System",
+        "backup_format": "json-bundle-v1",
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_by": current_user.username if current_user else "Administrator",
+        "table_counts": counts,
+        "tables": tables,
+    }
+    try:
+        from backend.app.services.audit_service import audit_service
+
+        audit_service.log_event(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            username=current_user.username if current_user else "Administrator",
+            action="BACKUP_EXPORTED",
+            module="BACKUP",
+            details="Downloaded full JSON backup bundle.",
+            status="SUCCESS",
+        )
+    except Exception:
+        pass
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    return Response(
+        content=json.dumps(bundle, ensure_ascii=False, default=str),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="school-fee-backup-{stamp}.json"'
+        },
+    )

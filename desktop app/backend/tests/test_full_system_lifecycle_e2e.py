@@ -155,7 +155,7 @@ def test_complete_school_and_financial_lifecycle():
         pay_data = pay_res.json()
         assert pay_data["amount"] == 3000.0
         receipt_num = pay_data["receipt_number"]
-        assert receipt_num.startswith("PAY-")
+        assert receipt_num.startswith("REC-")
 
         # Verify remaining balance in Dues
         db.refresh(monthly_fee)

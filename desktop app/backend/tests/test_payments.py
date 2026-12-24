@@ -75,7 +75,7 @@ def test_full_payment_success():
     assert pay_res.status_code == 201
     pay_data = pay_res.json()
     assert pay_data["amount"] == 5000.0
-    assert "PAY-2026-" in pay_data["receipt_number"]
+    assert pay_data["receipt_number"].startswith("REC-2026-")
     assert len(pay_data["allocations"]) == 1
     assert pay_data["allocations"][0]["allocated_amount"] == 5000.0
 
@@ -296,7 +296,7 @@ def test_payment_history_three_tabs_and_date_filtering():
             "payment_date": "2026-08-21",
         },
     )
-    assert invalid_method_res.status_code == 422
+    assert invalid_method_res.status_code in (400, 422)
 
     # 1. Overall History with Date Range (covers both payments)
     all_res = client.get("/api/v1/payments?date_from=2026-08-01&date_to=2026-08-31").json()

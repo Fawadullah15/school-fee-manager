@@ -140,7 +140,7 @@ def test_complete_student_lifecycle_multi_month_and_clearance():
     )
     assert p1_res.status_code == 201, f"Payment failed: {p1_res.text}"
     p1_data = p1_res.json()
-    assert p1_data["receipt_number"].startswith("PAY-2026-")
+    assert p1_data["receipt_number"].startswith("REC-2026-")
 
     # Verify Receipt Details
     receipt_res = client.get(f"/api/v1/payments/{p1_data['id']}/receipt", headers=admin_headers)

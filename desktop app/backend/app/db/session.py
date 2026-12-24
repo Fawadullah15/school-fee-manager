@@ -41,11 +41,21 @@ if database_url.startswith("sqlite"):
         except Exception:
             pass
 
-engine = create_engine(
-    database_url,
-    connect_args=connect_args,
-    echo=False,
-)
+if database_url.startswith("sqlite"):
+    engine = create_engine(database_url, connect_args=connect_args, echo=False)
+else:
+    # Neon pooled Postgres: pre-ping avoids stale-connection errors after
+    # idle/scale-to-zero periods; small pool suits serverless containers.
+    engine = create_engine(
+        database_url,
+        connect_args=connect_args,
+        echo=False,
+        pool_pre_ping=True,
+        pool_recycle=280,
+        pool_size=5,
+        max_overflow=5,
+        pool_timeout=30,
+    )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -58,8 +68,18 @@ def init_db() -> None:
     """
     import backend.app.db.base  # noqa: F401
     from backend.app.db.base import Base as AppBase
-    from sqlalchemy import text
-    AppBase.metadata.create_all(bind=engine)
+    from sqlalchemy import inspect, text
+
+    if not database_url.startswith("sqlite"):
+        # Fast cold start: one inspector query instead of create_all's
+        # per-table checks against Neon. Only create when something is
+        # actually missing; never alters or drops existing tables.
+        existing = set(inspect(engine).get_table_names())
+        expected = set(AppBase.metadata.tables.keys())
+        if not expected.issubset(existing):
+            AppBase.metadata.create_all(bind=engine)
+    else:
+        AppBase.metadata.create_all(bind=engine)
 
     # Safe SQLite migration: Ensure performance indexes and schema integrity
     if database_url.startswith("sqlite"):
