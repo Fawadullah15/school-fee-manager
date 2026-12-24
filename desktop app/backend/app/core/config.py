@@ -66,6 +66,25 @@ def get_temp_vouchers_dir() -> Path:
     return vouchers_dir
 
 
+def normalize_database_url(url: str) -> str:
+    """
+    Normalise a Postgres DATABASE_URL to the psycopg (v3) driver scheme.
+
+    Hosted providers and integrations (e.g. Vercel–Neon) provision plain
+    ``postgresql://`` or legacy ``postgres://`` URLs, which SQLAlchemy maps
+    to the psycopg2 driver — not installed in this deployment. Rewrite
+    those two schemes to ``postgresql+psycopg://`` so provisioned URLs work
+    without manual editing. URLs that already name a driver
+    (``postgresql+psycopg://``, ``postgresql+asyncpg://``, ...) and
+    non-Postgres URLs (SQLite desktop mode) are returned unchanged.
+    """
+    cleaned = url.strip()
+    for prefix in ("postgresql://", "postgres://"):
+        if cleaned.startswith(prefix):
+            return "postgresql+psycopg://" + cleaned[len(prefix):]
+    return cleaned
+
+
 class Settings(BaseSettings):
     APP_NAME: str = "School Fee Management System"
     VERSION: str = "1.0.0"
@@ -111,7 +130,7 @@ class Settings(BaseSettings):
 
     def get_database_url(self) -> str:
         if self.DATABASE_URL:
-            return self.DATABASE_URL
+            return normalize_database_url(self.DATABASE_URL)
         data_dir = get_default_data_dir()
         db_file = data_dir / "school_fees.db"
         return f"sqlite:///{db_file.as_posix()}"
