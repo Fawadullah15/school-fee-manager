@@ -18,6 +18,8 @@ import {
   Users2,
   Receipt,
   Zap,
+  ClipboardCheck,
+  Award,
 } from "lucide-react";
 import { APP_METADATA } from "@/lib/constants";
 import { useTheme } from "@/components/theme/ThemeProvider";
@@ -103,6 +105,20 @@ const SIDEBAR_LINKS = [
     labelKey: "smsReminders" as TranslationKey,
     href: "/sms",
     icon: MessageSquare,
+    badge: null,
+  },
+  {
+    name: "Attendance",
+    labelKey: "attendance" as TranslationKey,
+    href: "/attendance",
+    icon: ClipboardCheck,
+    badge: null,
+  },
+  {
+    name: "Exams & Results",
+    labelKey: "exams" as TranslationKey,
+    href: "/exams",
+    icon: Award,
     badge: null,
   },
   {

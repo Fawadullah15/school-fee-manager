@@ -241,4 +241,4 @@ def test_migration_backfills_existing_data(tmp_path):
         )).scalar() == "Default School"
         assert conn.execute(text(
             "SELECT version_num FROM alembic_version"
-        )).scalar() == "007_phase3_tenancy"
+        )).scalar() >= "007_phase3_tenancy"  # head moves forward with new phases

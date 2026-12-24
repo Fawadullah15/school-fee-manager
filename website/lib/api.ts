@@ -3383,3 +3383,53 @@ export async function fetchReceiptQrObjectUrl(paymentId: number): Promise<string
 export async function getWhatsAppReceiptUrl(paymentId: number): Promise<{ url: string }> {
   return await fetchFromApi<{ url: string }>(`/payments/${paymentId}/whatsapp-receipt`);
 }
+
+// --- Phase 4B: Attendance + Exams/Results ---
+export type Phase4BRecord = Record<string, any>;
+export async function getAttendanceDay(className: string, date: string, section?: string): Promise<Phase4BRecord> {
+  const qs = new URLSearchParams({ class_name: className, attendance_date: date });
+  if (section) qs.append("section", section);
+  return await fetchFromApi<Phase4BRecord>(`/attendance/day?${qs}`);
+}
+export async function markAttendance(payload: Phase4BRecord): Promise<Phase4BRecord> {
+  return await fetchFromApi<Phase4BRecord>("/attendance/mark", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function getAttendanceMonthly(className: string, month: string, section?: string): Promise<Phase4BRecord> {
+  const qs = new URLSearchParams({ class_name: className, month });
+  if (section) qs.append("section", section);
+  return await fetchFromApi<Phase4BRecord>(`/attendance/monthly-summary?${qs}`);
+}
+export async function getAbsentList(date: string, className?: string): Promise<Phase4BRecord> {
+  const qs = new URLSearchParams({ attendance_date: date });
+  if (className) qs.append("class_name", className);
+  return await fetchFromApi<Phase4BRecord>(`/attendance/absent?${qs}`);
+}
+export async function getExamTerms(): Promise<Phase4BRecord[]> {
+  return await fetchFromApi<Phase4BRecord[]>("/exams/terms");
+}
+export async function createExamTerm(payload: Phase4BRecord): Promise<Phase4BRecord> {
+  return await fetchFromApi<Phase4BRecord>("/exams/terms", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function getExamSubjects(termId: number, className?: string): Promise<Phase4BRecord[]> {
+  const qs = new URLSearchParams({ exam_term_id: String(termId) });
+  if (className) qs.append("class_name", className);
+  return await fetchFromApi<Phase4BRecord[]>(`/exams/subjects?${qs}`);
+}
+export async function createExamSubject(payload: Phase4BRecord): Promise<Phase4BRecord> {
+  return await fetchFromApi<Phase4BRecord>("/exams/subjects", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function getMarksSheet(subjectId: number): Promise<Phase4BRecord> {
+  return await fetchFromApi<Phase4BRecord>(`/exams/marks-sheet?exam_subject_id=${subjectId}`);
+}
+export async function saveMarks(payload: Phase4BRecord): Promise<Phase4BRecord> {
+  return await fetchFromApi<Phase4BRecord>("/exams/marks", { method: "POST", body: JSON.stringify(payload) });
+}
+export async function getExamResults(termId: number, className: string, section?: string): Promise<Phase4BRecord> {
+  const qs = new URLSearchParams({ exam_term_id: String(termId), class_name: className });
+  if (section) qs.append("section", section);
+  return await fetchFromApi<Phase4BRecord>(`/exams/results?${qs}`);
+}
+export async function fetchResultCardObjectUrl(studentId: number, termId: number): Promise<string> {
+  const blob = await fetchBlobFromApi(`/exams/result-card/${studentId}.pdf?exam_term_id=${termId}`);
+  return URL.createObjectURL(blob);
+}

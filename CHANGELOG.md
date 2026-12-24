@@ -2,6 +2,15 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.4.0] - 2026-12-25 — Phase 4B attendance + exams/results
+
+- Daily attendance by class (Present/Absent/Leave), monthly summary with
+  attendance percentage, absent list with WhatsApp follow-up deep-links.
+- Exams: exam terms, subjects with total/pass marks, bulk marks entry,
+  grade calculation, class position, printable result card PDF.
+- Alembic 008; all new tables tenant-scoped (multi-school isolation).
+- Attendance and Exams & Results pages in the sidebar (English/Urdu labels).
+
 ## [1.3.0] - 2026-12-25 — Phase 3 commercial readiness
 
 - Multi-school tenancy: one system can now serve many schools with each

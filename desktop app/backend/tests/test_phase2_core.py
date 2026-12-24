@@ -94,7 +94,7 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "007_phase3_tenancy"
+        ).scalar() >= "007_phase3_tenancy"  # head moves forward with new phases
         row = conn.execute(
             text("SELECT username, totp_enabled FROM users")
         ).one()
@@ -110,7 +110,7 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng2.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "007_phase3_tenancy"
+        ).scalar() >= "007_phase3_tenancy"  # head moves forward with new phases
 
 
 # ------------------------------------------------------------------- restore

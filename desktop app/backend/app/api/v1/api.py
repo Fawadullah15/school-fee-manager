@@ -25,6 +25,8 @@ from backend.app.api.v1.endpoints import (
     expenses,
     voucher_templates,
     schools,
+    attendance,
+    exams,
 )
 
 api_router = APIRouter()
@@ -72,3 +74,6 @@ try:
 except ImportError:
     pass
 
+
+api_router.include_router(attendance.router, prefix="/attendance", tags=["Daily Attendance (Phase 4B)"])
+api_router.include_router(exams.router, prefix="/exams", tags=["Exams & Results (Phase 4B)"])

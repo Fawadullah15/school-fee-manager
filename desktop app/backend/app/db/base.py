@@ -26,6 +26,9 @@ from backend.app.models.license import LicenseInfo
 from backend.app.models.academic import SchoolClass, SchoolSection, AcademicYear, StudentEnrollment
 from backend.app.models.sibling import StudentSibling
 from backend.app.models.expense import ExpenseCategory, Expense
+from backend.app.models.attendance_exams import (
+    AttendanceRecord, ExamTerm, ExamSubject, ExamMark,
+)
 from backend.app.models.voucher_template import VoucherTemplate
 from backend.app.modules.sms.models import SMSMessage, SMSTemplate
 
@@ -56,6 +59,10 @@ __all__ = [
     "ExpenseCategory",
     "Expense",
     "VoucherTemplate",
+    "AttendanceRecord",
+    "ExamTerm",
+    "ExamSubject",
+    "ExamMark",
     "SMSMessage",
     "SMSTemplate",
 ]
