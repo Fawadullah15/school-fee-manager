@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.next
+**/__pycache__
+data
+scratch
+tests
+tools
+docs
+desktop app/build_installer
+*.log
+*.db
+*.sqlite3
