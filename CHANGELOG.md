@@ -2,6 +2,20 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.8.0] - 2026-12-25 — Phase 6 school operations (eSkooly parity)
+
+- Certificates: editable templates (character/bonafide/leaving/merit),
+  issue with serial + snapshot, landscape PDF with QR, revoke, verify.
+- ID cards (student/staff, photo, QR, bulk print sheet) and admit
+  cards per exam term (bulk generate, subjects, print sheet).
+- Study material/syllabus per class/subject/chapter with parent
+  visibility; staff attendance with monthly summary; QR scan
+  attendance (camera + manual code, printable QR cards, rotate).
+- Exam seat plans, exam attendance, tabulation sheet, merit list.
+- Library: books/members/issue/return/fines/overdue; Inventory:
+  categories/suppliers/items, receive/issue/sell movements, low
+  stock, sales totals. All tenant-scoped, Alembic 012.
+
 ## [1.7.0] - 2026-12-25 — Phase 5 parent engagement
 
 - Homework diary: staff add/edit/delete homework per class, subject and

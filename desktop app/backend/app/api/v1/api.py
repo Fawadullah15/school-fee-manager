@@ -32,6 +32,9 @@ from backend.app.api.v1.endpoints import (
     timetable,
     parent_portal,
     phase5,
+    phase6a,
+    phase6b,
+    phase6c,
 )
 
 api_router = APIRouter()
@@ -91,3 +94,10 @@ api_router.include_router(parent_portal.router, prefix="/parent-portal", tags=["
 api_router.include_router(phase5.homework_router, prefix="/homework", tags=["Homework Diary (Phase 5)"])
 api_router.include_router(phase5.leave_router, prefix="/leave-applications", tags=["Leave Applications (Phase 5)"])
 api_router.include_router(phase5.parent_router, prefix="/parent-portal", tags=["Parent Homework & Leave (Phase 5)"])
+
+api_router.include_router(phase6a.certificates_router, prefix="/certificates", tags=["Certificates (Phase 6)"])
+api_router.include_router(phase6a.id_cards_router, prefix="/id-cards", tags=["ID Cards (Phase 6)"])
+api_router.include_router(phase6a.admit_cards_router, prefix="/admit-cards", tags=["Admit Cards (Phase 6)"])
+api_router.include_router(phase6b.router, tags=["Study Material, Staff/QR Attendance, Exam Reports (Phase 6)"])
+api_router.include_router(phase6c.library_router, prefix="/library", tags=["Library (Phase 6)"])
+api_router.include_router(phase6c.inventory_router, prefix="/inventory", tags=["Inventory (Phase 6)"])

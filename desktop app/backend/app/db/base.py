@@ -36,6 +36,10 @@ from backend.app.modules.sms.models import SMSMessage, SMSTemplate
 from backend.app.models.parent_portal import ParentAccount, ParentStudentLink, Notice
 from backend.app.models.phase5 import HomeworkEntry, LeaveApplication
 
+from backend.app.models.phase6a import CertificateTemplate, IssuedCertificate, IdCardProfile, AdmitCard
+from backend.app.models.phase6b import StudyMaterialEntry, StaffAttendanceRecord, StudentQrCode, ExamSeatPlan, ExamSeatAssignment, ExamAttendanceRecord
+from backend.app.models.phase6c import LibraryBook, LibraryMember, LibraryIssue, InventoryCategory, InventorySupplier, InventoryItem, InventoryMovement
+
 __all__ = [
     "Base",
     "SystemSetting",
@@ -76,5 +80,8 @@ __all__ = [
     "Notice",
     "HomeworkEntry",
     "LeaveApplication",
+    "CertificateTemplate","IssuedCertificate","IdCardProfile","AdmitCard",
+    "StudyMaterialEntry","StaffAttendanceRecord","StudentQrCode","ExamSeatPlan","ExamSeatAssignment","ExamAttendanceRecord",
+    "LibraryBook","LibraryMember","LibraryIssue","InventoryCategory","InventorySupplier","InventoryItem","InventoryMovement",
 ]
 

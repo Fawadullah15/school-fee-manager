@@ -19,12 +19,12 @@ stays OFF until the owner turns it on.
 - **PWA**: installable app — manifest, icons, service-worker offline
   shell (API/auth responses are never cached), theme colour.
 
-## Phase 6 — School operations
+## Phase 6 — School operations (complete 2026-12-25)
 
-- Student ID cards and exam admit cards (printable).
-- Certificates (leaving / character / achievement, printable).
-- Library: book catalogue, issue/return, overdue list.
-- Inventory: school assets/stock register.
+- Certificates, ID/admit cards, study material, staff + QR
+  attendance, seat plan/exam attendance/tabulation/merit list,
+  library and inventory — all live, tenant-scoped (Alembic 012).
+  eSkooly catalogue: ~/workspace/sfm-eskooly/FEATURE_CATALOGUE.md
 
 ## Phase 7 — Growth
 
