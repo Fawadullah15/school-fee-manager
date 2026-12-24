@@ -30,6 +30,7 @@ from backend.app.models.attendance_exams import (
     AttendanceRecord, ExamTerm, ExamSubject, ExamMark,
 )
 from backend.app.models.voucher_template import VoucherTemplate
+from backend.app.models.parent_portal import ParentAccount, ParentStudentLink, Notice
 from backend.app.modules.sms.models import SMSMessage, SMSTemplate
 
 __all__ = [
@@ -59,6 +60,9 @@ __all__ = [
     "ExpenseCategory",
     "Expense",
     "VoucherTemplate",
+    "ParentAccount",
+    "ParentStudentLink",
+    "Notice",
     "AttendanceRecord",
     "ExamTerm",
     "ExamSubject",

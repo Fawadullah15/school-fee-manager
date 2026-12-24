@@ -22,6 +22,7 @@ import {
   Archive,
   ShieldAlert,
   Receipt,
+  Users,
 } from "lucide-react";
 
 
@@ -37,6 +38,17 @@ const SETTINGS_SECTIONS = [
     accentBg: "#EFF6FF",
     actionText: "Manage Schools",
     tag: "Multi-School",
+  },
+  {
+    title: "Parent Portal & Notices",
+    description:
+      "Create parent phone + PIN logins, link children, and publish school or class notices parents see at /parent.",
+    href: "/settings/parent-portal",
+    icon: Users,
+    accent: "#2563EB",
+    accentBg: "#EFF6FF",
+    actionText: "Manage Parents",
+    tag: "Parent Portal",
   },
   {
     title: "Software License & Activation",
@@ -241,6 +253,7 @@ export default function SettingsIndexPage() {
       "/settings/backup",
       "/settings/audit",
       "/settings/reset",
+      "/settings/parent-portal",
     ];
     return !adminOnlyPaths.includes(section.href);
   });

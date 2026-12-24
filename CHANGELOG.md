@@ -2,6 +2,20 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [1.5.0] - 2026-12-25 — Phase 4A parent portal & notices
+
+- Parent Portal at /parent: guardians sign in with phone + school-issued
+  PIN (no paid SMS) and see only their own linked children — fee status
+  and balance, fee history, payment receipts — plus school/class notices.
+- Administrator manages parent accounts in Settings -> Parent Portal &
+  Notices: create (children auto-linked by guardian phone), PIN shown
+  once, reset PIN, enable/disable; publish/hide/delete notices for all
+  parents or one class.
+- Isolation: parent accounts, child links and notices are school-scoped
+  (Phase 3 tenancy); unlinked-child access returns not-found; parent and
+  staff tokens are not interchangeable; PIN lockout after 5 failures.
+  Alembic 009. Guide: docs/PARENT_PORTAL.md.
+
 ## [1.4.0] - 2026-12-25 — Phase 4B attendance + exams/results
 
 - Daily attendance by class (Present/Absent/Leave), monthly summary with

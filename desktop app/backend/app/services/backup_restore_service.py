@@ -24,7 +24,10 @@ logger = logging.getLogger(__name__)
 EXPECTED_APP = "School Fee Management System"
 EXPECTED_FORMAT = "json-bundle-v1"
 
-SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records"}
+SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records",
+               # Phase 4: parent credentials/links preserved on restore,
+               # exactly like staff users (PIN hashes are never exported).
+               "parent_accounts", "parent_student_links"}
 REDACTED_COLUMNS = {
     "pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret",
 }
