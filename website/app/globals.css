@@ -509,3 +509,26 @@ input[type="color"]::-webkit-color-swatch {
 }
 
 
+
+/* Phase 1 mobile polish: no sideways scrolling, reachable tap targets */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+img, table {
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  button, a[role="button"], input[type="submit"] {
+    min-height: 44px;
+  }
+  input, select, textarea {
+    min-height: 44px;
+    font-size: 16px; /* stops iOS auto-zoom on focus */
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

@@ -22,6 +22,7 @@ import {
   getGoogleDriveStatus,
   setGoogleDriveFolder,
   clearGoogleDriveFolder,
+  downloadBackupExport,
 } from "@/lib/api";
 import type {
   BackupHealthStatus,
@@ -256,6 +257,26 @@ export default function BackupAndRestorePage() {
             onRestoreClick={() => setShowUploadModal(true)}
             isBackingUp={isBackingUp}
           />
+
+          {/* One-click cloud backup download */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", padding: "1rem 1.125rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Download Full Backup</div>
+              <div style={{ fontSize: "0.8125rem", opacity: 0.8, marginTop: "0.25rem" }}>
+                One file with all students, fees and payments. Keep it safe — your school owns its data.
+              </div>
+            </div>
+            <Button onClick={async () => {
+              try {
+                await downloadBackupExport();
+                showAlert("success", "Backup downloaded successfully.");
+              } catch (err: any) {
+                showAlert("error", err?.message || "Backup could not be prepared. Please try again.");
+              }
+            }}>
+              Download Backup
+            </Button>
+          </div>
 
           {/* Important Backup Responsibility Notice */}
           <div
