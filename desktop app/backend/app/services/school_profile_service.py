@@ -1,0 +1,207 @@
+import json
+import logging
+from typing import Dict, Any, Optional
+from datetime import datetime, timezone
+from sqlalchemy.orm import Session
+
+from backend.app.models.settings import SystemSetting
+from backend.app.schemas.school_profile import (
+    SchoolProfile,
+    SchoolProfileUpdate,
+    SecuritySettings,
+    SecuritySettingsUpdate,
+)
+from backend.app.services.audit_service import audit_service
+from backend.app.core.errors import AppException
+
+logger = logging.getLogger(__name__)
+
+PROFILE_KEY = "school_profile"
+SECURITY_KEY = "security_settings"
+
+
+class SchoolProfileService:
+    """
+    Centralized service for institutional metadata, branding, logo storage, and security policies.
+    Serves as the single source of truth for receipts, vouchers, and reports.
+    """
+
+    # ==========================================
+    # 1. School Profile & Branding
+    # ==========================================
+    @staticmethod
+    def get_profile(db: Session) -> SchoolProfile:
+        setting = db.query(SystemSetting).filter(SystemSetting.key == PROFILE_KEY).first()
+        if not setting or not setting.value:
+            default_profile = SchoolProfile()
+            SchoolProfileService._save_setting(db, PROFILE_KEY, default_profile.model_dump())
+            return default_profile
+
+        try:
+            data = json.loads(setting.value)
+            return SchoolProfile(**data)
+        except Exception as e:
+            logger.warning(f"Failed to parse school profile JSON: {e}")
+            return SchoolProfile()
+
+    @staticmethod
+    def update_profile(
+        db: Session,
+        data: SchoolProfileUpdate,
+        updated_by: str = "Administrator",
+    ) -> SchoolProfile:
+        current = SchoolProfileService.get_profile(db)
+        updated_dict = current.model_dump()
+
+        for k, v in data.model_dump(exclude_unset=True).items():
+            if v is not None:
+                updated_dict[k] = v
+
+        SchoolProfileService._save_setting(db, PROFILE_KEY, updated_dict)
+
+        # Keep receipt_settings branding synchronized
+        try:
+            from backend.app.schemas.settings import ReceiptSettingsUpdate
+            from backend.app.services.settings_service import settings_service
+            rec_update = ReceiptSettingsUpdate(
+                school_name=updated_dict.get("school_name"),
+                school_address=updated_dict.get("address"),
+                school_phone=updated_dict.get("phone"),
+                school_email=updated_dict.get("email"),
+                school_website=updated_dict.get("website"),
+                logo_data_url=updated_dict.get("logo_data"),
+                receipt_footer=updated_dict.get("receipt_footer"),
+            )
+            settings_service.update_receipt_settings(db, rec_update)
+        except Exception:
+            pass
+
+        audit_service.log_event(
+            db=db,
+            action="PROFILE_UPDATED",
+            module="SETTINGS",
+            username=updated_by,
+            details=f"Updated school profile '{updated_dict.get('school_name')}'.",
+            status="SUCCESS",
+        )
+
+        return SchoolProfile(**updated_dict)
+
+
+    @staticmethod
+    def upload_logo(
+        db: Session,
+        logo_data: str,
+        updated_by: str = "Administrator",
+    ) -> SchoolProfile:
+        # Validate base64 image prefix
+        valid_prefixes = (
+            "data:image/png;base64,",
+            "data:image/jpeg;base64,",
+            "data:image/jpg;base64,",
+            "data:image/webp;base64,",
+        )
+        if not any(logo_data.startswith(prefix) for prefix in valid_prefixes) or len(logo_data) < 30:
+            raise AppException("Invalid image data format. Please upload a PNG, JPG, or WebP image.", status_code=400)
+
+        # Check approximate size (max 2MB = ~2.8MB base64 string)
+        if len(logo_data) > 3 * 1024 * 1024:
+            raise AppException("Logo image file size exceeds the 2MB limit.", status_code=400)
+
+        profile = SchoolProfileService.get_profile(db)
+        profile_dict = profile.model_dump()
+        profile_dict["logo_data"] = logo_data
+
+        SchoolProfileService._save_setting(db, PROFILE_KEY, profile_dict)
+
+        audit_service.log_event(
+            db=db,
+            action="LOGO_UPLOADED",
+            module="SETTINGS",
+            username=updated_by,
+            details="Uploaded new institutional logo.",
+            status="SUCCESS",
+        )
+
+        return SchoolProfile(**profile_dict)
+
+    @staticmethod
+    def remove_logo(
+        db: Session,
+        updated_by: str = "Administrator",
+    ) -> SchoolProfile:
+        profile = SchoolProfileService.get_profile(db)
+        profile_dict = profile.model_dump()
+        profile_dict["logo_data"] = None
+
+        SchoolProfileService._save_setting(db, PROFILE_KEY, profile_dict)
+
+        audit_service.log_event(
+            db=db,
+            action="LOGO_REMOVED",
+            module="SETTINGS",
+            username=updated_by,
+            details="Removed institutional logo.",
+            status="SUCCESS",
+        )
+
+        return SchoolProfile(**profile_dict)
+
+    # ==========================================
+    # 2. Security Settings
+    # ==========================================
+    @staticmethod
+    def get_security_settings(db: Session) -> SecuritySettings:
+        setting = db.query(SystemSetting).filter(SystemSetting.key == SECURITY_KEY).first()
+        if not setting or not setting.value:
+            default_sec = SecuritySettings()
+            SchoolProfileService._save_setting(db, SECURITY_KEY, default_sec.model_dump())
+            return default_sec
+
+        try:
+            data = json.loads(setting.value)
+            return SecuritySettings(**data)
+        except Exception as e:
+            logger.warning(f"Failed to parse security settings JSON: {e}")
+            return SecuritySettings()
+
+    @staticmethod
+    def update_security_settings(
+        db: Session,
+        data: SecuritySettingsUpdate,
+        updated_by: str = "Administrator",
+    ) -> SecuritySettings:
+        current = SchoolProfileService.get_security_settings(db)
+        updated_dict = current.model_dump()
+
+        for k, v in data.model_dump(exclude_unset=True).items():
+            if v is not None:
+                updated_dict[k] = v
+
+        SchoolProfileService._save_setting(db, SECURITY_KEY, updated_dict)
+
+        audit_service.log_event(
+            db=db,
+            action="SECURITY_SETTINGS_UPDATED",
+            module="SETTINGS",
+            username=updated_by,
+            details="Updated institutional password and session security policies.",
+            status="SUCCESS",
+        )
+
+        return SecuritySettings(**updated_dict)
+
+    @staticmethod
+    def _save_setting(db: Session, key: str, value_dict: Dict[str, Any]):
+        setting = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+        val_str = json.dumps(value_dict)
+        if setting:
+            setting.value = val_str
+            setting.updated_at = datetime.now(timezone.utc)
+        else:
+            setting = SystemSetting(key=key, value=val_str)
+            db.add(setting)
+        db.commit()
+
+
+school_profile_service = SchoolProfileService()

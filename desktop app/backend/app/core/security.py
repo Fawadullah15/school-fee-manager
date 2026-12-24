@@ -1,0 +1,168 @@
+import os
+import hmac
+import hashlib
+import base64
+import json
+import secrets
+import logging
+from datetime import datetime, timezone, timedelta
+from typing import Optional, Dict, Any
+
+logger = logging.getLogger(__name__)
+
+PBKDF2_ITERATIONS = 100000
+_cached_auth_secret_key: Optional[str] = None
+
+
+def get_auth_secret_key() -> str:
+    """
+    Resolves the persistent cryptographic HMAC authentication secret key:
+    1. If APP_AUTH_SECRET environment variable is configured, uses it directly.
+    2. Reads from the persistent `system_settings` table (key: 'auth.hmac_secret_key').
+    3. If not found in database, generates a cryptographically secure random 32-byte
+       hex string (256-bit entropy) or uses cached key, persists it to `system_settings`, and caches it.
+    """
+    global _cached_auth_secret_key
+
+    # 1. Environment variable override
+    env_secret = os.getenv("APP_AUTH_SECRET")
+    if env_secret and env_secret.strip():
+        return env_secret.strip()
+
+    # 2. Database persistent setting
+    try:
+        from backend.app.db.session import SessionLocal
+        from backend.app.models.settings import SystemSetting
+
+        db = SessionLocal()
+        try:
+            setting = db.query(SystemSetting).filter(SystemSetting.key == "auth.hmac_secret_key").first()
+            if setting and setting.value and len(setting.value) >= 32:
+                _cached_auth_secret_key = setting.value.strip()
+                return _cached_auth_secret_key
+
+            # If setting is not in database, generate or re-persist cached key
+            new_secret = _cached_auth_secret_key if (_cached_auth_secret_key and len(_cached_auth_secret_key) >= 32) else secrets.token_hex(32)
+            if not setting:
+                setting = SystemSetting(key="auth.hmac_secret_key", value=new_secret)
+                db.add(setting)
+            else:
+                setting.value = new_secret
+            db.commit()
+            _cached_auth_secret_key = new_secret
+            logger.info("Persisted cryptographic authentication secret key to system_settings.")
+            return _cached_auth_secret_key
+        finally:
+            db.close()
+    except Exception as e:
+        logger.warning(f"Could not load/persist auth secret from database ({e}); using secure ephemeral key.")
+        if not _cached_auth_secret_key:
+            _cached_auth_secret_key = secrets.token_hex(32)
+        return _cached_auth_secret_key
+
+
+def hash_pin(pin: str) -> str:
+    """
+    Cryptographically hashes a numeric PIN using PBKDF2-HMAC-SHA256 with random salt.
+    """
+    salt = secrets.token_hex(16)
+    key = hashlib.pbkdf2_hmac(
+        "sha256",
+        pin.encode("utf-8"),
+        salt.encode("utf-8"),
+        PBKDF2_ITERATIONS,
+    )
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${key.hex()}"
+
+
+def verify_pin(pin: str, stored_hash: str) -> bool:
+    """
+    Verifies a plain numeric PIN against a stored PBKDF2 hash using constant-time comparison.
+    """
+    if not stored_hash or not stored_hash.startswith("pbkdf2_sha256$"):
+        return False
+
+    try:
+        parts = stored_hash.split("$")
+        if len(parts) != 4:
+            return False
+        iterations = int(parts[1])
+        salt = parts[2]
+        expected_hex = parts[3]
+
+        derived = hashlib.pbkdf2_hmac(
+            "sha256",
+            pin.encode("utf-8"),
+            salt.encode("utf-8"),
+            iterations,
+        )
+        return secrets.compare_digest(derived.hex(), expected_hex)
+    except Exception:
+        return False
+
+
+def create_access_token(payload: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+    """
+    Generates a cryptographically signed session token for desktop client sessions.
+    """
+    secret_key = get_auth_secret_key()
+    data = payload.copy()
+    now = datetime.now(timezone.utc)
+    if expires_delta:
+        expire = now + expires_delta
+    else:
+        expire = now + timedelta(hours=24)
+    data["exp"] = int(expire.timestamp())
+
+    payload_json = json.dumps(data, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(payload_json).decode("utf-8").rstrip("=")
+
+    signature = hmac.new(
+        secret_key.encode("utf-8"),
+        payload_b64.encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    sig_b64 = base64.urlsafe_b64encode(signature).decode("utf-8").rstrip("=")
+
+    return f"{payload_b64}.{sig_b64}"
+
+
+def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
+    """
+    Validates signature and expiration of a session token.
+    """
+    if not token or "." not in token:
+        return None
+
+    try:
+        parts = token.split(".")
+        if len(parts) != 2:
+            return None
+        payload_b64, sig_b64 = parts
+
+        secret_key = get_auth_secret_key()
+
+        # Verify signature with constant-time comparison
+        expected_sig = hmac.new(
+            secret_key.encode("utf-8"),
+            payload_b64.encode("utf-8"),
+            hashlib.sha256,
+        ).digest()
+        expected_sig_b64 = base64.urlsafe_b64encode(expected_sig).decode("utf-8").rstrip("=")
+
+        if not secrets.compare_digest(sig_b64, expected_sig_b64):
+            return None
+
+        # Decode payload
+        padding = "=" * (4 - len(payload_b64) % 4) if len(payload_b64) % 4 else ""
+        payload_bytes = base64.urlsafe_b64decode(payload_b64 + padding)
+        data = json.loads(payload_bytes.decode("utf-8"))
+
+        # Check expiration
+        if "exp" in data:
+            if datetime.now(timezone.utc).timestamp() > data["exp"]:
+                return None
+
+        return data
+    except Exception:
+        return None

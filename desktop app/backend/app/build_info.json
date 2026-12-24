@@ -1,0 +1,8 @@
+{
+  "build_id": "SFM-202609021652-31CFE9BA",
+  "build_timestamp": "2026-09-02T11:52:29.470851+00:00",
+  "app_name": "School Fee Management System",
+  "version": "1.0.0",
+  "frontend_source": "website/out",
+  "environment": "production"
+}

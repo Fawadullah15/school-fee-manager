@@ -1,0 +1,275 @@
+from typing import Optional
+from fastapi import APIRouter, Depends, Query, Path, status, UploadFile, File
+from sqlalchemy.orm import Session
+from backend.app.db.session import get_db
+from backend.app.core.auth_deps import require_admin
+from backend.app.models.user import User
+
+from backend.app.modules.backup.schemas import (
+    BackupSettings,
+    BackupSettingsUpdate,
+    BackupHealthStatus,
+    BackupCreateRequest,
+    BackupCreateResponse,
+    BackupListResponse,
+    RestoreRequest,
+    RestoreResponse,
+    TestBackupResponse,
+    GoogleDriveStatusResponse,
+    RestorePreviewResponse,
+    RestoreUploadedFileRequest,
+)
+from backend.app.modules.backup.service import backup_service
+
+router = APIRouter()
+
+
+@router.get(
+    "/status",
+    response_model=BackupHealthStatus,
+    summary="Get overall backup system health, age, and storage capacity",
+)
+def get_backup_health(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BackupHealthStatus:
+    return backup_service.get_health_status(db=db)
+
+
+@router.get(
+    "/settings",
+    response_model=BackupSettings,
+    summary="Get backup configuration and retention parameters",
+)
+def get_backup_settings(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BackupSettings:
+    return backup_service.get_settings(db=db)
+
+
+@router.put(
+    "/settings",
+    response_model=BackupSettings,
+    summary="Update backup settings (Frequency, Retention Limit, Path, Cloud Sync)",
+)
+def update_backup_settings(
+    update_data: BackupSettingsUpdate,
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BackupSettings:
+    res = backup_service.update_settings(db=db, update_data=update_data)
+    try:
+        from backend.app.services.audit_service import audit_service
+        audit_service.log_event(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            username=current_user.username if current_user else "Administrator",
+            action="BACKUP_SETTINGS_UPDATED",
+            module="BACKUP",
+            details="Updated system backup settings & retention policies.",
+            new_value=update_data.model_dump(exclude_unset=True),
+            status="SUCCESS",
+        )
+    except Exception:
+        pass
+    return res
+
+
+@router.post(
+    "/create",
+    response_model=BackupCreateResponse,
+    summary="Create an immediate verified backup snapshot",
+)
+def create_backup_now(
+    payload: BackupCreateRequest = BackupCreateRequest(),
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BackupCreateResponse:
+    res = backup_service.execute_dual_backup(
+        db=db,
+        destination=payload.destination,
+    )
+    try:
+        from backend.app.services.audit_service import audit_service
+        audit_service.log_event(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            username=current_user.username if current_user else "Administrator",
+            action="BACKUP_CREATED",
+            module="BACKUP",
+            details=f"Created backup snapshot ({payload.destination or 'Dual Destination'}). Status: {res.overall_status}.",
+            metadata={"destination": payload.destination, "status": res.overall_status},
+            status="SUCCESS" if res.overall_status == "Successful" else "FAILED",
+        )
+    except Exception:
+        pass
+    return res
+
+
+
+@router.get(
+    "/history",
+    response_model=BackupListResponse,
+    summary="Get paginated list of local and cloud backup records",
+)
+def get_backup_history(
+    destination: Optional[str] = Query(None, description="Filter by destination: Local, Google Drive"),
+    status: Optional[str] = Query(None, description="Filter by status: Successful, Failed, Pending"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> BackupListResponse:
+    return backup_service.get_history(
+        db=db,
+        destination=destination,
+        status=status,
+        page=page,
+        page_size=page_size,
+    )
+
+
+
+
+
+
+@router.post(
+    "/{backup_id}/restore",
+    response_model=RestoreResponse,
+    summary="Restore database from a verified backup (with mandatory pre-restore safety snapshot)",
+)
+def restore_database(
+    backup_id: int = Path(..., ge=1, le=2147483647, description="Backup record database ID"),
+    payload: RestoreRequest = ...,
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> RestoreResponse:
+    res = backup_service.restore_backup(db=db, backup_id=backup_id)
+    try:
+        from backend.app.services.audit_service import audit_service
+        audit_service.log_event(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            username=current_user.username if current_user else "Administrator",
+            action="BACKUP_RESTORED",
+            module="BACKUP",
+            details=f"Restored database from verified backup #{backup_id}. Message: {res.message}",
+            metadata={"backup_id": backup_id, "success": res.success},
+            status="SUCCESS" if res.success else "FAILED",
+        )
+    except Exception:
+        pass
+    return res
+
+
+@router.post(
+    "/upload-preview",
+    response_model=RestorePreviewResponse,
+    summary="Upload an external backup database file, validate its structure, and preview its contents",
+)
+def upload_backup_preview(
+    file: UploadFile = File(...),
+    current_user: Optional[User] = Depends(require_admin),
+) -> RestorePreviewResponse:
+    contents = file.file.read()
+    return backup_service.validate_and_stage_upload(
+        file_bytes=contents,
+        original_filename=file.filename or "backup.db",
+    )
+
+
+
+@router.post(
+    "/restore-from-upload",
+    response_model=RestoreResponse,
+    summary="Atomically restore database from a previously validated uploaded staging file",
+)
+def restore_from_uploaded_file(
+    payload: RestoreUploadedFileRequest,
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> RestoreResponse:
+    res = backup_service.restore_from_staged_upload(
+        db=db,
+        temp_file_token=payload.temp_file_token,
+    )
+    try:
+        from backend.app.services.audit_service import audit_service
+        audit_service.log_event(
+            db=db,
+            user_id=current_user.id if current_user else None,
+            username=current_user.username if current_user else "Administrator",
+            action="BACKUP_RESTORED",
+            module="BACKUP",
+            details=f"Restored database from uploaded external backup file. Message: {res.message}",
+            metadata={"success": res.success},
+            status="SUCCESS" if res.success else "FAILED",
+        )
+    except Exception:
+        pass
+    return res
+
+
+
+@router.post(
+    "/test",
+    response_model=TestBackupResponse,
+    summary="Execute a safe non-destructive test backup and verification cycle",
+)
+def test_backup_system(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> TestBackupResponse:
+    return backup_service.test_backup(db=db)
+
+
+@router.get(
+    "/google-drive/status",
+    response_model=GoogleDriveStatusResponse,
+    summary="Get Google Drive for Desktop folder connection and sync status",
+)
+def get_google_drive_status(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> GoogleDriveStatusResponse:
+    return backup_service.get_google_drive_status(db=db)
+
+
+@router.post(
+    "/google-drive/set-folder",
+    response_model=GoogleDriveStatusResponse,
+    summary="Configure the Google Drive for Desktop local folder path for automated cloud sync",
+)
+def set_google_drive_folder(
+    folder_path: str = Query(..., description="Local folder path synced by Google Drive for Desktop"),
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> GoogleDriveStatusResponse:
+    backup_service.update_settings(
+        db=db,
+        update_data=BackupSettingsUpdate(
+            google_drive_folder_path=folder_path.strip(),
+        ),
+    )
+    return backup_service.get_google_drive_status(db=db)
+
+
+@router.post(
+    "/google-drive/clear-folder",
+    response_model=GoogleDriveStatusResponse,
+    summary="Clear and disable Google Drive cloud backup folder",
+)
+def clear_google_drive_folder(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> GoogleDriveStatusResponse:
+    backup_service.update_settings(
+        db=db,
+        update_data=BackupSettingsUpdate(
+            google_drive_folder_path="",
+        ),
+    )
+    return backup_service.get_google_drive_status(db=db)
+
+

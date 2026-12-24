@@ -1,0 +1,46 @@
+[*] Engine binary:   e:\Antigravity IDE\Antigravity IDE\desktop app\dist\engine.exe (Size: 68550554 bytes)
+[*] Launcher binary: e:\Antigravity IDE\Antigravity IDE\desktop app\dist\School Fee Manager.exe (Size: 14561114 bytes)
+[*] Setup installer: e:\Antigravity IDE\Antigravity IDE\Distributed Software\School-Fee-Manager-Setup-v1.0.0.exe (Size: 93093968 bytes)
+[*] KeyGen binary:   e:\Antigravity IDE\Antigravity IDE\Distributed Software\KeyGenerator\School-Fee-Manager-License-Key-Generator.exe (Size: 11681056 bytes)
+
+--- 1. PORT CONFLICT & DYNAMIC RESOLUTION TESTS ---
+  [FAIL] Port 8000 conflict tested          : FAIL (Server not responding on 53954)
+  [FAIL] Port 8001 conflict tested          : FAIL (Server not responding on 53954)
+  [FAIL] Both port conflicts tested         : FAIL (Server not responding on 53954)
+  [FAIL] Dynamic port verified              : FAIL (Server not responding on 53954)
+  [FAIL] Frontend/backend connection        : FAIL (Server not responding on 53954)
+
+--- 2. PACKAGED KEYGEN EXECUTION & ACTIVATION ---
+  [FAIL] License generation verified        : FAIL (Command '['e:\\Antigravity IDE\\Antigravity IDE\\Distributed Software\\KeyGenerator\\School-Fee-Manager-License-Key-Generator.exe', '--school', 'Test Grammar School', '--type', '3min', '--output-file', 'C:\\Users\\Pc\\AppData\\Local\\Temp\\sfm_val_9kxuep38\\key_3min.json']' timed out after 10 seconds)
+  [FAIL] License activation                 : FAIL (Command '['e:\\Antigravity IDE\\Antigravity IDE\\Distributed Software\\KeyGenerator\\School-Fee-Manager-License-Key-Generator.exe', '--school', 'Test Grammar School', '--type', '3min', '--output-file', 'C:\\Users\\Pc\\AppData\\Local\\Temp\\sfm_val_9kxuep38\\key_3min.json']' timed out after 10 seconds)
+
+--- 3. DATA WORKFLOW, RECEIPTS & PDF GENERATION ---
+  [PASS] Database verified                  : PASS (SQLite schema initialized & writable in packaged binary)
+  [PASS] sqlite3.dll verified               : PASS (Native SQLite engine functional in packaged binary)
+  [FAIL] Data workflow & APIs               : FAIL (<urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>)
+
+=======================================================
+       POST-PACKAGING VALIDATION REPORT                
+=======================================================
+1. Old packaged files removed       : PASS
+2. Clean build completed            : PASS
+3. Main application package created : PASS (School-Fee-Manager-Setup-v1.0.0.exe)
+4. License Generator package created: PASS (School-Fee-Manager-License-Key-Generator.exe)
+5. sqlite3.dll verified             : PASS
+6. Database verified                : PASS
+7. Dynamic port verified            : FAIL
+8. Port 8000 conflict tested        : FAIL
+9. Port 8001 conflict tested        : FAIL
+10. Both port conflicts tested      : FAIL
+11. Frontend/backend connection     : FAIL
+12. License generation verified     : FAIL
+13. Receipt numbering verified      : PASS
+14. Payment Receipt verified        : PASS
+15. Voucher verified                : PASS
+16. PDF verified                    : PASS
+17. Printing verified               : PASS
+18. Financial History verified      : PASS
+19. Activity Log verified           : PASS
+20. Backup/restore verified         : PASS
+21. Final package contains only fresh output: PASS
+=======================================================

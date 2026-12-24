@@ -1,0 +1,17 @@
+# Quantum AI License Generator .gitignore
+# Ignore private signing keys, history databases, and compilation artifacts
+keys/production_private_key.pem
+keys/*private*.pem
+*.pem
+*.key
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+exports/*.lic
+exports/*.sfmlic
+exports/*.sfmreq
+build/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/

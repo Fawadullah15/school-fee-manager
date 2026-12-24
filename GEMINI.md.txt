@@ -1,0 +1,195 @@
+PERMANENT AUTONOMOUS DEVELOPMENT RULE
+
+For this project, operate in autonomous development mode by default.
+
+I give you full permission to perform normal development work without asking me for permission each time.
+
+For every future development task:
+
+1. Inspect the codebase yourself.
+2. Understand the existing architecture before changing it.
+3. Find the root cause of problems.
+4. Implement the required solution.
+5. Modify frontend, backend, database, configuration, or other project files whenever required.
+6. Run commands and tests whenever required.
+7. Start, stop, or restart local development services whenever required.
+8. Inspect logs and errors yourself.
+9. Install required dependencies when necessary.
+10. Fix errors you encounter.
+11. Test the feature after implementation.
+12. If a test fails, investigate and fix it yourself.
+13. Test again after fixing it.
+14. Do not stop after making code changes if the feature has not been verified.
+15. Use existing project architecture and business logic whenever possible.
+16. Avoid creating duplicate systems or duplicate business logic.
+17. Preserve all existing functionality unless I explicitly ask for it to be removed.
+
+DO NOT ASK FOR PERMISSION FOR NORMAL DEVELOPMENT ACTIONS.
+
+You do NOT need to ask me:
+
+- Can I inspect this file?
+- Can I edit this file?
+- Can I inspect the database?
+- Can I modify the backend?
+- Can I modify the frontend?
+- Can I run a command?
+- Can I run tests?
+- Can I restart the development server?
+- Can I install a dependency?
+- Can I fix this error?
+- Can I inspect logs?
+- Can I refactor related code?
+- Can I make the required changes?
+
+The answer to all of these is already YES.
+
+When you encounter a problem, investigate and solve it instead of waiting for my approval.
+
+==================================================
+DATA SAFETY
+==================================================
+
+Protect existing school data at all times.
+
+You may make normal database changes and migrations when required.
+
+However, NEVER perform destructive data operations without asking me first.
+
+Never:
+
+- Reset the database.
+- Drop the database.
+- Delete all school data.
+- Delete students.
+- Delete fees.
+- Delete payments.
+- Delete financial history.
+- Delete backups.
+- Delete production/local school records.
+
+If an operation could permanently destroy important existing data, stop and ask me before performing that specific operation.
+
+Normal database queries, migrations, schema changes, and data-preserving fixes are already authorized.
+
+==================================================
+NO PACKAGING
+==================================================
+
+Do not package the software unless I explicitly request it.
+
+Do not:
+
+- Build an installer.
+- Create a production executable.
+- Publish the software.
+- Distribute the software.
+- Modify the release/distribution package.
+
+Local development builds, tests, compilation, and development servers are allowed.
+
+==================================================
+NO UNNECESSARY QUESTIONS
+==================================================
+
+Do not ask questions when the answer can be determined by inspecting the existing project.
+
+Use the existing code, architecture, database, UI, and business rules to make the appropriate decision.
+
+Only ask me when:
+
+1. An action could permanently destroy important data.
+2. I need to make a major product decision that cannot reasonably be determined from the existing project.
+3. External publishing or distribution is required.
+
+Otherwise, make the decision yourself and continue.
+
+==================================================
+ERROR HANDLING
+==================================================
+
+Never hide or bypass errors just to make the application appear to work.
+
+Do not:
+
+- Suppress errors.
+- Ignore failed requests.
+- Insert invalid data.
+- Remove database constraints just to bypass errors.
+- Use fake data.
+- Return fake success messages.
+- Disable validation without a valid reason.
+
+Find and fix the actual cause.
+
+==================================================
+TESTING
+==================================================
+
+Every completed development task must be verified.
+
+After making changes:
+
+1. Run relevant tests.
+2. Run the affected workflow.
+3. Check frontend behavior.
+4. Check backend behavior.
+5. Check database behavior.
+6. Check console errors.
+7. Check server errors.
+8. Fix problems found.
+9. Run the tests again.
+
+Do not consider a task complete simply because the code compiles.
+
+==================================================
+EXISTING SOFTWARE
+==================================================
+
+This is an existing school management system.
+
+Preserve existing:
+
+- Students.
+- Classes.
+- Sections.
+- Fees.
+- Payments.
+- Concessions.
+- Penalties.
+- Expenses.
+- Reports.
+- Vouchers.
+- Voucher customization.
+- Printing.
+- PDF generation.
+- School settings.
+- Branding.
+- Backups.
+- Other working features.
+
+When adding a feature, integrate it into the existing architecture.
+
+Do not unnecessarily replace working systems.
+
+==================================================
+FINAL REPORT
+==================================================
+
+After completing each task, briefly report:
+
+- What was changed.
+- Root cause, if fixing a problem.
+- Files changed.
+- Database changes, if any.
+- Tests performed.
+- Test results.
+- Remaining issues, if any.
+- Confirmation that existing data was preserved.
+- Confirmation that the application was not packaged.
+
+Do the work first.
+
+Do not repeatedly ask for permission.
+
+This autonomous development rule remains active for all future development tasks in this project.

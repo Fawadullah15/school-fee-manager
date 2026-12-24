@@ -1,0 +1,87 @@
+export const APP_METADATA = {
+  name: "School Fee Manager",
+  tagline: "Fee Management System",
+  version: "v0.1.0",
+  schoolName: "",
+  academicYear: "2026-2027",
+};
+
+export const NAVIGATION_ITEMS = [
+  {
+    name: "Dashboard",
+    href: "/",
+    icon: "LayoutDashboard",
+    phase: "Phase 3",
+    active: true,
+  },
+  {
+    name: "Students",
+    href: "/students",
+    icon: "Users",
+    phase: "Phase 4",
+    badge: "Planned",
+  },
+  {
+    name: "Fee Structures",
+    href: "/fee-structures",
+    icon: "Layers",
+    phase: "Phase 5",
+    badge: "Planned",
+  },
+  {
+    name: "Monthly Billing",
+    href: "/billing",
+    icon: "CalendarCheck",
+    phase: "Phase 6",
+    badge: "Planned",
+  },
+  {
+    name: "Collect Payment",
+    href: "/payments",
+    icon: "CreditCard",
+    phase: "Phase 7",
+    badge: "Planned",
+  },
+  {
+    name: "Receipts",
+    href: "/receipts",
+    icon: "Receipt",
+    phase: "Phase 8",
+    badge: "Planned",
+  },
+  {
+    name: "Outstanding Dues",
+    href: "/dues",
+    icon: "AlertCircle",
+    phase: "Phase 9",
+    badge: "Planned",
+  },
+  {
+    name: "Financial Reports",
+    href: "/reports",
+    icon: "BarChart3",
+    phase: "Phase 10",
+    badge: "Planned",
+  },
+  {
+    name: "SMS Reminders",
+    href: "/sms",
+    icon: "MessageSquare",
+    phase: "Phase 11",
+    badge: "Planned",
+  },
+  {
+    name: "Backup & Restore",
+    href: "/backup",
+    icon: "Database",
+    phase: "Phase 12",
+    badge: "Planned",
+  },
+  {
+    name: "Settings",
+    href: "/settings",
+    icon: "Settings",
+    phase: "Phase 13",
+    badge: "Planned",
+  },
+];

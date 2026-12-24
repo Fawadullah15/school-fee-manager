@@ -1,0 +1,62 @@
+import React from "react";
+
+export interface CardProps {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface CardHeaderProps {
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}
+
+export const Card: React.FC<CardProps> = ({ children, className = "", style }) => {
+  return (
+    <div className={`card ${className}`.trim()} style={style}>
+      {children}
+    </div>
+  );
+};
+
+export const CardHeader: React.FC<CardHeaderProps> = ({
+  title,
+  subtitle,
+  action,
+  className = "",
+}) => {
+  return (
+    <div className={`card-header ${className}`.trim()}>
+      <div>
+        <h3 style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--color-text)" }}>
+          {title}
+        </h3>
+        {subtitle && (
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+      {action && <div>{action}</div>}
+    </div>
+  );
+};
+
+export const CardBody: React.FC<CardProps> = ({ children, className = "", style }) => {
+  return (
+    <div className={`card-body ${className}`.trim()} style={style}>
+      {children}
+    </div>
+  );
+};
+
+export const CardFooter: React.FC<CardProps> = ({ children, className = "", style }) => {
+  return (
+    <div className={`card-footer ${className}`.trim()} style={style}>
+      {children}
+    </div>
+  );
+};
+

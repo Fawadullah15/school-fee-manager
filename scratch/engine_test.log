@@ -1,0 +1,3 @@
+pyserial package is not installed. Physical GSM/serial communication is unavailable.
+2026-08-19 10:55:07,505 [INFO] backend.app.main: FastAPI startup: initializing database connection against sqlite:///C:/Users/Fahad Khan/AppData/Roaming/SchoolFeeManager/data/school_fees.db
+2026-08-19 10:55:07,526 [INFO] backend.app.main: Database schema and migrations verified successfully.
