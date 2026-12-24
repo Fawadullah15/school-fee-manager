@@ -27,7 +27,9 @@ from backend.app.api.v1.endpoints import (
     schools,
     attendance,
     exams,
-    parent_portal,
+    transport,
+    payroll,
+    timetable,
 )
 
 api_router = APIRouter()
@@ -38,7 +40,6 @@ api_router.include_router(licensing.router, prefix="/license", tags=["Offline In
 api_router.include_router(auth.router, prefix="/auth", tags=["Staff Authentication & PIN Access"])
 api_router.include_router(users.router, prefix="/users", tags=["Staff & Role Management"])
 api_router.include_router(schools.router, prefix="/schools", tags=["Multi-School & Plans (Phase 3)"])
-api_router.include_router(parent_portal.router, prefix="/parent-portal", tags=["Parent Portal & Notices (Phase 4)"])
 
 api_router.include_router(academic.router, prefix="/academic", tags=["Academic Classes, Sections & Factory Reset"])
 
@@ -61,6 +62,9 @@ api_router.include_router(payments.router, prefix="/payments", tags=["Payment Co
 api_router.include_router(expenses.router, prefix="/expenses", tags=["School Expenses & Financial Records"])
 api_router.include_router(dues.router, prefix="/dues", tags=["Outstanding Dues & Arrears Tracking"])
 api_router.include_router(reports.router, prefix="/reports", tags=["Fee & Financial Reports"])
+api_router.include_router(transport.router, prefix="/transport", tags=["Transport (Phase 4C)"])
+api_router.include_router(payroll.router, prefix="/payroll", tags=["Staff Payroll (Phase 4C)"])
+api_router.include_router(timetable.router, prefix="/timetable", tags=["Timetable (Phase 4C)"])
 
 # Optional Isolated SMS Module Router
 try:

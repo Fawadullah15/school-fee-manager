@@ -694,6 +694,30 @@ class FeeGenerationService:
                     )
                     fee_items.append(fee_item)
 
+                # Phase 4C: monthly transport fee for assigned students
+                try:
+                    from backend.app.services.phase4c_service import transport_fee_for_student
+                    transport_fee = transport_fee_for_student(db, student.id, ref_date)
+                except Exception:
+                    transport_fee = None
+                if transport_fee:
+                    transport_head = db.query(FeeHead).filter(FeeHead.name == "Transport Fee").first()
+                    if not transport_head:
+                        # Seed any missing standard heads too, so creating
+                        # Transport first never blocks default-head seeding.
+                        from backend.app.services.fee_head_service import DEFAULT_FEE_HEADS
+                        existing_names = {h.name for h in db.query(FeeHead).all()}
+                        for item in DEFAULT_FEE_HEADS:
+                            if item["name"] not in existing_names:
+                                db.add(FeeHead(**item, is_active=True))
+                        db.flush()
+                        transport_head = db.query(FeeHead).filter(FeeHead.name == "Transport Fee").first()
+                    student_current += transport_fee
+                    fee_items.append(MonthlyFeeItem(
+                        fee_head_id=transport_head.id, head_name="Transport Fee",
+                        fee_type="Optional", amount=transport_fee,
+                        concession_amount=0.0, final_amount=transport_fee))
+
                 # Previous arrears (refreshes any prior late fees on overdue vouchers)
                 student_arrears, prior_late = FeeGenerationService._calculate_previous_arrears(
                     db, student.id, year, month, late_fee_settings, ref_date
