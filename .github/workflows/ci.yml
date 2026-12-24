@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-tests:
+    name: Backend money-logic tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: "desktop app"
+    env:
+      ENVIRONMENT: test
+      SFM_DATA_DIR: /tmp/sfm-ci-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "desktop app/backend/requirements.txt"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+      - name: Run core test suite
+        run: >-
+          python -m pytest
+          backend/tests/test_phase1_quick_wins.py
+          backend/tests/test_fee_generation.py
+          backend/tests/test_payments.py
+          backend/tests/test_dues.py
+          backend/tests/test_health.py
+          backend/tests/test_siblings.py
+          -q -p no:warnings
+
+  frontend-check:
+    name: Frontend production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm run build
