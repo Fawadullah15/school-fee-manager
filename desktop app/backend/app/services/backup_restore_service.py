@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 EXPECTED_APP = "School Fee Management System"
 EXPECTED_FORMAT = "json-bundle-v1"
 
-SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records",
+SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records", "audit_logs",
                # Phase 4: parent credentials/links preserved on restore,
                # exactly like staff users (PIN hashes are never exported).
                "parent_accounts", "parent_student_links"}
@@ -165,6 +165,10 @@ def restore_json_bundle(
     try:
         # Delete children before parents, insert parents before children.
         for table in reversed(restorable):
+            if table.name == "schools":
+                # Preserved staff users reference schools(id); deleting
+                # school rows breaks that FK. Upsert below instead.
+                continue
             if table.name == "system_settings":
                 existing = db.execute(
                     text("SELECT key FROM system_settings")
@@ -180,7 +184,20 @@ def restore_json_bundle(
                 db.execute(table.delete())
         for table in restorable:
             rows = prepared[table.name]
-            if rows:
+            if not rows:
+                continue
+            if table.name == "schools":
+                existing_ids = set(db.execute(
+                    text("SELECT id FROM schools")).scalars().all())
+                for row in rows:
+                    if row.get("id") in existing_ids:
+                        values = {k: v for k, v in row.items() if k != "id"}
+                        if values:
+                            db.execute(table.update().where(
+                                table.c.id == row["id"]).values(**values))
+                    else:
+                        db.execute(table.insert(), [row])
+            else:
                 db.execute(table.insert(), rows)
         _reset_postgres_sequences(db, restorable)
         db.commit()
