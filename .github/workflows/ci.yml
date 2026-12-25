@@ -41,6 +41,15 @@ jobs:
           backend/tests/test_phase4b_attendance_exams.py
           backend/tests/test_phase4c_transport_payroll_timetable.py
           backend/tests/test_phase5_parent_engagement.py
+          backend/tests/test_phase6a_certificates_cards.py
+          backend/tests/test_phase6b_academics.py
+          backend/tests/test_phase6c_library_inventory.py
+          backend/tests/test_phase7a_portals_roles.py
+          backend/tests/test_phase7b_customization_cms_admissions.py
+          backend/tests/test_phase7c_academics.py
+          backend/tests/test_phase7d_operations.py
+          backend/tests/test_phase8a_homework_notifications.py
+          backend/tests/test_phase8b_partials.py
           -q -p no:warnings
 
   frontend-check:
