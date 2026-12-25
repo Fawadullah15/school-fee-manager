@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 import math
 import logging
-from sqlalchemy import or_, and_, func
+from sqlalchemy import or_, and_, case, func
 from sqlalchemy.orm import Session
 
 
@@ -15,6 +15,7 @@ from backend.app.schemas.student import (
     StudentListResponse,
 )
 from backend.app.core.errors import AppException
+from backend.app.core.cache import invalidate_dashboard_cache as _invalidate_dashboard_cache
 from backend.app.services.dashboard_service import format_pkr
 
 logger = logging.getLogger(__name__)
@@ -107,27 +108,22 @@ class StudentService:
         Query students with debounced search, class/status filtering, and pagination.
         Shows all active student records in the database by default.
         """
+        from backend.app.core.pagination import clamp_page_size
+        page_size = clamp_page_size(page_size, default=20)
+        page = max(1, int(page or 1))
         query = db.query(Student)
 
-        # Global authoritative status counts across full table (Active, Left, Graduated)
-        active_count = (
-            db.query(func.count(Student.id))
-            .filter(func.lower(Student.status) == "active")
-            .scalar()
-            or 0
-        )
-        graduated_count = (
-            db.query(func.count(Student.id))
-            .filter(func.lower(Student.status) == "graduated")
-            .scalar()
-            or 0
-        )
-        left_count = (
-            db.query(func.count(Student.id))
-            .filter(func.lower(Student.status).in_(["left", "leftschool"]))
-            .scalar()
-            or 0
-        )
+        # Global authoritative status counts in ONE aggregate query
+        # (was 3 separate COUNT queries per list call).
+        _status = func.lower(Student.status)
+        active_count, graduated_count, left_count = db.query(
+            func.coalesce(func.sum(case((_status == "active", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((_status == "graduated", 1), else_=0)), 0),
+            func.coalesce(func.sum(case(
+                (_status.in_(["left", "leftschool"]), 1), else_=0)), 0),
+        ).one()
+        active_count, graduated_count, left_count = (
+            int(active_count), int(graduated_count), int(left_count))
         archived_count = graduated_count + left_count
         total_historical_count = active_count + graduated_count + left_count
 
@@ -253,7 +249,7 @@ class StudentService:
                 )
                 db.add(enrollment)
 
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             db.refresh(student)
 
             # Automatically log student creation activity
@@ -361,7 +357,7 @@ class StudentService:
                     )
                     db.add(new_enr)
 
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             db.refresh(student)
 
             # Automatically log student edit activity with diff
@@ -427,7 +423,7 @@ class StudentService:
                 student.archive_reason = new_status_clean
                 student.archived_at = datetime.now(timezone.utc)
 
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             db.refresh(student)
 
             # Automatically log status change
@@ -488,7 +484,7 @@ class StudentService:
             student.status = target_status
             student.archive_reason = reason_clean
             student.archived_at = datetime.now(timezone.utc)
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             db.refresh(student)
 
             # Automatically log archive
@@ -542,7 +538,7 @@ class StudentService:
             student.status = "Active"
             student.archive_reason = None
             student.archived_at = None
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             db.refresh(student)
 
             # Automatically log restore
@@ -611,7 +607,7 @@ class StudentService:
 
             # 2. Delete student
             db.delete(student)
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
             logger.info(f"Student deleted: ID {student_id} ({saved_name})")
             return {"success": True, "message": f"Student '{saved_name}' was deleted."}
         except Exception as e:
@@ -648,7 +644,7 @@ class StudentService:
                 student.archived_at = now
                 count += 1
 
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
 
             # Automatically log class graduation
             try:

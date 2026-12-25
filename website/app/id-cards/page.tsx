@@ -339,7 +339,7 @@ export default function IdCardsPage() {
                     <tr key={card.id} className="border-b align-top">
                       <td className="p-3">
                         {card.photo_url
-                          ? <img src={card.photo_url} alt=""
+                          ? <img src={card.photo_url} alt="" loading="lazy" decoding="async" width={40} height={48}
                               className="w-10 h-12 object-cover border" />
                           : <span className="text-gray-400">—</span>}
                       </td>

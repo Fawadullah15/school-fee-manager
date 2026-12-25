@@ -1,6 +1,6 @@
 /** Phase 7C: timetable generator, behaviour/skills, question bank/papers,
  * online MCQ exams. Uses shared fetchFromApi (auth + school header). */
-import { fetchFromApi, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export type Rec = Record<string, any>;
 const qs = (p?: Rec) => {
@@ -18,7 +18,7 @@ const del = (url: string) => fetchFromApi<Rec>(url, { method: "DELETE" });
 
 export async function openPrintHtml(endpoint: string) {
   const token = getAuthToken();
-  const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}${endpoint}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) throw new Error(`Print failed (${res.status})`);

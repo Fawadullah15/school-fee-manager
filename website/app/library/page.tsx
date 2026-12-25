@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   getBooks, createBook, getMembers, createMember, issueBook, returnBook,
   getIssuedBooks, getOverdueBooks, getLibrarySummary,
@@ -19,7 +22,9 @@ export default function LibraryPage() {
   const [overdue, setOverdue] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [bookForm, setBookForm] = useState({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
   const [memberForm, setMemberForm] = useState({ member_type: "student", name: "", class_name: "", phone: "" });
   const [issueForm, setIssueForm] = useState({ book_id: "", member_id: "", loan_days: 14, fine_per_day: 10 });
@@ -27,13 +32,14 @@ export default function LibraryPage() {
   const load = useCallback(async () => {
     try {
       const [b, m, i, o, s] = await Promise.all([
-        getBooks(search ? { search } : undefined), getMembers(),
+        getBooks(debouncedSearch ? { search: debouncedSearch } : undefined), getMembers(),
         getIssuedBooks(), getOverdueBooks(), getLibrarySummary(),
       ]);
       setBooks(b); setMembers(m); setIssued(i); setOverdue(o); setSummary(s);
     } catch { error("Could not load library"); }
+    finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  }, [debouncedSearch]);
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn: () => Promise<any>, msg: string) => {
@@ -47,6 +53,7 @@ export default function LibraryPage() {
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold">Library</h1>
+        {loading && !summary && <PageSkeleton cards={4} rows={4} label="Loading library" />}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Titles", summary.total_titles], ["Copies", summary.total_copies],
@@ -147,7 +154,7 @@ export default function LibraryPage() {
                 <td className="p-3">{b.isbn || "-"}</td><td className="p-3">{b.category || "-"}</td>
                 <td className="p-3">{b.total_copies}</td><td className="p-3">{b.issued_copies}</td>
                 <td className="p-3">{b.available_copies}</td></tr>))}
-              {books.length === 0 && <tr><td className="p-3" colSpan={7}>No books yet</td></tr>}
+              {!loading && books.length === 0 && <tr><td className="p-3" colSpan={7}><EmptyState title={search ? "No books match your search" : "No books yet"} description={search ? "Try a different title, author or ISBN." : "Add your first book using the Add Book form above."} /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -171,7 +178,7 @@ export default function LibraryPage() {
                     const r = await returnBook(i.id, {});
                     if (r.fine_amount > 0) success(`Fine: ${r.fine_amount}`);
                   }, "Book returned")}>Return</Button></td></tr>))}
-              {issued.length === 0 && <tr><td className="p-3" colSpan={6}>Nothing issued</td></tr>}
+              {!loading && issued.length === 0 && <tr><td className="p-3" colSpan={6}><EmptyState title="Nothing issued" description="Issue a book to a member using the Issue Book form above." /></td></tr>}
             </tbody>
           </table>
         </div>

@@ -12,6 +12,7 @@ from backend.app.schemas.user import (
 from backend.app.core.security import (
     verify_pin,
     hash_pin,
+    pin_needs_rehash,
     create_access_token,
 )
 from backend.app.services.audit_service import audit_service
@@ -208,6 +209,9 @@ class AuthService:
                     status_code=401,
                 )
 
+        # Transparent upgrade: legacy PBKDF2 -> Argon2id on successful login
+        if pin_needs_rehash(user.pin_hash):
+            user.pin_hash = hash_pin(pin)
         # Reset failed attempts on successful login
         user.failed_attempts = 0
         user.locked_until = None

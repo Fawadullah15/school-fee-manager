@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
-import { getReceiptSettings, updateReceiptSettings, getSchoolProfile, updateSchoolProfile, uploadSchoolLogo, removeSchoolLogo } from "@/lib/api";
+import { getReceiptSettings, updateReceiptSettings } from "@/lib/api";
 import { ReceiptSettings, ReceiptSettingsUpdate } from "@/types/payment";
 import {
   FileText,
@@ -39,20 +39,9 @@ export default function ReceiptSettingsPage() {
   const { success, error: toastError } = useToast();
 
   useEffect(() => {
-    Promise.allSettled([getReceiptSettings(), getSchoolProfile()])
-      .then(([receipt, profile]) => {
-        const data = receipt.status === "fulfilled" ? receipt.value : null;
-        const prof = profile.status === "fulfilled" ? profile.value : null;
-        if (data) {
-          setSettings({
-            ...data,
-            // One logo everywhere: fall back to the school-profile logo
-            // (sidebar) so both stores always show the same image.
-            logo_data_url: data.logo_data_url || prof?.logo_data || null,
-            school_name: data.school_name && data.school_name !== "School Name"
-              ? data.school_name : (prof?.school_name || data.school_name),
-          });
-        }
+    getReceiptSettings()
+      .then((data) => {
+        setSettings(data);
       })
       .catch((err) => {
         console.error("Failed to load receipt settings:", err);
@@ -73,7 +62,7 @@ export default function ReceiptSettingsPage() {
     }
 
     // Validate type
-    if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type)) {
+    if (!file.type.startsWith("image/")) {
       setLogoError("Please upload a valid image file (PNG, JPG, SVG, WebP).");
       return;
     }
@@ -101,22 +90,6 @@ export default function ReceiptSettingsPage() {
     try {
       setIsSaving(true);
       const updated = await updateReceiptSettings(settings);
-      // Keep the school profile (sidebar, reports, vouchers) in sync so
-      // the name and logo saved here appear everywhere immediately.
-      try {
-        await updateSchoolProfile({
-          school_name: settings.school_name,
-          address: settings.school_address,
-          phone: settings.school_phone,
-          email: settings.school_email || "",
-          website: settings.school_website || "",
-          receipt_footer: settings.receipt_footer,
-        } as any);
-        if (settings.logo_data_url) await uploadSchoolLogo(settings.logo_data_url);
-        else await removeSchoolLogo();
-      } catch (syncErr) {
-        console.warn("School profile sync failed:", syncErr);
-      }
       setSettings(updated);
       success("Settings Saved", "School branding and receipt configuration updated successfully.");
     } catch (err: any) {
@@ -236,6 +209,7 @@ export default function ReceiptSettingsPage() {
                   label="Campus Address"
                   value={settings.school_address}
                   onChange={(e) => setSettings({ ...settings, school_address: e.target.value })}
+                  required
                   placeholder="e.g. Civil Lines, Near Cantt Road, Lahore"
                 />
 
@@ -245,6 +219,7 @@ export default function ReceiptSettingsPage() {
                     label="Contact Phone Numbers"
                     value={settings.school_phone}
                     onChange={(e) => setSettings({ ...settings, school_phone: e.target.value })}
+                    required
                     placeholder="e.g. 042-35789123 / 0300-1234567"
                   />
 
@@ -298,7 +273,7 @@ export default function ReceiptSettingsPage() {
                       {settings.logo_data_url ? (
                         <img
                           src={settings.logo_data_url}
-                          alt="School Logo Preview"
+                          alt="School Logo Preview" loading="lazy" decoding="async" width={160} height={160}
                           style={{ width: "100%", height: "100%", objectFit: "contain" }}
                         />
                       ) : (
@@ -328,7 +303,7 @@ export default function ReceiptSettingsPage() {
                           <span>{settings.logo_data_url ? "Change Logo" : "Upload Logo"}</span>
                           <input
                             type="file"
-                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            accept="image/*"
                             onChange={handleLogoUpload}
                             style={{ display: "none" }}
                           />
@@ -375,6 +350,7 @@ export default function ReceiptSettingsPage() {
                     label="Receipt Footer Note"
                     value={settings.receipt_footer}
                     onChange={(e) => setSettings({ ...settings, receipt_footer: e.target.value })}
+                    required
                     helperText="Printed at the bottom of fee receipts"
                   />
 

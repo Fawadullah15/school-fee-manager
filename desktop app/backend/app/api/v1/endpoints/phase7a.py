@@ -708,8 +708,9 @@ def student_study_material(account: StudentAccount = Depends(get_current_student
 # --------------------------------------------------------------------------
 # Admin: portal accounts + teacher assignments
 # --------------------------------------------------------------------------
-def _teacher_account_dict(db, a):
-    staff = _staff_of(db, a)
+def _teacher_account_dict(db, a, staff=None, _bulk=False):
+    if not _bulk:
+        staff = _staff_of(db, a)
     return {"id": a.id, "username": a.username, "staff_member_id": a.staff_member_id,
             "name": staff.name if staff else None,
             "designation": staff.designation if staff else None,
@@ -717,8 +718,9 @@ def _teacher_account_dict(db, a):
             "last_login_at": a.last_login_at.isoformat() if a.last_login_at else None}
 
 
-def _student_account_dict(db, a):
-    s = _student_of(db, a)
+def _student_account_dict(db, a, s=None, _bulk=False):
+    if not _bulk:
+        s = _student_of(db, a)
     return {"id": a.id, "username": a.username, "student_id": a.student_id,
             "name": s.full_name if s else None,
             "student_code": s.student_id if s else None,
@@ -729,21 +731,39 @@ def _student_account_dict(db, a):
 
 
 @router.get("/teacher-accounts")
-def list_teacher_accounts(admin: User = Depends(require_admin),
+def list_teacher_accounts(limit: int = Query(500, ge=1, le=500),
+                          offset: int = Query(0, ge=0),
+                          admin: User = Depends(require_admin),
                           db: Session = Depends(get_db)):
     sid = _admin_school_id(db, admin)
     rows = (db.query(TeacherAccount).filter(TeacherAccount.school_id == sid)
-            .order_by(TeacherAccount.username).all())
-    return [_teacher_account_dict(db, a) for a in rows]
+            .order_by(TeacherAccount.username)
+            .offset(offset).limit(limit).all())
+    staff = {}
+    if rows:
+        staff = {m.id: m for m in db.query(StaffMember).filter(
+            StaffMember.school_id == sid,
+            StaffMember.id.in_({a.staff_member_id for a in rows})).all()}
+    return [_teacher_account_dict(db, a, staff=staff.get(a.staff_member_id),
+                                  _bulk=True) for a in rows]
 
 
 @router.get("/student-accounts")
-def list_student_accounts(admin: User = Depends(require_admin),
+def list_student_accounts(limit: int = Query(500, ge=1, le=500),
+                          offset: int = Query(0, ge=0),
+                          admin: User = Depends(require_admin),
                           db: Session = Depends(get_db)):
     sid = _admin_school_id(db, admin)
     rows = (db.query(StudentAccount).filter(StudentAccount.school_id == sid)
-            .order_by(StudentAccount.username).all())
-    return [_student_account_dict(db, a) for a in rows]
+            .order_by(StudentAccount.username)
+            .offset(offset).limit(limit).all())
+    students = {}
+    if rows:
+        students = {st.id: st for st in db.query(Student).filter(
+            Student.school_id == sid,
+            Student.id.in_({a.student_id for a in rows})).all()}
+    return [_student_account_dict(db, a, s=students.get(a.student_id),
+                                  _bulk=True) for a in rows]
 
 
 class AccountPatch(BaseModel):
@@ -798,12 +818,15 @@ def _assignment_dict(a):
 
 
 @router.get("/teacher-assignments")
-def list_teacher_assignments(admin: User = Depends(require_admin),
+def list_teacher_assignments(limit: int = Query(500, ge=1, le=500),
+                             offset: int = Query(0, ge=0),
+                             admin: User = Depends(require_admin),
                              db: Session = Depends(get_db)):
     sid = _admin_school_id(db, admin)
     rows = (db.query(TeacherClassAssignment)
             .filter(TeacherClassAssignment.school_id == sid)
-            .order_by(TeacherClassAssignment.class_name).all())
+            .order_by(TeacherClassAssignment.class_name)
+            .offset(offset).limit(limit).all())
     return [_assignment_dict(a) for a in rows]
 
 
@@ -989,9 +1012,10 @@ def _validate_permissions(permissions):
     return sorted(set(permissions or []))
 
 
-def _role_dict(db, role):
-    count = (db.query(UserCustomRole)
-             .filter(UserCustomRole.custom_role_id == role.id).count())
+def _role_dict(db, role, count=None):
+    if count is None:
+        count = (db.query(UserCustomRole)
+                 .filter(UserCustomRole.custom_role_id == role.id).count())
     return {"id": role.id, "name": role.name, "description": role.description,
             "permissions": role.permissions, "is_active": role.is_active,
             "school_id": role.school_id, "assigned_user_count": count}
@@ -1040,11 +1064,21 @@ def check_permission(permission: str,
 
 
 @router.get("/roles")
-def list_roles(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def list_roles(limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
+               admin: User = Depends(require_admin),
+               db: Session = Depends(get_db)):
     sid = _admin_school_id(db, admin)
     rows = (db.query(CustomRole).filter(CustomRole.school_id == sid)
-            .order_by(CustomRole.name).all())
-    return [_role_dict(db, r) for r in rows]
+            .order_by(CustomRole.name).offset(offset).limit(limit).all())
+    counts = {}
+    if rows:
+        counts = dict(db.query(UserCustomRole.custom_role_id,
+                               func.count(UserCustomRole.id))
+                      .filter(UserCustomRole.custom_role_id.in_(
+                          [r.id for r in rows]))
+                      .group_by(UserCustomRole.custom_role_id).all())
+    return [_role_dict(db, r, count=counts.get(r.id, 0)) for r in rows]
 
 
 @router.post("/roles", status_code=201)

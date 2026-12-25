@@ -70,6 +70,8 @@ export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
           alt="QR code for this payment receipt"
           width={112}
           height={112}
+          loading="lazy"
+          decoding="async"
           style={{ backgroundColor: "#FFFFFF", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}
         />
       ) : (

@@ -55,3 +55,26 @@ export const Skeleton: React.FC<{
     />
   );
 };
+
+/** Rows placeholder for list/table pages (reserves height, prevents CLS). */
+export const ListSkeleton: React.FC<{ rows?: number; label?: string }> = ({ rows = 5, label = "Loading list" }) => (
+  <div role="status" aria-label={label} aria-busy="true"
+    style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "0.75rem", minHeight: `${rows * 54}px` }}>
+    <Skeleton height="36px" />
+    {Array.from({ length: Math.max(1, rows - 1) }).map((_, i) => (
+      <Skeleton key={i} height="42px" />
+    ))}
+  </div>
+);
+
+/** Stat-cards + list placeholder for dashboard-style pages. */
+export const PageSkeleton: React.FC<{ cards?: number; rows?: number; label?: string }> = ({ cards = 4, rows = 4, label = "Loading page" }) => (
+  <div role="status" aria-label={label} aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: "1rem" }}>
+      {Array.from({ length: cards }).map((_, i) => (
+        <Skeleton key={i} height="96px" borderRadius="var(--radius-lg)" />
+      ))}
+    </div>
+    <ListSkeleton rows={rows} label={label} />
+  </div>
+);

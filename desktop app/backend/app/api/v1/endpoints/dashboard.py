@@ -103,6 +103,8 @@ def get_fee_collection_drilldown(
     class_name: Optional[str] = Query("All", description="Target Class or 'All'"),
     section: Optional[str] = Query("All", description="Target Section or 'All'"),
     search: Optional[str] = Query(None, description="Search term for student or expense"),
+    limit: int = Query(500, ge=1, le=500, description="Max items to return"),
+    offset: int = Query(0, ge=0, description="Items to skip"),
     current_user: Optional[User] = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> FeeCollectionDrilldownResponse:
@@ -114,6 +116,8 @@ def get_fee_collection_drilldown(
         class_name=class_name,
         section=section,
         search=search,
+        limit=limit,
+        offset=offset,
     )
 
 

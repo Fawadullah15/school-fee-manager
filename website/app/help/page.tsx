@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   seedHelp, getHelpArticles, createHelpArticle, deleteHelpArticle,
   getEmailTemplates, createEmailTemplate, getEmailQueue, queueEmail, markEmailSent,
@@ -20,6 +21,7 @@ export default function HelpPage() {
   const [busy, setBusy] = useState(false);
   const [articles, setArticles] = useState<any[]>([]);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [article, setArticle] = useState({ title: "", category: "General", body: "" });
   const [templates, setTemplates] = useState<any[]>([]);
   const [queue, setQueue] = useState<any[]>([]);
@@ -35,7 +37,7 @@ export default function HelpPage() {
 
   const load = useCallback(async () => {
     try {
-      if (tab === "Help") setArticles(await getHelpArticles(search ? { search } : undefined));
+      if (tab === "Help") setArticles(await getHelpArticles(debouncedSearch ? { search: debouncedSearch } : undefined));
       if (tab === "Email") {
         const [t, q] = await Promise.all([getEmailTemplates(), getEmailQueue()]);
         setTemplates(t); setQueue(q);
@@ -50,7 +52,7 @@ export default function HelpPage() {
       }
     } catch { error("Could not load"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, search]);
+  }, [tab, debouncedSearch]);
   useEffect(() => { load(); }, [load]);
 
   const run = async (fn: () => Promise<any>, msg: string) => {

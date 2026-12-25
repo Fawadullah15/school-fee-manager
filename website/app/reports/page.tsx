@@ -22,6 +22,7 @@ import {
   getSchoolProfile,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   FinancialReportsResponse,
   FinancialReportFilterParams,
@@ -65,6 +66,7 @@ export default function FinancialReportsPage() {
     page_size: 50,
   });
   const [isHistoryLoading, setIsHistoryLoading] = useState<boolean>(false);
+  const debouncedHistorySearch = useDebouncedValue(historyFilters.search || "", 300);
 
   // School Profile Branding State
   const [schoolName, setSchoolName] = useState<string>("");
@@ -155,6 +157,7 @@ export default function FinancialReportsPage() {
       setIsHistoryLoading(true);
       const data = await getStudentPaymentHistoryReport({
         ...historyFilters,
+        search: debouncedHistorySearch,
         date_from: filters.preset === "custom" ? filters.date_from : undefined,
         date_to: filters.preset === "custom" ? filters.date_to : undefined,
       });
@@ -165,7 +168,8 @@ export default function FinancialReportsPage() {
     } finally {
       setIsHistoryLoading(false);
     }
-  }, [historyFilters, filters, toastError, isAuthenticated]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedHistorySearch, historyFilters.class_name, historyFilters.page, historyFilters.page_size, filters, toastError, isAuthenticated]);
 
   useEffect(() => {
     if (isAuthenticated && activeTab === "history") {

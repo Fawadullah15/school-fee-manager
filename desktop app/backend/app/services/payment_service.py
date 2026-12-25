@@ -1,8 +1,9 @@
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Tuple, Dict, Any
 import logging
-from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_, desc, func
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import or_, and_, case, desc, func
+from sqlalchemy.exc import IntegrityError
 
 from backend.app.models.student import Student
 from backend.app.models.monthly_fee import MonthlyFee
@@ -93,6 +94,37 @@ def map_payment_to_response(p: Payment) -> PaymentResponse:
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
+
+
+def payment_request_hash(payment_in: PaymentCreate) -> str:
+    """Canonical payload hash for idempotency conflict detection."""
+    import hashlib
+    import json as _json
+    canonical = {
+        "student_id": payment_in.student_id,
+        "amount": round(float(payment_in.amount), 2),
+        "payment_method": normalize_payment_method_name(payment_in.payment_method),
+        "payment_date": payment_in.payment_date,
+        "reference_number": payment_in.reference_number,
+        "notes": payment_in.notes,
+        "allocations": sorted(
+            ({"monthly_fee_id": a.monthly_fee_id,
+              "amount": round(float(a.amount), 2)}
+             for a in (payment_in.allocations or [])),
+            key=lambda a: a["monthly_fee_id"]),
+    }
+    return hashlib.sha256(
+        _json.dumps(canonical, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _invalidate_dashboard(school_id) -> None:
+    try:
+        from backend.app.core.cache import invalidate_school
+        invalidate_school(school_id, "dashboard")
+        if school_id:
+            invalidate_school(None, "dashboard")
+    except Exception:
+        pass
 
 
 class PaymentService:
@@ -225,6 +257,7 @@ class PaymentService:
         db: Session,
         payment_in: PaymentCreate,
         recorded_by: str = "Staff",
+        idempotency_key: Optional[str] = None,
     ) -> PaymentResponse:
         if payment_in.amount <= 0:
             raise AppException("Please enter a payment amount greater than zero.", status_code=400)
@@ -233,22 +266,61 @@ class PaymentService:
         if not student:
             raise AppException("Selected student was not found. Please search again.", status_code=404)
 
-        # 1. Idempotency Check (Key match or rapid 3-second double-click replay)
-        if payment_in.idempotency_key:
-            existing_idempotent = (
-                db.query(Payment)
-                .filter(
-                    Payment.student_id == student.id,
-                    Payment.reference_number == payment_in.idempotency_key,
-                    Payment.is_reversed == False,
-                )
-                .first()
-            )
-            if existing_idempotent:
-                logger.info(f"Idempotent payment match for key '{payment_in.idempotency_key}': returning receipt {existing_idempotent.receipt_number}")
-                return map_payment_to_response(existing_idempotent)
+        # 1. Idempotency: Idempotency-Key header wins, body key is the
+        # legacy fallback. Same key + same payload -> original payment;
+        # same key + different payload -> 409 (never double-charge).
+        header_key = (idempotency_key or "").strip() or None
+        body_key = (payment_in.idempotency_key or "").strip() or None
+        if header_key and body_key and header_key != body_key:
+            raise AppException(
+                "Idempotency-Key header and body idempotency_key differ.",
+                status_code=400)
+        idem_key = header_key or body_key
+        request_hash = payment_request_hash(payment_in) if idem_key else None
+        from backend.app.db.tenancy import active_tenant
+        school_id = active_tenant(db) or getattr(student, "school_id", None) or 1
+        if idem_key:
+            if len(idem_key) > 200:
+                raise AppException("Idempotency-Key is too long (max 200).",
+                                   status_code=400)
+            from backend.app.models.hardening import PaymentIdempotencyKey
+            row = (db.query(PaymentIdempotencyKey)
+                   .filter(PaymentIdempotencyKey.school_id == school_id,
+                           PaymentIdempotencyKey.idempotency_key == idem_key)
+                   .first())
+            if row is not None:
+                if row.request_hash != request_hash:
+                    raise AppException(
+                        "This Idempotency-Key was already used for a "
+                        "different payment payload.", status_code=409)
+                original = db.query(Payment).filter(
+                    Payment.id == row.payment_id).first()
+                if original is not None:
+                    logger.info("Idempotent replay: returning receipt %s",
+                                original.receipt_number)
+                    return map_payment_to_response(original)
+            elif body_key:
+                # Pre-016 payments stored the body key in reference_number.
+                legacy = (db.query(Payment)
+                          .filter(Payment.student_id == student.id,
+                                  Payment.reference_number == body_key)
+                          .first())
+                if legacy is not None:
+                    if (round(float(legacy.amount), 2)
+                            != round(float(payment_in.amount), 2)
+                            or legacy.payment_date != payment_in.payment_date):
+                        raise AppException(
+                            "This Idempotency-Key was already used for a "
+                            "different payment payload.", status_code=409)
+                    db.add(PaymentIdempotencyKey(
+                        school_id=school_id, idempotency_key=idem_key,
+                        request_hash=request_hash, payment_id=legacy.id))
+                    db.commit()
+                    return map_payment_to_response(legacy)
 
-        # Rapid double-submission debounce (same student, same amount, same method, same date within 3 seconds)
+        # Rapid double-submission debounce (same student, same amount,
+        # same method, same date within 3 seconds). Skipped when an
+        # idempotency key is present: the key alone decides replay.
         method_str = payment_in.payment_method or "Cash"
         recent_threshold = datetime.now(timezone.utc) - timedelta(seconds=3)
         recent_duplicate = (
@@ -265,7 +337,7 @@ class PaymentService:
             .first()
         )
 
-        if recent_duplicate:
+        if recent_duplicate and not idem_key:
             logger.info(f"Debounced rapid duplicate payment for student {student.id}: returning receipt {recent_duplicate.receipt_number}")
             return map_payment_to_response(recent_duplicate)
 
@@ -347,6 +419,16 @@ class PaymentService:
             db.add(payment)
             db.flush()
 
+            if idem_key:
+                # Same transaction as the payment. Explicit flush so a
+                # concurrent duplicate hits the unique constraint here
+                # (handled below), not inside the audit-log commit.
+                from backend.app.models.hardening import PaymentIdempotencyKey
+                db.add(PaymentIdempotencyKey(
+                    school_id=school_id, idempotency_key=idem_key,
+                    request_hash=request_hash, payment_id=payment.id))
+                db.flush()
+
             for fee, alloc_amt in allocations_to_make:
                 allocation = PaymentAllocation(
                     payment_id=payment.id,
@@ -393,11 +475,33 @@ class PaymentService:
                 f"Payment recorded: {payment.receipt_number}, Student: {student.full_name}, "
                 f"Amount: {payment.amount}, Method: {payment.payment_method}"
             )
+            _invalidate_dashboard(school_id)
             return map_payment_to_response(payment)
 
         except AppException:
             db.rollback()
             raise
+        except IntegrityError:
+            # Concurrent duplicate with the same idempotency key won the
+            # race: return its payment (or 409 on payload mismatch).
+            db.rollback()
+            if idem_key:
+                from backend.app.models.hardening import PaymentIdempotencyKey
+                row = (db.query(PaymentIdempotencyKey)
+                       .filter(PaymentIdempotencyKey.school_id == school_id,
+                               PaymentIdempotencyKey.idempotency_key == idem_key)
+                       .first())
+                if row is not None:
+                    if row.request_hash != request_hash:
+                        raise AppException(
+                            "This Idempotency-Key was already used for a "
+                            "different payment payload.", status_code=409)
+                    original = db.query(Payment).filter(
+                        Payment.id == row.payment_id).first()
+                    if original is not None:
+                        return map_payment_to_response(original)
+            logger.error("Payment integrity error", exc_info=True)
+            raise AppException("Unable to record payment. No financial records were altered. Please check your data and try again.", status_code=500)
         except Exception as e:
             db.rollback()
             logger.error(f"Error recording payment: {str(e)}", exc_info=True)
@@ -458,6 +562,7 @@ class PaymentService:
 
             db.commit()
             db.refresh(payment)
+            _invalidate_dashboard(getattr(payment, "school_id", None))
 
             logger.info(f"Payment reversed: {payment.receipt_number}, Reason: '{reversal_req.reason}'")
             return map_payment_to_response(payment)
@@ -860,18 +965,27 @@ class PaymentService:
                 )
             )
 
-        total = query.count()
+        from backend.app.core.pagination import clamp_page_size
+        page_size = clamp_page_size(page_size, default=50)
+        page = max(1, int(page or 1))
 
-        # Calculate authoritative sum of active (non-reversed) payments matching this filter directly
-        total_collected = (
-            query.filter(Payment.is_reversed == False)
-            .with_entities(func.coalesce(func.sum(Payment.amount), 0.0))
-            .scalar()
-        ) or 0.0
+        # Total + collected sum in ONE aggregate query (was 2).
+        total, total_collected = query.with_entities(
+            func.count(Payment.id),
+            func.coalesce(func.sum(case(
+                (Payment.is_reversed == False, Payment.amount), else_=0.0)), 0.0),
+        ).one()
+        total = int(total or 0)
+        total_collected = float(total_collected or 0.0)
 
         offset = (page - 1) * page_size
         payments = (
-            query.order_by(Payment.payment_date.desc(), Payment.id.desc())
+            query.options(
+                joinedload(Payment.student),
+                selectinload(Payment.allocations)
+                .joinedload(PaymentAllocation.monthly_fee),
+            )
+            .order_by(Payment.payment_date.desc(), Payment.id.desc())
             .offset(offset)
             .limit(page_size)
             .all()
@@ -891,7 +1005,11 @@ class PaymentService:
 
     @staticmethod
     def get_by_id(db: Session, payment_id: int) -> PaymentResponse:
-        payment = db.query(Payment).filter(Payment.id == payment_id).first()
+        payment = (db.query(Payment)
+                   .options(joinedload(Payment.student),
+                            selectinload(Payment.allocations)
+                            .joinedload(PaymentAllocation.monthly_fee))
+                   .filter(Payment.id == payment_id).first())
         if not payment:
             raise AppException("Payment transaction not found.", status_code=404)
         return map_payment_to_response(payment)

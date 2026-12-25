@@ -248,7 +248,10 @@ def init_db() -> None:
                 if school_id_col and school_id_col[3] == 1:
                     target_cols = [c.name for c in AppBase.metadata.tables["license_info"].columns]
                     common_cols = [c for c in lic_cols if c in target_cols]
-                    cols_str = ", ".join(common_cols)
+                    # Column names come from metadata intersection only;
+                    # quote each identifier anyway.
+                    cols_str = ", ".join(
+                        '"' + c.replace('"', '""') + '"' for c in common_cols)
                     conn.execute(text("ALTER TABLE license_info RENAME TO _license_info_legacy;"))
                     AppBase.metadata.tables["license_info"].create(bind=conn)
                     if common_cols:
@@ -277,14 +280,14 @@ def init_db() -> None:
                     curr_ay_id = conn.execute(text("SELECT id FROM academic_years ORDER BY id ASC LIMIT 1;")).scalar()
 
                 if curr_ay_id:
-                    conn.execute(text(f"""
+                    conn.execute(text("""
                         INSERT OR IGNORE INTO student_enrollments (school_id, student_id, academic_year_id, class_name, section, status, created_at, updated_at)
-                        SELECT school_id, id, {curr_ay_id}, class_name, section, status, created_at, updated_at
+                        SELECT school_id, id, :ay_id, class_name, section, status, created_at, updated_at
                         FROM students
                         WHERE id NOT IN (
-                            SELECT student_id FROM student_enrollments WHERE academic_year_id = {curr_ay_id}
+                            SELECT student_id FROM student_enrollments WHERE academic_year_id = :ay_id
                         );
-                    """))
+                    """), {"ay_id": int(curr_ay_id)})
                     conn.commit()
 
                 # 0e. Ensure default Expense Categories exist

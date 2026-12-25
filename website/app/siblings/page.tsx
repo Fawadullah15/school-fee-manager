@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/auth-context";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { formatCurrency, sanitizeText } from "@/lib/formatters";
 import {
   StudentSiblingItem,
@@ -45,6 +46,7 @@ export default function SiblingsPage() {
   const canManage = !isViewer;
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [students, setStudents] = useState<StudentSiblingItem[]>([]);
   const [selectedStudentWithSiblings, setSelectedStudentWithSiblings] = useState<StudentWithSiblings | null>(null);
   const [isLoadingList, setIsLoadingList] = useState(true);
@@ -85,8 +87,8 @@ export default function SiblingsPage() {
   }, [error]);
 
   useEffect(() => {
-    loadStudentList(search);
-  }, [search, loadStudentList]);
+    loadStudentList(debouncedSearch);
+  }, [debouncedSearch, loadStudentList]);
 
   // Load a student's full sibling view
   const handleSelectStudentFocus = async (studentId: number) => {

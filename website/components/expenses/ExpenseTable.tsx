@@ -5,9 +5,11 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
+import { ListSkeleton } from "@/components/ui/LoadingState";
+import { Pagination } from "@/components/ui/Pagination";
 import { Expense } from "@/types/expense";
 import { formatDate, sanitizeText } from "@/lib/formatters";
-import { Eye, Edit2, Trash2, Receipt, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Eye, Edit2, Trash2, Receipt, AlertCircle } from "lucide-react";
 
 interface ExpenseTableProps {
   expenses: Expense[];
@@ -86,8 +88,8 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
           <Tbody>
             {isLoading ? (
               <Tr>
-                <Td colSpan={8} style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--color-text-secondary)" }}>
-                  Loading school expense records...
+                <Td colSpan={8} style={{ padding: 0 }}>
+                  <ListSkeleton rows={4} label="Loading expenses" />
                 </Td>
               </Tr>
             ) : expenses.length === 0 ? (
@@ -240,48 +242,10 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
       </div>
 
       {/* Pagination Footer */}
-      {totalPages > 1 && (
-        <div
-          style={{
-            padding: "0.75rem 1.25rem",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderTop: "1px solid var(--color-border)",
-            background: "var(--color-surface)",
-            fontSize: "0.8125rem",
-            color: "var(--color-text-secondary)",
-          }}
-        >
-          <div>
-            Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)} of {totalCount} expenses
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<ChevronLeft size={14} />}
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-            >
-              Previous
-            </Button>
-            <span style={{ fontWeight: 600, color: "var(--color-text)" }}>
-              Page {page} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={<ChevronRight size={14} />}
-              disabled={page >= totalPages}
-              onClick={() => onPageChange(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </div>
-      )}
+      <div style={{ padding: "0 1.25rem", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)" }}>
+        <Pagination page={page} totalPages={totalPages} total={totalCount} itemLabel="expenses"
+          isLoading={isLoading} onPageChange={onPageChange} />
+      </div>
 
       {/* Confirmation Dialog before Delete */}
       <ConfirmationDialog

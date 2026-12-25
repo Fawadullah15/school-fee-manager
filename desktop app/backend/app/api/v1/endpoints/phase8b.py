@@ -1803,7 +1803,7 @@ def mark_reminder_sent(payload: MarkSentIn, db: Session = Depends(get_db),
 @reminders_router.get("/log")
 def reminder_log(date_from: Optional[str] = Query(None, pattern=DATE_PATTERN),
                  date_to: Optional[str] = Query(None, pattern=DATE_PATTERN),
-                 limit: int = Query(200, ge=1, le=1000),
+                 limit: int = Query(200, ge=1, le=500),
                  db: Session = Depends(get_db),
                  user: User = Depends(get_current_active_user)):
     school = _school(db, user)

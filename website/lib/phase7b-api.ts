@@ -3,13 +3,12 @@
  * Own file (lib/api.ts is shared); same fetchFromApi/auth/school header.
  * Public helpers use plain fetch (no login) against the slug endpoints.
  */
-import { fetchFromApi, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export interface ThemeSettings {
   primary_color: string; secondary_color: string; accent_color: string;
   background_color: string; text_color: string; font_family: string;
   logo_url?: string | null; dark_mode_default: boolean; school_id: number;
-  tokens?: Record<string, string | number>;
 }
 export interface ReportLayout {
   layout: string; paper_size: string; orientation: string;
@@ -119,7 +118,7 @@ export const convertAdmission = (id: number, b: Record<string, unknown>) =>
   fetchFromApi<{ student_code: string; already_converted: boolean }>(
     `/admissions/${id}/convert`, json("POST", b));
 export async function openAdmissionLetter(id: number) {
-  const res = await fetch(`${getApiBaseUrl()}/admissions/${id}/letter.pdf`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}/admissions/${id}/letter.pdf`, {
     headers: { Authorization: `Bearer ${getAuthToken() || ""}` },
   });
   if (!res.ok) throw new Error("Letter is available after approval.");
@@ -148,14 +147,14 @@ export const convertEnquiry = (id: number) =>
 
 // Public (no login)
 export async function getPublicSchoolPage(slug: string) {
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `${getApiBaseUrl()}/public/schools/${encodeURIComponent(slug)}`);
   if (!res.ok) throw new Error("School page not found or not published.");
   return res.json();
 }
 export async function submitPublicAdmission(
   slug: string, body: Record<string, unknown>) {
-  const res = await fetch(
+  const res = await fetchWithTimeout(
     `${getApiBaseUrl()}/public/schools/${encodeURIComponent(slug)}/admissions`,
     { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body) });

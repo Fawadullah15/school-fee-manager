@@ -90,7 +90,10 @@ def get_monthly_fee(
 )
 def get_student_fee_ledger(
     student_id: int = Path(..., ge=1, le=2147483647, description="Student database ID"),
+    limit: int = Query(200, ge=1, le=500, description="Max vouchers to return"),
+    offset: int = Query(0, ge=0, description="Vouchers to skip"),
     current_user: Optional[User] = Depends(require_cashier_or_admin),
     db: Session = Depends(get_db),
 ) -> List[MonthlyFeeResponse]:
-    return fee_generation_service.get_student_monthly_fees(db=db, student_id=student_id)
+    return fee_generation_service.get_student_monthly_fees(
+        db=db, student_id=student_id, limit=limit, offset=offset)

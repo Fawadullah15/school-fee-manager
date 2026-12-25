@@ -5,7 +5,7 @@
  * calls use their OWN token storage and never the staff token, mirroring
  * the parent portal.
  */
-import { fetchFromApi, getApiBaseUrl } from "@/lib/api";
+import { fetchFromApi, fetchWithTimeout, getApiBaseUrl } from "@/lib/api";
 
 export type Rec = Record<string, any>;
 const post = (url: string, body: Rec) =>
@@ -15,7 +15,7 @@ const post = (url: string, body: Rec) =>
 export async function portalFetch<T>(
   path: string, token?: string, init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",

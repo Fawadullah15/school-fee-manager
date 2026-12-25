@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListSkeleton } from "@/components/ui/LoadingState";
 import { getChannels, createChannel, getMessages, postMessage } from "@/lib/phase7d-api";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
@@ -16,6 +18,7 @@ export default function ChatPage() {
   const [name, setName] = useState("");
   const [draft, setDraft] = useState({ body: "", file_url: "", file_name: "" });
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const loadChannels = useCallback(async () => {
@@ -24,6 +27,7 @@ export default function ChatPage() {
       setChannels(c);
       setActive((prev) => prev ?? (c[0]?.id ?? null));
     } catch { error("Could not load channels"); }
+    finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { loadChannels(); }, [loadChannels]);
@@ -59,7 +63,7 @@ export default function ChatPage() {
                   active === c.id ? "bg-blue-600 text-white" : "bg-gray-100"}`}>
                 #{c.name} <span className="text-xs opacity-75">({c.message_count})</span>
               </button>))}
-            {!channels.length && <p className="text-sm text-gray-500">No channels yet.</p>}
+            {loading && !channels.length ? <ListSkeleton rows={3} label="Loading channels" /> : !channels.length && <EmptyState title="No channels yet" description="Create your first channel below, for example teachers." />}
             <form onSubmit={(e) => { e.preventDefault();
               run(async () => { await createChannel({ name }); setName(""); loadChannels(); },
                 "Channel created"); }}>
@@ -80,8 +84,8 @@ export default function ChatPage() {
                   {m.file_url && <a className="text-blue-600 underline" href={m.file_url}
                     target="_blank" rel="noreferrer">📎 {m.file_name || m.file_url}</a>}
                 </div>))}
-              {!messages.length && <p className="text-sm text-gray-500">
-                {active ? "No messages yet. Say salaam!" : "Create or select a channel."}</p>}
+              {!messages.length && <EmptyState title={active ? "No messages yet" : "No channel selected"}
+                description={active ? "Say salaam using the message box below." : "Create or select a channel on the left."} />}
               <div ref={bottomRef} />
             </div>
             <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault();

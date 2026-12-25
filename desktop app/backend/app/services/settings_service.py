@@ -16,10 +16,10 @@ THEME_SETTINGS_KEY = "theme_settings"
 RECEIPT_SETTINGS_KEY = "receipt_settings"
 
 DEFAULT_THEME = ThemeSettings(
-    primary_color="#101114",
-    primary_hover_color="#26272C",
-    secondary_color="#EEF0F3",
-    accent_color="#93C5FD",
+    primary_color="#2563EB",
+    primary_hover_color="#1D4ED8",
+    secondary_color="#EFF6FF",
+    accent_color="#06B6D4",
 )
 
 DEFAULT_RECEIPT_SETTINGS = ReceiptSettings(
@@ -164,7 +164,9 @@ class SettingsService:
             if update_data.school_website is not None:
                 updated_dict["school_website"] = update_data.school_website.strip() if update_data.school_website else None
             if update_data.logo_data_url is not None:
-                updated_dict["logo_data_url"] = update_data.logo_data_url
+                from backend.app.core.images import convert_data_uri_to_webp
+                updated_dict["logo_data_url"] = convert_data_uri_to_webp(
+                    update_data.logo_data_url)
             if update_data.receipt_footer is not None:
                 updated_dict["receipt_footer"] = update_data.receipt_footer.strip()
             if update_data.thermal_width is not None:

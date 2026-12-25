@@ -45,6 +45,7 @@ from backend.app.models.phase7b import ThemeSetting, ReportLayoutSetting, Module
 from backend.app.models.phase7c import TimetableGenerationRun, BehaviourRecord, QuestionBankItem, GeneratedPaper, OnlineExam, OnlineExamAttempt
 from backend.app.models.phase7d import ChartAccount, JournalEntry, JournalLine, EmailTemplate, EmailQueueItem, ChatChannel, ChatMessage, FrontOfficeLog, StoreProduct, StoreSale, StoreSaleItem, HostelDorm, HostelRoom, HostelAllocation, ReportDefinition, BackupSchedule, ApiKey, HelpArticle
 from backend.app.models.phase6c import LibraryBook, LibraryMember, LibraryIssue, InventoryCategory, InventorySupplier, InventoryItem, InventoryMovement
+from backend.app.models.hardening import PaymentIdempotencyKey, BackgroundJob, BackupSnapshot
 
 __all__ = [
     "Base",
@@ -91,5 +92,6 @@ __all__ = [
     "HomeworkSubmission","StaffBirthday","AppNotification","NotificationRead","PushSubscription","AcademicSession","Holiday","StudentCategory","StudentCategoryMember","StudentGroup","StudentGroupMember","StudentDocument","SubjectChapter","ChapterTopic","Department","JobLetter","DateSheetEntry","ChallanSetting","ReminderRule","ReminderLog",
     "TeacherAccount","StudentAccount","TeacherClassAssignment","CustomRole","UserCustomRole","LoginAttemptLog","IpFilterSetting","IpAccessRule","ThemeSetting","ReportLayoutSetting","ModuleToggle","WebsiteProfile","WebsiteSection","CustomFieldDefinition","CustomFieldValue","AdmissionApplication","Enquiry","EnquiryFollowUp","TimetableGenerationRun","BehaviourRecord","QuestionBankItem","GeneratedPaper","OnlineExam","OnlineExamAttempt","ChartAccount","JournalEntry","JournalLine","EmailTemplate","EmailQueueItem","ChatChannel","ChatMessage","FrontOfficeLog","StoreProduct","StoreSale","StoreSaleItem","HostelDorm","HostelRoom","HostelAllocation","ReportDefinition","BackupSchedule","ApiKey","HelpArticle",
     "LibraryBook","LibraryMember","LibraryIssue","InventoryCategory","InventorySupplier","InventoryItem","InventoryMovement",
+    "PaymentIdempotencyKey","BackgroundJob","BackupSnapshot",
 ]
 

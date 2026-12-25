@@ -325,7 +325,9 @@ def export_backup_bundle(
     tables = {}
     counts = {}
     for table_name in sorted(AppBase.metadata.tables.keys()):
-        rows = db.execute(text(f'SELECT * FROM "{table_name}"')).mappings().all()
+        # Core select on the metadata table object -- no interpolated SQL.
+        table = AppBase.metadata.tables[table_name]
+        rows = db.execute(table.select()).mappings().all()
         cleaned = []
         for row in rows:
             item = {

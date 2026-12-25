@@ -6,7 +6,7 @@
  * rest of the app. PDF/HTML print endpoints are fetched as blobs with
  * the auth header and opened in a new tab.
  */
-import { fetchFromApi, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export type CertificateType =
   | "character" | "bonafide" | "leaving" | "merit" | "custom";
@@ -133,7 +133,7 @@ async function fetchBlob(endpoint: string, options?: RequestInit): Promise<Blob>
     if (schoolId) headers["X-School-Id"] = schoolId;
   } catch { /* storage unavailable */ }
   if (options?.body) headers["Content-Type"] = "application/json";
-  const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}${endpoint}`, {
     ...options,
     headers: { ...headers, ...(options?.headers as Record<string, string>) },
     cache: "no-store",

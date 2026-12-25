@@ -61,25 +61,62 @@ def get_auth_secret_key() -> str:
         return _cached_auth_secret_key
 
 
+# Argon2id parameters (OWASP minimum: m=19 MiB, t=2, p=1). PINs are short,
+# so memory-hard hashing plus existing lockout/rate-limiting matters.
+_ARGON2 = None
+
+def _argon2_hasher():
+    global _ARGON2
+    if _ARGON2 is None:
+        from argon2 import PasswordHasher
+        from argon2.low_level import Type
+        _ARGON2 = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1,
+                                 hash_len=32, salt_len=16, type=Type.ID)
+    return _ARGON2
+
+
 def hash_pin(pin: str) -> str:
-    """
-    Cryptographically hashes a numeric PIN using PBKDF2-HMAC-SHA256 with random salt.
-    """
-    salt = secrets.token_hex(16)
-    key = hashlib.pbkdf2_hmac(
-        "sha256",
-        pin.encode("utf-8"),
-        salt.encode("utf-8"),
-        PBKDF2_ITERATIONS,
-    )
-    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${key.hex()}"
+    """Hash a PIN/password with Argon2id (falls back to PBKDF2 only if the
+    argon2 library is unavailable, e.g. minimal desktop build)."""
+    try:
+        return _argon2_hasher().hash(pin)
+    except Exception:
+        salt = secrets.token_hex(16)
+        key = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"),
+                                  salt.encode("utf-8"), PBKDF2_ITERATIONS)
+        return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${key.hex()}"
+
+
+def pin_needs_rehash(stored_hash: str) -> bool:
+    """True for legacy PBKDF2 hashes or Argon2 hashes with old parameters."""
+    if not stored_hash:
+        return False
+    if stored_hash.startswith("pbkdf2_sha256$"):
+        return True
+    if stored_hash.startswith("$argon2"):
+        try:
+            return _argon2_hasher().check_needs_rehash(stored_hash)
+        except Exception:
+            return False
+    return False
 
 
 def verify_pin(pin: str, stored_hash: str) -> bool:
     """
-    Verifies a plain numeric PIN against a stored PBKDF2 hash using constant-time comparison.
+    Verifies a PIN against Argon2id (current) or legacy PBKDF2 hashes.
     """
-    if not stored_hash or not stored_hash.startswith("pbkdf2_sha256$"):
+    if not stored_hash:
+        return False
+    if stored_hash.startswith("$argon2"):
+        try:
+            from argon2.exceptions import VerifyMismatchError, VerificationError
+            try:
+                return _argon2_hasher().verify(stored_hash, pin)
+            except (VerifyMismatchError, VerificationError):
+                return False
+        except Exception:
+            return False
+    if not stored_hash.startswith("pbkdf2_sha256$"):
         return False
 
     try:

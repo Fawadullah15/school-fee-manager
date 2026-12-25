@@ -22,6 +22,10 @@ from backend.app.core.errors import register_exception_handlers
 from backend.app.api.v1.api import api_router
 from backend.app.api.v1.endpoints.pwa import router as pwa_router
 from backend.app.db.session import init_db
+from backend.app.core.middleware import (
+    CompressionMiddleware, ObservabilityMiddleware, RateLimitMiddleware,
+    latency_summary,
+)
 
 setup_logging()
 
@@ -88,6 +92,14 @@ async def security_headers(request: Request, call_next):
         response.headers.setdefault(
             "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
         )
+    # Hashed Next.js assets are immutable; HTML/API stay no-store/private.
+    path = request.url.path
+    if path.startswith("/_next/static/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path.startswith("/icons/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    elif path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "private, no-store")
     return response
 
 
@@ -107,6 +119,10 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+app.add_middleware(CompressionMiddleware)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(ObservabilityMiddleware)
+
 # Mount versioned API routes
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
@@ -122,6 +138,12 @@ async def root_health():
         "app_name": settings.APP_NAME,
         "version": settings.VERSION,
     }
+
+
+@app.get("/health/metrics", tags=["Health"])
+async def health_metrics():
+    """Aggregate per-instance latency (P50/P95/P99). No user data."""
+    return {"status": "ok", "latency": latency_summary()}
 
 
 # Mount Next.js exported static GUI if present

@@ -7,7 +7,7 @@
  * without requiring the user to open a separate viewer tab and press Ctrl+P.
  */
 
-import { getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export interface PDFActionOptions {
   fileId: string;
@@ -48,7 +48,7 @@ export async function fetchPDFBlobUrl(fileId: string): Promise<string> {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, { headers });
+  const response = await fetchWithTimeout(url, { headers }, 60000);
   if (!response.ok) {
     throw new Error(`Failed to retrieve PDF document (HTTP ${response.status}).`);
   }

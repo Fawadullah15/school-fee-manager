@@ -2,7 +2,7 @@ from datetime import datetime, timezone, date, timedelta
 from typing import List, Optional, Tuple, Dict, Any
 import json
 import logging
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_, and_, desc, func
 
 from backend.app.models.student import Student
@@ -36,6 +36,7 @@ from backend.app.schemas.monthly_fee import (
     WaivePenaltyResponse,
 )
 from backend.app.core.errors import AppException
+from backend.app.core.cache import invalidate_dashboard_cache as _invalidate_dashboard_cache
 from backend.app.services.dashboard_service import format_pkr
 
 logger = logging.getLogger(__name__)
@@ -164,7 +165,7 @@ class FeeGenerationService:
         else:
             setting.value = json.dumps(updated.model_dump())
 
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
 
         # Audit Trail
         audit_entry = AuditLog(
@@ -176,7 +177,7 @@ class FeeGenerationService:
             status="SUCCESS",
         )
         db.add(audit_entry)
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
 
         return updated
 
@@ -758,7 +759,7 @@ class FeeGenerationService:
             batch.total_due_amount = round(total_current + total_arrears, 2)
             batch.status = "Completed" if fees_generated_count > 0 else ("Already Existed" if already_existed_count > 0 else "Failed")
 
-            db.commit()
+            db.commit(); _invalidate_dashboard_cache(db)
 
             # Automatically log fee generation activity
             try:
@@ -840,7 +841,7 @@ class FeeGenerationService:
         elif fee.paid_amount > 0:
             fee.status = "Partially Paid"
 
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         db.refresh(fee)
 
         # Audit Trail
@@ -913,10 +914,31 @@ class FeeGenerationService:
                 )
             )
 
-        total = query.count()
+        from backend.app.core.pagination import clamp_page_size
+        page_size = clamp_page_size(page_size, default=50)
+        page = max(1, int(page or 1))
+
+        # Count + all four totals in ONE aggregate query (was 5 queries).
+        total, total_curr, total_arr, total_late, total_due = query.with_entities(
+            func.count(MonthlyFee.id),
+            func.coalesce(func.sum(MonthlyFee.current_amount), 0.0),
+            func.coalesce(func.sum(MonthlyFee.previous_arrears), 0.0),
+            func.coalesce(func.sum(MonthlyFee.late_fee), 0.0),
+            func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+        ).one()
+        total = int(total or 0)
+        total_curr, total_arr = float(total_curr), float(total_arr)
+        total_late, total_due = float(total_late), float(total_due)
+
         offset = (page - 1) * page_size
         fees = (
-            query.order_by(
+            query.options(
+                joinedload(MonthlyFee.student),
+                # selectin (not joined) for the collection: one extra
+                # query total, no row multiplication per fee item.
+                selectinload(MonthlyFee.items),
+            )
+            .order_by(
                 MonthlyFee.billing_year.desc(),
                 MonthlyFee.billing_month.desc(),
                 MonthlyFee.id.desc(),
@@ -928,12 +950,6 @@ class FeeGenerationService:
 
         total_pages = max(1, (total + page_size - 1) // page_size)
         items = [map_monthly_fee_to_response(f) for f in fees]
-
-        # Calculate totals
-        total_curr = float(query.with_entities(func.sum(MonthlyFee.current_amount)).scalar() or 0.0)
-        total_arr = float(query.with_entities(func.sum(MonthlyFee.previous_arrears)).scalar() or 0.0)
-        total_late = float(query.with_entities(func.sum(MonthlyFee.late_fee)).scalar() or 0.0)
-        total_due = float(query.with_entities(func.sum(MonthlyFee.total_due)).scalar() or 0.0)
 
         return MonthlyFeeListResponse(
             items=items,
@@ -953,17 +969,26 @@ class FeeGenerationService:
 
     @staticmethod
     def get_by_id(db: Session, fee_id: int) -> MonthlyFeeResponse:
-        fee = db.query(MonthlyFee).filter(MonthlyFee.id == fee_id).first()
+        fee = (db.query(MonthlyFee)
+               .options(joinedload(MonthlyFee.student),
+                        selectinload(MonthlyFee.items))
+               .filter(MonthlyFee.id == fee_id).first())
         if not fee:
             raise AppException("Monthly fee voucher not found.", status_code=404)
         return map_monthly_fee_to_response(fee)
 
     @staticmethod
-    def get_student_monthly_fees(db: Session, student_id: int) -> List[MonthlyFeeResponse]:
+    def get_student_monthly_fees(db: Session, student_id: int,
+                                 limit: int = 200, offset: int = 0) -> List[MonthlyFeeResponse]:
+        from backend.app.core.pagination import clamp_limit, clamp_offset
         fees = (
             db.query(MonthlyFee)
+            .options(joinedload(MonthlyFee.student),
+                     selectinload(MonthlyFee.items))
             .filter(MonthlyFee.student_id == student_id)
             .order_by(MonthlyFee.billing_year.desc(), MonthlyFee.billing_month.desc())
+            .offset(clamp_offset(offset))
+            .limit(clamp_limit(limit, default=200, maximum=500))
             .all()
         )
         return [map_monthly_fee_to_response(f) for f in fees]

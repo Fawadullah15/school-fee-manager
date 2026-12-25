@@ -31,18 +31,30 @@ class SchoolProfileService:
     # ==========================================
     @staticmethod
     def get_profile(db: Session) -> SchoolProfile:
+        # Per-school key, 60s TTL. (The profile row itself is
+        # installation-global by design; writes invalidate every
+        # school's cached copy via invalidate_contains.)
+        from backend.app.core.cache import cache, school_key
+        from backend.app.db.tenancy import active_tenant
+        key = school_key(active_tenant(db), "profile")
+        cached = cache.get(key)
+        if cached is not None:
+            return cached.model_copy(deep=True)
         setting = db.query(SystemSetting).filter(SystemSetting.key == PROFILE_KEY).first()
         if not setting or not setting.value:
             default_profile = SchoolProfile()
             SchoolProfileService._save_setting(db, PROFILE_KEY, default_profile.model_dump())
+            cache.set(key, default_profile.model_copy(deep=True), ttl=60.0)
             return default_profile
 
         try:
             data = json.loads(setting.value)
-            return SchoolProfile(**data)
+            profile = SchoolProfile(**data)
         except Exception as e:
             logger.warning(f"Failed to parse school profile JSON: {e}")
             return SchoolProfile()
+        cache.set(key, profile.model_copy(deep=True), ttl=60.0)
+        return profile
 
     @staticmethod
     def update_profile(
@@ -56,6 +68,10 @@ class SchoolProfileService:
         for k, v in data.model_dump(exclude_unset=True).items():
             if v is not None:
                 updated_dict[k] = v
+        if updated_dict.get("logo_data"):
+            from backend.app.core.images import convert_data_uri_to_webp
+            updated_dict["logo_data"] = convert_data_uri_to_webp(
+                updated_dict["logo_data"])
 
         SchoolProfileService._save_setting(db, PROFILE_KEY, updated_dict)
 
@@ -100,6 +116,8 @@ class SchoolProfileService:
             "data:image/jpeg;base64,",
             "data:image/jpg;base64,",
             "data:image/webp;base64,",
+            "data:image/svg+xml;base64,",
+            "data:image/svg+xml;utf8,",
         )
         if not any(logo_data.startswith(prefix) for prefix in valid_prefixes) or len(logo_data) < 30:
             raise AppException("Invalid image data format. Please upload a PNG, JPG, or WebP image.", status_code=400)
@@ -108,9 +126,12 @@ class SchoolProfileService:
         if len(logo_data) > 3 * 1024 * 1024:
             raise AppException("Logo image file size exceeds the 2MB limit.", status_code=400)
 
+        from backend.app.core.images import convert_data_uri_to_webp
         profile = SchoolProfileService.get_profile(db)
         profile_dict = profile.model_dump()
-        profile_dict["logo_data"] = logo_data
+        # PNG/JPG -> WebP (dimension-capped) when Pillow is available;
+        # original stored unchanged otherwise. SVG kept as-is.
+        profile_dict["logo_data"] = convert_data_uri_to_webp(logo_data)
 
         SchoolProfileService._save_setting(db, PROFILE_KEY, profile_dict)
 
@@ -193,6 +214,9 @@ class SchoolProfileService:
 
     @staticmethod
     def _save_setting(db: Session, key: str, value_dict: Dict[str, Any]):
+        if key == PROFILE_KEY:
+            from backend.app.core.cache import cache
+            cache.invalidate_contains(":profile")
         setting = db.query(SystemSetting).filter(SystemSetting.key == key).first()
         val_str = json.dumps(value_dict)
         if setting:

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
 import {
   getItems, createItem, getInvCategories, createInvCategory, getSuppliers,
   createSupplier, recordMovement, getMovements, getSales, getInventorySummary,
@@ -20,6 +22,7 @@ export default function InventoryPage() {
   const [sales, setSales] = useState<any>(null);
   const [summary, setSummary] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [itemForm, setItemForm] = useState({ name: "", sku: "", category_id: "", supplier_id: "",
     unit: "pcs", unit_price: 0, sale_price: 0, opening_stock: 0, reorder_level: 5 });
   const [movForm, setMovForm] = useState({ item_id: "", movement_type: "receive", quantity: 1, reference: "" });
@@ -34,6 +37,7 @@ export default function InventoryPage() {
       ]);
       setItems(i); setCats(c); setSups(s); setMovements(m); setSales(sa); setSummary(su);
     } catch { error("Could not load inventory"); }
+    finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -50,6 +54,7 @@ export default function InventoryPage() {
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold">Inventory</h1>
+        {loading && !summary && <PageSkeleton cards={4} rows={4} label="Loading inventory" />}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Items", summary.total_items], ["Stock units", summary.total_stock_units],
@@ -163,7 +168,7 @@ export default function InventoryPage() {
                 <td className="p-3">{i.stock_quantity} {i.unit}</td>
                 <td className="p-3">{i.unit_price}</td><td className="p-3">{i.sale_price}</td>
                 <td className="p-3">{i.stock_value}</td></tr>))}
-              {items.length === 0 && <tr><td className="p-3" colSpan={7}>No items yet</td></tr>}
+              {!loading && items.length === 0 && <tr><td className="p-3" colSpan={7}><EmptyState title="No items yet" description="Add your first item using the Add Item form above." /></td></tr>}
             </tbody>
           </table>
         </div>
@@ -183,7 +188,7 @@ export default function InventoryPage() {
                 <td className="p-3">{m.movement_type}</td><td className="p-3">{m.quantity}</td>
                 <td className="p-3">{m.total_amount}</td><td className="p-3">{m.resulting_stock}</td>
                 <td className="p-3">{m.reference || "-"}</td></tr>))}
-              {movements.length === 0 && <tr><td className="p-3" colSpan={7}>No movements yet</td></tr>}
+              {!loading && movements.length === 0 && <tr><td className="p-3" colSpan={7}><EmptyState title="No movements yet" description="Record a stock movement above once you have items." /></td></tr>}
             </tbody>
           </table>
         </div>

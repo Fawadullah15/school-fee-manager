@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, and_
 from fastapi import HTTPException, status
 
 from backend.app.models.expense import ExpenseCategory, Expense
+from backend.app.core.cache import invalidate_dashboard_cache as _invalidate_dashboard_cache
 from backend.app.models.academic import AcademicYear
 from backend.app.models.payment import Payment
 from backend.app.models.user import User
@@ -107,7 +108,7 @@ class ExpenseService:
             is_active=payload.is_active,
         )
         db.add(cat)
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         db.refresh(cat)
         return map_category_to_response(cat, 0, 0.0)
 
@@ -137,7 +138,7 @@ class ExpenseService:
         if payload.is_active is not None:
             cat.is_active = payload.is_active
 
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         db.refresh(cat)
 
         cnt = db.query(func.count(Expense.id)).filter(Expense.category_id == cat.id).scalar() or 0
@@ -161,7 +162,7 @@ class ExpenseService:
             )
 
         db.delete(cat)
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         return True
 
     # ── Expense Operations ──
@@ -295,7 +296,7 @@ class ExpenseService:
             created_by=current_user.id if current_user else None,
         )
         db.add(expense)
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         db.refresh(expense)
 
         # Audit Trail
@@ -369,7 +370,7 @@ class ExpenseService:
         if payload.academic_year_id is not None:
             expense.academic_year_id = payload.academic_year_id
 
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         db.refresh(expense)
 
         # Audit Trail
@@ -426,7 +427,7 @@ class ExpenseService:
             logger.warning(f"Failed to log expense deletion: {e}")
 
         db.delete(expense)
-        db.commit()
+        db.commit(); _invalidate_dashboard_cache(db)
         return True
 
     def get_expense_summary(

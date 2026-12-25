@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { useAuth } from "@/lib/auth-context";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   getExpenses,
   getExpenseCategories,
@@ -58,6 +59,7 @@ export default function ExpensesPage() {
 
   // Filter states
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [categoryId, setCategoryId] = useState("all");
   const [paymentMethod, setPaymentMethod] = useState("All");
   const [academicYearId, setAcademicYearId] = useState("all");
@@ -127,7 +129,7 @@ export default function ExpensesPage() {
     try {
       const { start, end } = getDateRange();
       const res = await getExpenses({
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         category_id: categoryId !== "all" ? Number(categoryId) : undefined,
         payment_method: paymentMethod !== "All" ? paymentMethod : undefined,
         academic_year_id: academicYearId !== "all" ? Number(academicYearId) : undefined,
@@ -150,7 +152,7 @@ export default function ExpensesPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [search, categoryId, paymentMethod, academicYearId, getDateRange, page, pageSize, error]);
+  }, [debouncedSearch, categoryId, paymentMethod, academicYearId, getDateRange, page, pageSize, error]);
 
   useEffect(() => {
     loadMetadata();

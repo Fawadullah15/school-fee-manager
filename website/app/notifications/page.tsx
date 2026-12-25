@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
 import {
   getInbox, getUnreadCount, markNotificationRead,
   markAllNotificationsRead, createNotification, generateFeeAlerts,
@@ -23,6 +25,7 @@ export default function NotificationsPage() {
   const { success, error } = useToast();
   const [tab, setTab] = useState<(typeof TABS)[number]>("Notifications");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [inbox, setInbox] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const [note, setNote] = useState({
@@ -40,6 +43,7 @@ export default function NotificationsPage() {
   const [preview, setPreview] = useState<any>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       if (tab === "Notifications") {
         const [items, count] = await Promise.all([
@@ -53,9 +57,26 @@ export default function NotificationsPage() {
         setPushSubs(await myPushSubscriptions().catch(() => []));
       }
     } catch { error("Could not load"); }
+    finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
   useEffect(() => { load(); }, [load]);
+
+  // Optimistic mark-read: update instantly, roll back on error.
+  const markReadOptimistic = async (id: number) => {
+    const prevInbox = inbox; const prevUnread = unread;
+    setInbox((items) => items.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    setUnread((c) => Math.max(0, c - 1));
+    try { await markNotificationRead("staff", id); success("Marked read"); }
+    catch (e: any) { setInbox(prevInbox); setUnread(prevUnread); error(e?.message || "Could not mark read"); }
+  };
+  const markAllReadOptimistic = async () => {
+    const prevInbox = inbox; const prevUnread = unread;
+    setInbox((items) => items.map((n) => ({ ...n, is_read: true })));
+    setUnread(0);
+    try { await markAllNotificationsRead("staff"); success("All marked read"); }
+    catch (e: any) { setInbox(prevInbox); setUnread(prevUnread); error(e?.message || "Could not mark all read"); }
+  };
 
   const run = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
@@ -79,9 +100,8 @@ export default function NotificationsPage() {
         {tab === "Notifications" && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={busy}
-                onClick={() => run(() => markAllNotificationsRead("staff"),
-                  "All marked read")}>Mark all read</Button>
+              <Button variant="outline" disabled={busy || !unread}
+                onClick={markAllReadOptimistic}>Mark all read</Button>
               <Button variant="outline" disabled={busy}
                 onClick={() => run(() => generateFeeAlerts(),
                   "Fee alerts generated")}>Generate fee alerts</Button>
@@ -124,11 +144,10 @@ export default function NotificationsPage() {
                     {n.class_name ? ` · ${n.class_name}` : ""}</span></p>
                 {n.body && <p className="text-sm mt-1 whitespace-pre-wrap">{n.body}</p>}
                 {!n.is_read && (
-                  <Button variant="outline" disabled={busy} className="mt-2"
-                    onClick={() => run(() => markNotificationRead("staff", n.id),
-                      "Marked read")}>Mark read</Button>)}
+                  <Button variant="outline" className="mt-2"
+                    onClick={() => markReadOptimistic(n.id)}>Mark read</Button>)}
               </div>))}
-            {!inbox.length && <p className="text-sm text-gray-500">No notifications yet.</p>}
+            {loading && !inbox.length ? <ListSkeleton rows={4} label="Loading notifications" /> : !inbox.length && <EmptyState title="No notifications yet" description="Send an in-app notification using the form above, or generate fee, absence or exam alerts." />}
           </div>
         )}
 

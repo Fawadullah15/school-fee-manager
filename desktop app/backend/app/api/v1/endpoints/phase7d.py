@@ -28,7 +28,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import String, cast, func
 from sqlalchemy.orm import Session
@@ -260,17 +260,35 @@ def delete_account(account_id: int, db: Session = Depends(get_db),
     return {"deleted": account_id}
 
 
-def _entry_out(db, entry):
-    lines = (db.query(JournalLine).filter(JournalLine.entry_id == entry.id)
-             .order_by(JournalLine.id).all())
-    names = {a.id: a for a in db.query(ChartAccount)
-             .filter(ChartAccount.school_id == entry.school_id).all()}
+def _entry_out(db, entry, lines=None, names=None):
+    if lines is None:
+        lines = (db.query(JournalLine).filter(JournalLine.entry_id == entry.id)
+                 .order_by(JournalLine.id).all())
+    if names is None:
+        names = {a.id: a for a in db.query(ChartAccount)
+                 .filter(ChartAccount.school_id == entry.school_id).all()}
     return {**_dump(entry, ["id", "entry_date", "reference", "description",
                             "status", "total_amount", "created_by_user_id"]),
             "lines": [{**_dump(l, ["id", "account_id", "debit", "credit", "memo"]),
                        "account_code": names[l.account_id].code if l.account_id in names else None,
                        "account_name": names[l.account_id].name if l.account_id in names else None}
                       for l in lines]}
+
+
+def _entries_out(db, entries, school):
+    """Bulk journal serializer: 2 queries total (was 2 per entry)."""
+    lines_by_entry, names = {}, {}
+    if entries:
+        for line in (db.query(JournalLine)
+                     .filter(JournalLine.school_id == school,
+                             JournalLine.entry_id.in_(
+                                 [e.id for e in entries]))
+                     .order_by(JournalLine.id).all()):
+            lines_by_entry.setdefault(line.entry_id, []).append(line)
+        names = {a.id: a for a in db.query(ChartAccount)
+                 .filter(ChartAccount.school_id == school).all()}
+    return [_entry_out(db, e, lines=lines_by_entry.get(e.id, []),
+                       names=names) for e in entries]
 
 
 @accounts_router.post("/journal", status_code=201)
@@ -303,6 +321,8 @@ def create_journal(body: JournalIn, db: Session = Depends(get_db),
 @accounts_router.get("/journal")
 def list_journal(from_date: Optional[str] = None, to_date: Optional[str] = None,
                  status_filter: Optional[str] = Query(None, alias="status"),
+                 limit: int = Query(500, ge=1, le=500),
+                 offset: int = Query(0, ge=0),
                  db: Session = Depends(get_db),
                  user: User = Depends(get_current_active_user)):
     school = _school(db, user)
@@ -313,8 +333,9 @@ def list_journal(from_date: Optional[str] = None, to_date: Optional[str] = None,
         q = q.filter(JournalEntry.entry_date <= to_date)
     if status_filter:
         q = q.filter(JournalEntry.status == status_filter)
-    return [_entry_out(db, e) for e in q.order_by(JournalEntry.entry_date.desc(),
-                                                  JournalEntry.id.desc()).limit(500).all()]
+    rows = (q.order_by(JournalEntry.entry_date.desc(), JournalEntry.id.desc())
+            .offset(offset).limit(limit).all())
+    return _entries_out(db, rows, school)
 
 
 @accounts_router.post("/journal/{entry_id}/void")
@@ -413,12 +434,14 @@ class QueueIn(BaseModel):
 
 
 @email_router.get("/templates")
-def list_templates(db: Session = Depends(get_db),
+def list_templates(limit: int = Query(500, ge=1, le=500),
+                   offset: int = Query(0, ge=0),
+                   db: Session = Depends(get_db),
                    user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     return [_dump(t, TEMPLATE_FIELDS) for t in db.query(EmailTemplate)
             .filter(EmailTemplate.school_id == school)
-            .order_by(EmailTemplate.name).all()]
+            .order_by(EmailTemplate.name).offset(offset).limit(limit).all()]
 
 
 @email_router.post("/templates", status_code=201)
@@ -473,13 +496,16 @@ def queue_email(body: QueueIn, db: Session = Depends(get_db),
 
 @email_router.get("/queue")
 def list_queue(status_filter: Optional[str] = Query(None, alias="status"),
+               limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
                db: Session = Depends(get_db),
                user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(EmailQueueItem).filter(EmailQueueItem.school_id == school)
     if status_filter:
         q = q.filter(EmailQueueItem.status == status_filter)
-    return [_queue_out(i) for i in q.order_by(EmailQueueItem.id.desc()).limit(500).all()]
+    return [_queue_out(i) for i in q.order_by(EmailQueueItem.id.desc())
+            .offset(offset).limit(limit).all()]
 
 
 class QueueStatusIn(BaseModel):
@@ -533,22 +559,38 @@ class MessageIn(BaseModel):
 
 
 @chat_router.get("/channels")
-def list_channels(db: Session = Depends(get_db),
+def list_channels(limit: int = Query(500, ge=1, le=500),
+                  offset: int = Query(0, ge=0),
+                  db: Session = Depends(get_db),
                   user: User = Depends(get_current_active_user)):
     school = _school(db, user)
-    out = []
-    for c in (db.query(ChatChannel).filter(ChatChannel.school_id == school,
-                                           ChatChannel.is_active == True)  # noqa: E712
-              .order_by(ChatChannel.name).all()):
-        last = (db.query(ChatMessage).filter(ChatMessage.channel_id == c.id,
-                                             ChatMessage.school_id == school)
-                .order_by(ChatMessage.id.desc()).first())
-        out.append({**_dump(c, CHANNEL_FIELDS),
-                    "message_count": db.query(ChatMessage)
-                    .filter(ChatMessage.channel_id == c.id,
-                            ChatMessage.school_id == school).count(),
-                    "last_message": _dump(last, MESSAGE_FIELDS) if last else None})
-    return out
+    channels = (db.query(ChatChannel).filter(ChatChannel.school_id == school,
+                                             ChatChannel.is_active == True)  # noqa: E712
+                .order_by(ChatChannel.name).offset(offset).limit(limit).all())
+    # Bulk message counts + last message (was 2 queries per channel).
+    counts, last_by_channel = {}, {}
+    if channels:
+        cids = [c.id for c in channels]
+        counts = dict(db.query(ChatMessage.channel_id,
+                               func.count(ChatMessage.id))
+                      .filter(ChatMessage.school_id == school,
+                              ChatMessage.channel_id.in_(cids))
+                      .group_by(ChatMessage.channel_id).all())
+        rn = func.row_number().over(
+            partition_by=ChatMessage.channel_id,
+            order_by=ChatMessage.id.desc()).label("rn")
+        ranked = (db.query(ChatMessage.id.label("mid"), rn)
+                  .filter(ChatMessage.school_id == school,
+                          ChatMessage.channel_id.in_(cids)).subquery())
+        for msg in (db.query(ChatMessage)
+                    .join(ranked, ranked.c.mid == ChatMessage.id)
+                    .filter(ranked.c.rn == 1).all()):
+            last_by_channel[msg.channel_id] = msg
+    return [{**_dump(c, CHANNEL_FIELDS),
+             "message_count": counts.get(c.id, 0),
+             "last_message": (_dump(last_by_channel[c.id], MESSAGE_FIELDS)
+                              if c.id in last_by_channel else None)}
+            for c in channels]
 
 
 @chat_router.post("/channels", status_code=201)
@@ -573,7 +615,7 @@ def delete_channel(channel_id: int, db: Session = Depends(get_db),
 
 @chat_router.get("/channels/{channel_id}/messages")
 def list_messages(channel_id: int, since_id: Optional[int] = None,
-                  limit: int = Query(200, ge=1, le=1000),
+                  limit: int = Query(200, ge=1, le=500),
                   db: Session = Depends(get_db),
                   user: User = Depends(get_current_active_user)):
     school = _school(db, user)
@@ -645,7 +687,10 @@ class FrontOfficeUpdate(BaseModel):
 def list_logs(log_type: Optional[str] = None,
               status_filter: Optional[str] = Query(None, alias="status"),
               from_date: Optional[str] = None, to_date: Optional[str] = None,
-              search: Optional[str] = None, db: Session = Depends(get_db),
+              search: Optional[str] = None,
+              limit: int = Query(500, ge=1, le=500),
+              offset: int = Query(0, ge=0),
+              db: Session = Depends(get_db),
               user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(FrontOfficeLog).filter(FrontOfficeLog.school_id == school)
@@ -662,7 +707,8 @@ def list_logs(log_type: Optional[str] = None,
         q = q.filter(FrontOfficeLog.name.ilike(like) | FrontOfficeLog.subject.ilike(like)
                      | FrontOfficeLog.phone.ilike(like))
     return [_dump(r, FO_FIELDS) for r in q.order_by(FrontOfficeLog.log_date.desc(),
-                                                    FrontOfficeLog.id.desc()).limit(500).all()]
+                                                    FrontOfficeLog.id.desc())
+            .offset(offset).limit(limit).all()]
 
 
 @front_office_router.post("/logs", status_code=201)
@@ -759,9 +805,10 @@ class SaleIn(BaseModel):
     items: List[SaleItemIn] = Field(..., min_length=1)
 
 
-def _sale_out(db, sale):
-    items = (db.query(StoreSaleItem).filter(StoreSaleItem.sale_id == sale.id)
-             .order_by(StoreSaleItem.id).all())
+def _sale_out(db, sale, items=None):
+    if items is None:
+        items = (db.query(StoreSaleItem).filter(StoreSaleItem.sale_id == sale.id)
+                 .order_by(StoreSaleItem.id).all())
     return {**_dump(sale, ["id", "sale_date", "buyer_name", "buyer_student_id",
                            "payment_method", "payment_reference", "total_amount",
                            "amount_paid", "change_given", "notes", "created_by_user_id"]),
@@ -769,15 +816,32 @@ def _sale_out(db, sale):
                                 "unit_price", "line_total"]) for i in items]}
 
 
+def _sales_out(db, sales, school):
+    items_by_sale = {}
+    if sales:
+        for item in (db.query(StoreSaleItem)
+                     .filter(StoreSaleItem.school_id == school,
+                             StoreSaleItem.sale_id.in_(
+                                 [x.id for x in sales]))
+                     .order_by(StoreSaleItem.id).all()):
+            items_by_sale.setdefault(item.sale_id, []).append(item)
+    return [_sale_out(db, x, items=items_by_sale.get(x.id, []))
+            for x in sales]
+
+
 @store_router.get("/products")
-def list_products(search: Optional[str] = None, db: Session = Depends(get_db),
+def list_products(search: Optional[str] = None,
+                  limit: int = Query(500, ge=1, le=500),
+                  offset: int = Query(0, ge=0),
+                  db: Session = Depends(get_db),
                   user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(StoreProduct).filter(StoreProduct.school_id == school)
     if search:
         q = q.filter(StoreProduct.name.ilike(f"%{search}%")
                      | StoreProduct.sku.ilike(f"%{search}%"))
-    return [_dump(p, PRODUCT_FIELDS) for p in q.order_by(StoreProduct.name).all()]
+    return [_dump(p, PRODUCT_FIELDS) for p in q.order_by(StoreProduct.name)
+            .offset(offset).limit(limit).all()]
 
 
 @store_router.post("/products", status_code=201)
@@ -884,7 +948,10 @@ def create_sale(body: SaleIn, db: Session = Depends(get_db),
 
 @store_router.get("/sales")
 def list_sales(from_date: Optional[str] = None, to_date: Optional[str] = None,
-               payment_method: Optional[str] = None, db: Session = Depends(get_db),
+               payment_method: Optional[str] = None,
+               limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
+               db: Session = Depends(get_db),
                user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(StoreSale).filter(StoreSale.school_id == school)
@@ -894,8 +961,9 @@ def list_sales(from_date: Optional[str] = None, to_date: Optional[str] = None,
         q = q.filter(StoreSale.sale_date <= to_date)
     if payment_method:
         q = q.filter(StoreSale.payment_method == payment_method)
-    return [_sale_out(db, s) for s in q.order_by(StoreSale.sale_date.desc(),
-                                                 StoreSale.id.desc()).limit(500).all()]
+    rows = (q.order_by(StoreSale.sale_date.desc(), StoreSale.id.desc())
+            .offset(offset).limit(limit).all())
+    return _sales_out(db, rows, school)
 
 
 @store_router.get("/summary")
@@ -954,20 +1022,25 @@ class AllocationIn(BaseModel):
     notes: Optional[str] = None
 
 
-def _room_out(db, room, school):
-    occupied = db.query(HostelAllocation).filter(
-        HostelAllocation.room_id == room.id, HostelAllocation.school_id == school,
-        HostelAllocation.status == "active").count()
+def _room_out(db, room, school, occupied=None):
+    if occupied is None:
+        occupied = db.query(HostelAllocation).filter(
+            HostelAllocation.room_id == room.id,
+            HostelAllocation.school_id == school,
+            HostelAllocation.status == "active").count()
     return {**_dump(room, ROOM_FIELDS), "occupied": occupied,
             "free_beds": max(room.capacity - occupied, 0)}
 
 
 @hostel_router.get("/dorms")
-def list_dorms(db: Session = Depends(get_db),
+def list_dorms(limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
+               db: Session = Depends(get_db),
                user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     return [_dump(d, DORM_FIELDS) for d in db.query(HostelDorm)
-            .filter(HostelDorm.school_id == school).order_by(HostelDorm.name).all()]
+            .filter(HostelDorm.school_id == school).order_by(HostelDorm.name)
+            .offset(offset).limit(limit).all()]
 
 
 @hostel_router.post("/dorms", status_code=201)
@@ -996,13 +1069,27 @@ def delete_dorm(dorm_id: int, db: Session = Depends(get_db),
 
 
 @hostel_router.get("/rooms")
-def list_rooms(dorm_id: Optional[int] = None, db: Session = Depends(get_db),
+def list_rooms(dorm_id: Optional[int] = None,
+               limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
+               db: Session = Depends(get_db),
                user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(HostelRoom).filter(HostelRoom.school_id == school)
     if dorm_id:
         q = q.filter(HostelRoom.dorm_id == dorm_id)
-    return [_room_out(db, r, school) for r in q.order_by(HostelRoom.room_number).all()]
+    rooms = q.order_by(HostelRoom.room_number).offset(offset).limit(limit).all()
+    occupied = {}
+    if rooms:
+        occupied = dict(db.query(HostelAllocation.room_id,
+                                 func.count(HostelAllocation.id))
+                        .filter(HostelAllocation.school_id == school,
+                                HostelAllocation.status == "active",
+                                HostelAllocation.room_id.in_(
+                                    [r.id for r in rooms]))
+                        .group_by(HostelAllocation.room_id).all())
+    return [_room_out(db, r, school, occupied=occupied.get(r.id, 0))
+            for r in rooms]
 
 
 @hostel_router.post("/rooms", status_code=201)
@@ -1039,7 +1126,10 @@ def delete_room(room_id: int, db: Session = Depends(get_db),
 
 @hostel_router.get("/allocations")
 def list_allocations(status_filter: Optional[str] = Query(None, alias="status"),
-                     room_id: Optional[int] = None, db: Session = Depends(get_db),
+                     room_id: Optional[int] = None,
+                     limit: int = Query(500, ge=1, le=500),
+                     offset: int = Query(0, ge=0),
+                     db: Session = Depends(get_db),
                      user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(HostelAllocation).filter(HostelAllocation.school_id == school)
@@ -1048,7 +1138,8 @@ def list_allocations(status_filter: Optional[str] = Query(None, alias="status"),
     if room_id:
         q = q.filter(HostelAllocation.room_id == room_id)
     return [_dump(a, ALLOC_FIELDS) for a in q.order_by(
-        HostelAllocation.allocation_date.desc(), HostelAllocation.id.desc()).limit(500).all()]
+        HostelAllocation.allocation_date.desc(), HostelAllocation.id.desc())
+        .offset(offset).limit(limit).all()]
 
 
 @hostel_router.post("/allocations", status_code=201)
@@ -1139,7 +1230,7 @@ class ReportRunIn(BaseModel):
     dataset: str = Field(..., pattern="^(students|fees|payments|attendance)$")
     fields: List[str] = Field(default_factory=list)  # empty = all fields
     filters: Dict[str, Any] = {}
-    limit: int = Field(1000, ge=1, le=10000)
+    limit: int = Field(500, ge=1, le=1000)
 
 
 class ReportDefinitionIn(ReportRunIn):
@@ -1174,9 +1265,11 @@ def _run_report(db, school, dataset, fields, filters, limit):
                       "gt": col > value, "lt": col < value}[op])
     rows = q.order_by(model.id).limit(limit).all()
     names = {}
-    if "student_name" in chosen or post_filters:
+    if ("student_name" in chosen or post_filters) and rows:
         names = {s.id: f"{s.first_name} {s.last_name or ''}".strip()
-                 for s in db.query(Student).filter(Student.school_id == school).all()}
+                 for s in db.query(Student).filter(
+                     Student.school_id == school,
+                     Student.id.in_({r.student_id for r in rows})).all()}
     out = []
     for r in rows:
         rec = {}
@@ -1230,12 +1323,14 @@ def _definition_out(row):
 
 
 @report_builder_router.get("/definitions")
-def list_definitions(db: Session = Depends(get_db),
+def list_definitions(limit: int = Query(500, ge=1, le=500),
+                     offset: int = Query(0, ge=0),
+                     db: Session = Depends(get_db),
                      user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     return [_definition_out(r) for r in db.query(ReportDefinition)
             .filter(ReportDefinition.school_id == school)
-            .order_by(ReportDefinition.name).all()]
+            .order_by(ReportDefinition.name).offset(offset).limit(limit).all()]
 
 
 @report_builder_router.post("/definitions", status_code=201)
@@ -1251,7 +1346,7 @@ def create_definition(body: ReportDefinitionIn, db: Session = Depends(get_db),
 
 
 @report_builder_router.post("/definitions/{definition_id}/run")
-def run_definition(definition_id: int, limit: int = Query(1000, ge=1, le=10000),
+def run_definition(definition_id: int, limit: int = Query(500, ge=1, le=1000),
                    db: Session = Depends(get_db),
                    user: User = Depends(get_current_active_user)):
     row = _get(db, ReportDefinition, definition_id, _school(db, user), "Report")
@@ -1281,29 +1376,8 @@ class BackupScheduleIn(BaseModel):
     is_enabled: bool = True
 
 
-def compute_next_due(frequency, time_of_day, weekday=None, day_of_month=None, after=None):
-    """Next scheduled datetime strictly after `after` (naive local)."""
-    after = after or datetime.now()
-    hh, mm = (int(x) for x in time_of_day.split(":"))
-    candidate = datetime.combine(after.date(), time(hh, mm))
-    if frequency == "daily":
-        if candidate <= after:
-            candidate += timedelta(days=1)
-        return candidate
-    if frequency == "weekly":
-        target = 0 if weekday is None else weekday
-        delta = (target - after.weekday()) % 7
-        candidate += timedelta(days=delta)
-        if candidate <= after:
-            candidate += timedelta(days=7)
-        return candidate
-    # monthly
-    dom = day_of_month or 1
-    candidate = candidate.replace(day=dom)
-    if candidate <= after:
-        year, month = (after.year + 1, 1) if after.month == 12 else (after.year, after.month + 1)
-        candidate = datetime(year, month, dom, hh, mm)
-    return candidate
+# Shared with the background worker (app/services/job_service.py).
+from backend.app.services.job_service import compute_next_due  # noqa: E402,F401
 
 
 def _get_or_create_schedule(db, school):
@@ -1367,6 +1441,87 @@ def mark_backup_done(db: Session = Depends(get_db),
     return _dump(row, SCHEDULE_FIELDS)
 
 
+
+@backup_schedule_router.post("/run-due")
+def run_due_backup_and_jobs(db: Session = Depends(get_db),
+                            user: User = Depends(require_cashier_or_admin)):
+    """Run this school's due automatic backup + due background jobs.
+
+    Called on app startup/login (same pattern as GET /check) and safe
+    to call repeatedly: nothing runs unless it is actually due."""
+    from backend.app.services.job_service import (
+        run_backup_if_due, run_due_jobs)
+    school = _school(db, user)
+    backup = run_backup_if_due(db, school)
+    jobs = run_due_jobs(db, school_id=school)
+    return {"backup": backup, "jobs": jobs}
+
+
+@backup_schedule_router.get("/snapshots")
+def list_backup_snapshots(limit: int = Query(50, ge=1, le=200),
+                          offset: int = Query(0, ge=0),
+                          db: Session = Depends(get_db),
+                          user: User = Depends(require_admin)):
+    from backend.app.models.hardening import BackupSnapshot
+    from backend.app.services.job_service import snapshot_out
+    school = _school(db, user)
+    rows = (db.query(BackupSnapshot)
+            .filter(BackupSnapshot.school_id == school)
+            .order_by(BackupSnapshot.id.desc())
+            .offset(offset).limit(limit).all())
+    return [snapshot_out(r) for r in rows]
+
+
+@backup_schedule_router.get("/jobs")
+def list_background_jobs(limit: int = Query(50, ge=1, le=200),
+                         offset: int = Query(0, ge=0),
+                         db: Session = Depends(get_db),
+                         user: User = Depends(require_admin)):
+    from backend.app.models.hardening import BackgroundJob
+    from backend.app.services.job_service import job_out
+    school = _school(db, user)
+    rows = (db.query(BackgroundJob)
+            .filter(BackgroundJob.school_id == school)
+            .order_by(BackgroundJob.id.desc())
+            .offset(offset).limit(limit).all())
+    return [job_out(r) for r in rows]
+
+
+@backup_schedule_router.get("/cron-run-due")
+def cron_run_due(request: Request, db: Session = Depends(get_db)):
+    """Vercel-cron entry point (all schools). Disabled unless the
+    CRON_SECRET env var is set; Vercel sends it as a Bearer token.
+    Hobby cron runs at most once per day -- see docs."""
+    import hmac as _hmac
+    import os as _os
+
+    from fastapi import HTTPException as _HTTPException
+
+    secret = _os.environ.get("CRON_SECRET") or ""
+    auth = request.headers.get("authorization") or ""
+    if not secret or not _hmac.compare_digest(auth, f"Bearer {secret}"):
+        raise _HTTPException(status_code=403, detail="Cron not authorised.")
+    # Platform session: no tenant filter; every query below is still
+    # explicitly school-scoped inside the service functions.
+    db.info.pop("tenant_school_id", None)
+    from backend.app.models.phase7d import BackupSchedule
+    from backend.app.services.job_service import (
+        run_backup_if_due, run_due_jobs)
+    school_ids = [r[0] for r in db.query(BackupSchedule.school_id)
+                  .filter(BackupSchedule.is_enabled == True)  # noqa: E712
+                  .distinct().all()]
+    results = []
+    for sid in school_ids:
+        try:
+            results.append(run_backup_if_due(db, sid))
+        except Exception as exc:  # one school must not block the rest
+            db.rollback()
+            results.append({"school_id": sid, "ran": False,
+                            "error": f"{type(exc).__name__}: {exc}"})
+    jobs = run_due_jobs(db, school_id=None)
+    return {"backups": results, "jobs": jobs}
+
+
 # ================= PUBLIC API KEYS + SCOPED READ API =================
 API_SCOPES = ["students:read", "fees:read", "payments:read", "attendance:read"]
 KEY_FIELDS = ["id", "name", "key_prefix", "scopes", "is_active", "expires_at",
@@ -1405,11 +1560,14 @@ def api_docs(user: User = Depends(get_current_active_user)):
 
 
 @api_keys_router.get("")
-def list_api_keys(db: Session = Depends(get_db),
+def list_api_keys(limit: int = Query(500, ge=1, le=500),
+                  offset: int = Query(0, ge=0),
+                  db: Session = Depends(get_db),
                   user: User = Depends(require_admin)):
     school = _school(db, user)
     return [_dump(k, KEY_FIELDS) for k in db.query(ApiKey)
-            .filter(ApiKey.school_id == school).order_by(ApiKey.id.desc()).all()]
+            .filter(ApiKey.school_id == school).order_by(ApiKey.id.desc())
+            .offset(offset).limit(limit).all()]
 
 
 @api_keys_router.post("", status_code=201)
@@ -1471,7 +1629,7 @@ def public_docs():
 
 
 @public_router.get("/students")
-def public_students(limit: int = Query(100, ge=1, le=1000),
+def public_students(limit: int = Query(100, ge=1, le=500),
                     class_name: Optional[str] = None, status_filter: Optional[str] = Query(None, alias="status"),
                     db: Session = Depends(get_db),
                     key: ApiKey = Depends(_require_api_key("students:read"))):
@@ -1486,7 +1644,7 @@ def public_students(limit: int = Query(100, ge=1, le=1000),
 
 
 @public_router.get("/fees")
-def public_fees(limit: int = Query(100, ge=1, le=1000),
+def public_fees(limit: int = Query(100, ge=1, le=500),
                 billing_year: Optional[int] = None, billing_month: Optional[int] = None,
                 db: Session = Depends(get_db),
                 key: ApiKey = Depends(_require_api_key("fees:read"))):
@@ -1501,7 +1659,7 @@ def public_fees(limit: int = Query(100, ge=1, le=1000),
 
 
 @public_router.get("/payments")
-def public_payments(limit: int = Query(100, ge=1, le=1000),
+def public_payments(limit: int = Query(100, ge=1, le=500),
                     db: Session = Depends(get_db),
                     key: ApiKey = Depends(_require_api_key("payments:read"))):
     q = (db.query(Payment).filter(Payment.school_id == key.school_id,
@@ -1512,7 +1670,7 @@ def public_payments(limit: int = Query(100, ge=1, le=1000),
 
 
 @public_router.get("/attendance")
-def public_attendance(limit: int = Query(100, ge=1, le=1000),
+def public_attendance(limit: int = Query(100, ge=1, le=500),
                       attendance_date: Optional[str] = None,
                       db: Session = Depends(get_db),
                       key: ApiKey = Depends(_require_api_key("attendance:read"))):
@@ -1588,7 +1746,10 @@ def seed_help(db: Session = Depends(get_db),
 
 @help_router.get("/articles")
 def list_articles(category: Optional[str] = None, search: Optional[str] = None,
-                  include_unpublished: bool = False, db: Session = Depends(get_db),
+                  include_unpublished: bool = False,
+                  limit: int = Query(500, ge=1, le=500),
+                  offset: int = Query(0, ge=0),
+                  db: Session = Depends(get_db),
                   user: User = Depends(get_current_active_user)):
     school = _school(db, user)
     q = db.query(HelpArticle).filter(HelpArticle.school_id == school)
@@ -1600,7 +1761,8 @@ def list_articles(category: Optional[str] = None, search: Optional[str] = None,
         like = f"%{search}%"
         q = q.filter(HelpArticle.title.ilike(like) | HelpArticle.body.ilike(like))
     return [_dump(a, HELP_FIELDS) for a in q.order_by(
-        HelpArticle.category, HelpArticle.sort_order, HelpArticle.id).all()]
+        HelpArticle.category, HelpArticle.sort_order, HelpArticle.id)
+        .offset(offset).limit(limit).all()]
 
 
 @help_router.post("/articles", status_code=201)

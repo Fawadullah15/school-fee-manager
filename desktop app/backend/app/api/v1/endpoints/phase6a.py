@@ -234,7 +234,7 @@ def list_id_cards(
     section: Optional[str] = None,
     status_filter: Optional[str] = Query(None, alias="status"),
     search: Optional[str] = None,
-    limit: int = Query(500, ge=1, le=1000),
+    limit: int = Query(500, ge=1, le=500),
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):

@@ -169,8 +169,9 @@ def _issued_count(db, book_id, school):
         LibraryIssue.status == "Issued").scalar() or 0
 
 
-def _book_out(db, b, school):
-    issued = _issued_count(db, b.id, school)
+def _book_out(db, b, school, issued=None):
+    if issued is None:
+        issued = _issued_count(db, b.id, school)
     return {"id": b.id, "title": b.title, "author": b.author, "isbn": b.isbn,
             "category": b.category, "publisher": b.publisher,
             "shelf_location": b.shelf_location, "total_copies": b.total_copies,
@@ -186,11 +187,13 @@ def _member_out(m):
             "is_active": m.is_active, "school_id": m.school_id}
 
 
-def _issue_out(db, i, school, as_of=None):
-    book = db.query(LibraryBook).filter(LibraryBook.id == i.book_id,
-                                        LibraryBook.school_id == school).first()
-    member = db.query(LibraryMember).filter(LibraryMember.id == i.member_id,
-                                            LibraryMember.school_id == school).first()
+def _issue_out(db, i, school, as_of=None, book=None, member=None):
+    if book is None:
+        book = db.query(LibraryBook).filter(LibraryBook.id == i.book_id,
+                                            LibraryBook.school_id == school).first()
+    if member is None:
+        member = db.query(LibraryMember).filter(LibraryMember.id == i.member_id,
+                                                LibraryMember.school_id == school).first()
     today = as_of or date.today()
     overdue = 0
     if i.status == "Issued":
@@ -221,13 +224,14 @@ def _sup_out(s):
             "address": s.address, "is_active": s.is_active, "school_id": s.school_id}
 
 
-def _item_out(db, it, school):
-    cat = db.query(InventoryCategory).filter(
-        InventoryCategory.id == it.category_id,
-        InventoryCategory.school_id == school).first() if it.category_id else None
-    sup = db.query(InventorySupplier).filter(
-        InventorySupplier.id == it.supplier_id,
-        InventorySupplier.school_id == school).first() if it.supplier_id else None
+def _item_out(db, it, school, cat=None, sup=None, _bulk=False):
+    if not _bulk:
+        cat = db.query(InventoryCategory).filter(
+            InventoryCategory.id == it.category_id,
+            InventoryCategory.school_id == school).first() if it.category_id else None
+        sup = db.query(InventorySupplier).filter(
+            InventorySupplier.id == it.supplier_id,
+            InventorySupplier.school_id == school).first() if it.supplier_id else None
     return {"id": it.id, "name": it.name, "sku": it.sku,
             "category_id": it.category_id,
             "category_name": cat.name if cat else None,
@@ -241,9 +245,10 @@ def _item_out(db, it, school):
             "is_active": it.is_active, "school_id": it.school_id}
 
 
-def _mov_out(db, m, school):
-    item = db.query(InventoryItem).filter(InventoryItem.id == m.item_id,
-                                          InventoryItem.school_id == school).first()
+def _mov_out(db, m, school, item=None, _bulk=False):
+    if not _bulk:
+        item = db.query(InventoryItem).filter(InventoryItem.id == m.item_id,
+                                              InventoryItem.school_id == school).first()
     return {"id": m.id, "item_id": m.item_id,
             "item_name": item.name if item else None,
             "movement_type": m.movement_type, "quantity": m.quantity,
@@ -251,6 +256,59 @@ def _mov_out(db, m, school):
             "resulting_stock": m.resulting_stock,
             "movement_date": m.movement_date, "reference": m.reference,
             "notes": m.notes, "school_id": m.school_id}
+
+
+# --- bulk list serializers: constant query count regardless of rows ---
+def _books_out(db, books, school):
+    counts = {}
+    if books:
+        counts = dict(db.query(LibraryIssue.book_id, func.count(LibraryIssue.id))
+                      .filter(LibraryIssue.school_id == school,
+                              LibraryIssue.status == "Issued",
+                              LibraryIssue.book_id.in_([b.id for b in books]))
+                      .group_by(LibraryIssue.book_id).all())
+    return [_book_out(db, b, school, issued=counts.get(b.id, 0)) for b in books]
+
+
+def _issues_out(db, rows, school, as_of=None):
+    books, members = {}, {}
+    if rows:
+        books = {b.id: b for b in db.query(LibraryBook).filter(
+            LibraryBook.school_id == school,
+            LibraryBook.id.in_({r.book_id for r in rows})).all()}
+        members = {m.id: m for m in db.query(LibraryMember).filter(
+            LibraryMember.school_id == school,
+            LibraryMember.id.in_({r.member_id for r in rows})).all()}
+    return [_issue_out(db, r, school, as_of=as_of,
+                       book=books.get(r.book_id),
+                       member=members.get(r.member_id)) for r in rows]
+
+
+def _items_out(db, items, school):
+    cats, sups = {}, {}
+    if items:
+        cat_ids = {i.category_id for i in items if i.category_id}
+        sup_ids = {i.supplier_id for i in items if i.supplier_id}
+        if cat_ids:
+            cats = {c.id: c for c in db.query(InventoryCategory).filter(
+                InventoryCategory.school_id == school,
+                InventoryCategory.id.in_(cat_ids)).all()}
+        if sup_ids:
+            sups = {x.id: x for x in db.query(InventorySupplier).filter(
+                InventorySupplier.school_id == school,
+                InventorySupplier.id.in_(sup_ids)).all()}
+    return [_item_out(db, i, school, cat=cats.get(i.category_id),
+                      sup=sups.get(i.supplier_id), _bulk=True) for i in items]
+
+
+def _movs_out(db, rows, school):
+    items = {}
+    if rows:
+        items = {i.id: i for i in db.query(InventoryItem).filter(
+            InventoryItem.school_id == school,
+            InventoryItem.id.in_({r.item_id for r in rows})).all()}
+    return [_mov_out(db, m, school, item=items.get(m.item_id), _bulk=True)
+            for m in rows]
 
 
 def _apply(row, payload, exclude=()):
@@ -272,7 +330,8 @@ def create_book(payload: BookIn, staff: User = Depends(require_cashier_or_admin)
 @library_router.get("/books")
 def list_books(search: Optional[str] = None, category: Optional[str] = None,
                available_only: bool = False,
-               limit: int = Query(500, ge=1, le=1000),
+               limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
                staff: User = Depends(get_current_active_user),
                db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -283,8 +342,17 @@ def list_books(search: Optional[str] = None, category: Optional[str] = None,
         like = f"%{search}%"
         q = q.filter(LibraryBook.title.ilike(like) | LibraryBook.author.ilike(like)
                      | LibraryBook.isbn.ilike(like))
-    out = [_book_out(db, b, school) for b in q.order_by(LibraryBook.title).limit(limit)]
-    return [b for b in out if b["available_copies"] > 0] if available_only else out
+    if available_only:
+        issued_sq = (db.query(LibraryIssue.book_id,
+                              func.count(LibraryIssue.id).label("n"))
+                     .filter(LibraryIssue.school_id == school,
+                             LibraryIssue.status == "Issued")
+                     .group_by(LibraryIssue.book_id).subquery())
+        q = (q.outerjoin(issued_sq, issued_sq.c.book_id == LibraryBook.id)
+             .filter(LibraryBook.total_copies
+                     > func.coalesce(issued_sq.c.n, 0)))
+    books = q.order_by(LibraryBook.title).offset(offset).limit(limit).all()
+    return _books_out(db, books, school)
 
 
 @library_router.get("/books/{book_id}")
@@ -342,6 +410,8 @@ def create_member(payload: MemberIn, staff: User = Depends(require_cashier_or_ad
 
 @library_router.get("/members")
 def list_members(member_type: Optional[str] = None, search: Optional[str] = None,
+                 limit: int = Query(500, ge=1, le=500),
+                 offset: int = Query(0, ge=0),
                  staff: User = Depends(get_current_active_user),
                  db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -350,7 +420,8 @@ def list_members(member_type: Optional[str] = None, search: Optional[str] = None
         q = q.filter(LibraryMember.member_type == member_type)
     if search:
         q = q.filter(LibraryMember.name.ilike(f"%{search}%"))
-    return [_member_out(m) for m in q.order_by(LibraryMember.name).limit(1000)]
+    return [_member_out(m) for m in
+            q.order_by(LibraryMember.name).offset(offset).limit(limit)]
 
 
 @library_router.put("/members/{member_id}")
@@ -437,7 +508,8 @@ def return_book(issue_id: int, payload: ReturnIn,
 @library_router.get("/issues")
 def list_issues(status_filter: Optional[str] = Query(None, alias="status"),
                 member_id: Optional[int] = None, book_id: Optional[int] = None,
-                limit: int = Query(500, ge=1, le=1000),
+                limit: int = Query(500, ge=1, le=500),
+                offset: int = Query(0, ge=0),
                 staff: User = Depends(get_current_active_user),
                 db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -448,19 +520,22 @@ def list_issues(status_filter: Optional[str] = Query(None, alias="status"),
         q = q.filter(LibraryIssue.member_id == member_id)
     if book_id:
         q = q.filter(LibraryIssue.book_id == book_id)
-    rows = q.order_by(LibraryIssue.due_date).limit(limit).all()
-    return [_issue_out(db, r, school) for r in rows]
+    rows = q.order_by(LibraryIssue.due_date).offset(offset).limit(limit).all()
+    return _issues_out(db, rows, school)
 
 
 @library_router.get("/issues/issued")
 def all_issued(staff: User = Depends(get_current_active_user),
                db: Session = Depends(get_db)):
     """All books currently out."""
-    return list_issues(status_filter="Issued", member_id=None, book_id=None, limit=500, staff=staff, db=db)
+    return list_issues(status_filter="Issued", member_id=None, book_id=None,
+                       limit=500, offset=0, staff=staff, db=db)
 
 
 @library_router.get("/issues/overdue")
 def overdue_issues(as_of: Optional[str] = Query(None, pattern=DATE_PATTERN),
+                   limit: int = Query(500, ge=1, le=500),
+                   offset: int = Query(0, ge=0),
                    staff: User = Depends(get_current_active_user),
                    db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -468,24 +543,29 @@ def overdue_issues(as_of: Optional[str] = Query(None, pattern=DATE_PATTERN),
     rows = db.query(LibraryIssue).filter(
         LibraryIssue.school_id == school, LibraryIssue.status == "Issued",
         LibraryIssue.due_date < today.isoformat()
-    ).order_by(LibraryIssue.due_date).all()
-    return [_issue_out(db, r, school, as_of=today) for r in rows]
+    ).order_by(LibraryIssue.due_date).offset(offset).limit(limit).all()
+    return _issues_out(db, rows, school, as_of=today)
 
 
 @library_router.get("/summary")
 def library_summary(staff: User = Depends(get_current_active_user),
                     db: Session = Depends(get_db)):
     school = _school(db, staff)
-    books = db.query(LibraryBook).filter(LibraryBook.school_id == school).all()
+    total_titles, total_copies = db.query(
+        func.count(LibraryBook.id),
+        func.coalesce(func.sum(LibraryBook.total_copies), 0)).filter(
+        LibraryBook.school_id == school).one()
     issued = _issued_count_all(db, school)
-    overdue = len(overdue_issues(as_of=None, staff=staff, db=db))
+    overdue = db.query(func.count(LibraryIssue.id)).filter(
+        LibraryIssue.school_id == school, LibraryIssue.status == "Issued",
+        LibraryIssue.due_date < date.today().isoformat()).scalar() or 0
     fines = db.query(func.coalesce(func.sum(LibraryIssue.fine_amount), 0)).filter(
         LibraryIssue.school_id == school, LibraryIssue.status == "Returned",
         LibraryIssue.fine_paid == False).scalar()  # noqa: E712
-    return {"total_titles": len(books),
-            "total_copies": sum(b.total_copies for b in books),
+    return {"total_titles": int(total_titles or 0),
+            "total_copies": int(total_copies or 0),
             "issued_copies": issued,
-            "available_copies": max(0, sum(b.total_copies for b in books) - issued),
+            "available_copies": max(0, int(total_copies or 0) - issued),
             "members": db.query(func.count(LibraryMember.id)).filter(
                 LibraryMember.school_id == school).scalar() or 0,
             "overdue_count": overdue, "unpaid_fines": round(float(fines or 0), 2),
@@ -513,11 +593,14 @@ def create_category(payload: CategoryIn, staff: User = Depends(require_cashier_o
 
 
 @inventory_router.get("/categories")
-def list_categories(staff: User = Depends(get_current_active_user),
+def list_categories(limit: int = Query(500, ge=1, le=500),
+                    offset: int = Query(0, ge=0),
+                    staff: User = Depends(get_current_active_user),
                     db: Session = Depends(get_db)):
     school = _school(db, staff)
     return [_cat_out(c) for c in db.query(InventoryCategory).filter(
-        InventoryCategory.school_id == school).order_by(InventoryCategory.name)]
+        InventoryCategory.school_id == school)
+        .order_by(InventoryCategory.name).offset(offset).limit(limit)]
 
 
 @inventory_router.put("/categories/{category_id}")
@@ -546,11 +629,14 @@ def create_supplier(payload: SupplierIn, staff: User = Depends(require_cashier_o
 
 
 @inventory_router.get("/suppliers")
-def list_suppliers(staff: User = Depends(get_current_active_user),
+def list_suppliers(limit: int = Query(500, ge=1, le=500),
+                   offset: int = Query(0, ge=0),
+                   staff: User = Depends(get_current_active_user),
                    db: Session = Depends(get_db)):
     school = _school(db, staff)
     return [_sup_out(s) for s in db.query(InventorySupplier).filter(
-        InventorySupplier.school_id == school).order_by(InventorySupplier.name)]
+        InventorySupplier.school_id == school)
+        .order_by(InventorySupplier.name).offset(offset).limit(limit)]
 
 
 @inventory_router.put("/suppliers/{supplier_id}")
@@ -599,6 +685,8 @@ def create_item(payload: ItemIn, staff: User = Depends(require_cashier_or_admin)
 @inventory_router.get("/items")
 def list_items(search: Optional[str] = None, category_id: Optional[int] = None,
                low_stock_only: bool = False,
+               limit: int = Query(500, ge=1, le=500),
+               offset: int = Query(0, ge=0),
                staff: User = Depends(get_current_active_user),
                db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -608,14 +696,18 @@ def list_items(search: Optional[str] = None, category_id: Optional[int] = None,
     if search:
         q = q.filter(InventoryItem.name.ilike(f"%{search}%")
                      | InventoryItem.sku.ilike(f"%{search}%"))
-    out = [_item_out(db, i, school) for i in q.order_by(InventoryItem.name).limit(1000)]
-    return [i for i in out if i["is_low_stock"]] if low_stock_only else out
+    if low_stock_only:
+        q = q.filter(InventoryItem.stock_quantity
+                     <= InventoryItem.reorder_level)
+    items = q.order_by(InventoryItem.name).offset(offset).limit(limit).all()
+    return _items_out(db, items, school)
 
 
 @inventory_router.get("/items/low-stock")
 def low_stock(staff: User = Depends(get_current_active_user),
               db: Session = Depends(get_db)):
-    return list_items(search=None, category_id=None, low_stock_only=True, staff=staff, db=db)
+    return list_items(search=None, category_id=None, low_stock_only=True,
+                      limit=500, offset=0, staff=staff, db=db)
 
 
 @inventory_router.get("/items/{item_id}")
@@ -683,7 +775,8 @@ def record_movement(item_id: int, payload: MovementIn,
 @inventory_router.get("/movements")
 def list_movements(item_id: Optional[int] = None,
                    movement_type: Optional[str] = None,
-                   limit: int = Query(500, ge=1, le=1000),
+                   limit: int = Query(500, ge=1, le=500),
+                   offset: int = Query(0, ge=0),
                    staff: User = Depends(get_current_active_user),
                    db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -692,8 +785,8 @@ def list_movements(item_id: Optional[int] = None,
         q = q.filter(InventoryMovement.item_id == item_id)
     if movement_type:
         q = q.filter(InventoryMovement.movement_type == movement_type)
-    rows = q.order_by(InventoryMovement.id.desc()).limit(limit).all()
-    return [_mov_out(db, m, school) for m in rows]
+    rows = q.order_by(InventoryMovement.id.desc()).offset(offset).limit(limit).all()
+    return _movs_out(db, rows, school)
 
 
 @inventory_router.get("/items/{item_id}/movements")
@@ -701,11 +794,14 @@ def item_movements(item_id: int, staff: User = Depends(get_current_active_user),
                    db: Session = Depends(get_db)):
     school = _school(db, staff)
     _get(db, InventoryItem, item_id, school, "Inventory item")
-    return list_movements(item_id=item_id, movement_type=None, limit=500, staff=staff, db=db)
+    return list_movements(item_id=item_id, movement_type=None, limit=500,
+                          offset=0, staff=staff, db=db)
 
 
 @inventory_router.get("/sales")
 def sales_record(date_from: Optional[str] = None, date_to: Optional[str] = None,
+                 limit: int = Query(500, ge=1, le=500),
+                 offset: int = Query(0, ge=0),
                  staff: User = Depends(get_current_active_user),
                  db: Session = Depends(get_db)):
     school = _school(db, staff)
@@ -716,24 +812,37 @@ def sales_record(date_from: Optional[str] = None, date_to: Optional[str] = None,
         q = q.filter(InventoryMovement.movement_date >= date_from)
     if date_to:
         q = q.filter(InventoryMovement.movement_date <= date_to)
-    rows = q.order_by(InventoryMovement.id.desc()).all()
-    sales = [_mov_out(db, m, school) for m in rows]
-    return {"sales": sales, "count": len(sales),
-            "total_amount": round(sum(s["total_amount"] for s in sales), 2),
-            "total_quantity": sum(s["quantity"] for s in sales)}
+    count, total_amount, total_quantity = q.with_entities(
+        func.count(InventoryMovement.id),
+        func.coalesce(func.sum(InventoryMovement.total_amount), 0.0),
+        func.coalesce(func.sum(InventoryMovement.quantity), 0)).one()
+    rows = q.order_by(InventoryMovement.id.desc()).offset(offset).limit(limit).all()
+    return {"sales": _movs_out(db, rows, school),
+            "count": int(count or 0),
+            "total_amount": round(float(total_amount or 0.0), 2),
+            "total_quantity": int(total_quantity or 0)}
 
 
 @inventory_router.get("/summary")
 def inventory_summary(staff: User = Depends(get_current_active_user),
                       db: Session = Depends(get_db)):
     school = _school(db, staff)
-    items = db.query(InventoryItem).filter(InventoryItem.school_id == school).all()
-    sales = sales_record(date_from=None, date_to=None, staff=staff, db=db)
-    return {"total_items": len(items),
-            "total_stock_units": sum(i.stock_quantity for i in items),
-            "stock_value": round(sum(i.stock_quantity * i.unit_price for i in items), 2),
-            "low_stock_count": sum(1 for i in items
-                                   if i.stock_quantity <= i.reorder_level),
+    from sqlalchemy import case as _case
+    total_items, stock_units, stock_value, low_stock = db.query(
+        func.count(InventoryItem.id),
+        func.coalesce(func.sum(InventoryItem.stock_quantity), 0),
+        func.coalesce(func.sum(InventoryItem.stock_quantity
+                               * InventoryItem.unit_price), 0.0),
+        func.coalesce(func.sum(_case(
+            (InventoryItem.stock_quantity <= InventoryItem.reorder_level, 1),
+            else_=0)), 0),
+    ).filter(InventoryItem.school_id == school).one()
+    sales = sales_record(date_from=None, date_to=None, limit=1, offset=0,
+                         staff=staff, db=db)
+    return {"total_items": int(total_items or 0),
+            "total_stock_units": int(stock_units or 0),
+            "stock_value": round(float(stock_value or 0.0), 2),
+            "low_stock_count": int(low_stock or 0),
             "categories": db.query(func.count(InventoryCategory.id)).filter(
                 InventoryCategory.school_id == school).scalar() or 0,
             "suppliers": db.query(func.count(InventorySupplier.id)).filter(

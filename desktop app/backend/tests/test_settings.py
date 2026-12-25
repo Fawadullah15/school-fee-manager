@@ -116,12 +116,16 @@ def test_school_logo_lifecycle_and_validation():
         headers=headers,
     )
     assert upload_res.status_code == 200
-    assert upload_res.json()["logo_data"] == sample_png_logo
+    # Hardening: PNG logo is stored as WebP when Pillow is available,
+    # otherwise the original data URI is kept (graceful fallback).
+    stored_logo = upload_res.json()["logo_data"]
+    assert stored_logo == sample_png_logo or stored_logo.startswith(
+        "data:image/webp;base64,")
 
     # 3. Verify persistent retrieval via GET
     get_res = client.get("/api/v1/school-profile")
     assert get_res.status_code == 200
-    assert get_res.json()["logo_data"] == sample_png_logo
+    assert get_res.json()["logo_data"] == stored_logo
 
     # 4. Replace logo with new image
     sample_jpeg_logo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
@@ -131,7 +135,8 @@ def test_school_logo_lifecycle_and_validation():
         headers=headers,
     )
     assert replace_res.status_code == 200
-    assert replace_res.json()["logo_data"] == sample_jpeg_logo
+    assert replace_res.json()["logo_data"] == sample_jpeg_logo or \
+        replace_res.json()["logo_data"].startswith("data:image/webp;base64,")
 
     # 5. Reject invalid data format
     invalid_res = client.post(

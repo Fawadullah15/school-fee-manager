@@ -386,6 +386,9 @@ class DuesService:
         """
         if ref_date is None:
             ref_date = date.today()
+        from backend.app.core.pagination import clamp_page_size
+        page_size = clamp_page_size(page_size, default=50)
+        page = max(1, int(page or 1))
 
         query = db.query(Student)
         if class_name and class_name != "All":

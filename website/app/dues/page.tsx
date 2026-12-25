@@ -20,6 +20,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useLanguage } from "@/lib/i18n-context";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import {
   DuesSummaryData,
   StudentDuesItem,
@@ -62,6 +63,7 @@ export default function OutstandingDuesPage() {
     page_size: 50,
   });
   const [isStudentsLoading, setIsStudentsLoading] = useState<boolean>(false);
+  const debouncedSearch = useDebouncedValue(filters.search || "", 300);
   const [availableClasses, setAvailableClasses] = useState<string[]>([]);
 
   // Class Summary State
@@ -144,7 +146,7 @@ export default function OutstandingDuesPage() {
     if (!isAuthenticated) return;
     try {
       setIsStudentsLoading(true);
-      const res = await getStudentDues(filters);
+      const res = await getStudentDues({ ...filters, search: debouncedSearch });
       setStudents(res.items);
       setTotalStudents(res.total);
       setPage(res.page);
@@ -155,7 +157,8 @@ export default function OutstandingDuesPage() {
     } finally {
       setIsStudentsLoading(false);
     }
-  }, [filters, toastError, isAuthenticated]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, filters.class_name, filters.aging_bracket, filters.status, filters.sort_by, filters.page, filters.page_size, toastError, isAuthenticated]);
 
   useEffect(() => {
     if (isAuthenticated && activeTab === "students") {

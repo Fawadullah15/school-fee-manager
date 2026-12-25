@@ -118,8 +118,8 @@ def test_issue1_initial_school_setup_bootstrap_and_lockdown():
 def test_issue2_sms_dues_page_size_and_student_query():
     """
     Test Issue 2:
-    1. /api/v1/dues/students accepts page_size=1000 without 422 error.
-    2. /api/v1/students accepts page_size=1000 without 422 error.
+    1. /api/v1/dues/students accepts page_size=200 (hardening cap).
+    2. /api/v1/students accepts page_size=200; page_size>200 is 422.
     3. Works for both Administrator and Cashier roles.
     """
     # Login as admin
@@ -127,17 +127,21 @@ def test_issue2_sms_dues_page_size_and_student_query():
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    # Query dues with page_size=1000 (previously failed with 422 when le=100)
-    dues_res = client.get("/api/v1/dues/students?page_size=1000", headers=headers)
+    # Query dues at the hardening cap (page_size max 200)
+    dues_res = client.get("/api/v1/dues/students?page_size=200", headers=headers)
     assert dues_res.status_code == 200
     assert "items" in dues_res.json()
-    assert dues_res.json()["page_size"] == 1000
+    assert dues_res.json()["page_size"] == 200
+    assert client.get("/api/v1/dues/students?page_size=1000",
+                      headers=headers).status_code == 422
 
-    # Query students with page_size=1000
-    stud_res = client.get("/api/v1/students?page_size=1000", headers=headers)
+    # Query students at the cap; above it is rejected
+    stud_res = client.get("/api/v1/students?page_size=200", headers=headers)
     assert stud_res.status_code == 200
     assert "items" in stud_res.json()
-    assert stud_res.json()["page_size"] == 1000
+    assert stud_res.json()["page_size"] == 200
+    assert client.get("/api/v1/students?page_size=1000",
+                      headers=headers).status_code == 422
 
     # Create a cashier user to test RBAC on dues & students
     cashier_create = client.post("/api/v1/users", json={
@@ -154,8 +158,8 @@ def test_issue2_sms_dues_page_size_and_student_query():
     cashier_token = cashier_login.json()["access_token"]
     cashier_headers = {"Authorization": f"Bearer {cashier_token}"}
 
-    # Verify cashier can also query student dues with page_size=1000
-    cashier_dues = client.get("/api/v1/dues/students?page_size=1000", headers=cashier_headers)
+    # Verify cashier can also query student dues at the cap
+    cashier_dues = client.get("/api/v1/dues/students?page_size=200", headers=cashier_headers)
     assert cashier_dues.status_code == 200
 
 

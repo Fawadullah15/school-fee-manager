@@ -40,7 +40,7 @@ export const A4ReceiptTemplate: React.FC<A4ReceiptTemplateProps> = ({ receipt })
           {receipt.logo_data_url ? (
             <img
               src={receipt.logo_data_url}
-              alt="School Logo"
+              alt="School Logo" loading="lazy" decoding="async" width={65} height={65}
               style={{ width: "65px", height: "65px", objectFit: "contain" }}
             />
           ) : (

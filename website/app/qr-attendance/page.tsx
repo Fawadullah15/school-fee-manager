@@ -254,7 +254,7 @@ export default function QrAttendancePage() {
                   {qrUrls[card.id] ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={qrUrls[card.id]} alt={`QR code for ${card.full_name}`}
-                      className="mx-auto" width={140} height={140} />
+                      className="mx-auto" width={140} height={140} loading="lazy" decoding="async" />
                   ) : (
                     <div className="mx-auto flex items-center justify-center border"
                       style={{ width: 140, height: 140 }}>

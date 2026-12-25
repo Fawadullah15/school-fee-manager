@@ -2,8 +2,8 @@ from datetime import datetime, date, timezone, timedelta
 from typing import Dict, List, Optional
 import calendar
 import logging
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import case, func
 from backend.app.schemas.dashboard import (
     MetricCard,
     FeeStatusBreakdown,
@@ -64,6 +64,17 @@ class DashboardService:
         """
         valid_period = period.lower() if period.lower() in PERIOD_LABELS else "this_month"
         period_display = PERIOD_LABELS[valid_period]
+
+        # Short-TTL per-school cache (30s). Writes through payment /
+        # student / fee-generation / expense services invalidate it;
+        # TTL bounds staleness from any other write path.
+        from backend.app.core.cache import cache as _cache, school_key
+        from backend.app.db.tenancy import active_tenant
+        _cache_key = school_key(active_tenant(db), "dashboard", "summary",
+                                valid_period, bool(demo))
+        _cached = _cache.get(_cache_key)
+        if _cached is not None:
+            return _cached.model_copy(deep=True)
 
         from backend.app.models.student import Student
         from backend.app.models.monthly_fee import MonthlyFee
@@ -133,7 +144,10 @@ class DashboardService:
             active_students_count = 0
 
         # ── 2. Expected Fees, Penalties, Concessions, Remaining ──
+        # Bulk aggregates in SQL (was: load every fee + item row into
+        # Python and sum there -- unbounded transfer on Neon).
         try:
+            from backend.app.models.monthly_fee import MonthlyFeeItem
             fee_query = (
                 db.query(MonthlyFee)
                 .join(Student, MonthlyFee.student_id == Student.id)
@@ -141,36 +155,47 @@ class DashboardService:
             )
             if fee_filter_clause:
                 fee_query = fee_query.filter(*fee_filter_clause)
-            
-            period_fees = fee_query.all()
 
-            expected_fees_amount = sum(float(f.total_due or 0.0) for f in period_fees)
-            penalties_amount = sum(float(f.late_fee or 0.0) for f in period_fees)
-            concessions_amount = sum(
-                float(it.concession_amount or 0.0)
-                for f in period_fees
-                for it in (f.items or [])
+            expected_fees_amount, penalties_amount, remaining_amount = (
+                fee_query.with_entities(
+                    func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.late_fee), 0.0),
+                    func.coalesce(func.sum(case(
+                        (MonthlyFee.status.in_(
+                            ["Unpaid", "Partial", "Partially Paid"])
+                         & (MonthlyFee.total_due > MonthlyFee.paid_amount),
+                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                        else_=0.0)), 0.0),
+                ).one())
+            expected_fees_amount = float(expected_fees_amount or 0.0)
+            penalties_amount = float(penalties_amount or 0.0)
+            remaining_amount = float(remaining_amount or 0.0)
+
+            concession_query = (
+                db.query(func.coalesce(
+                    func.sum(MonthlyFeeItem.concession_amount), 0.0))
+                .join(MonthlyFee,
+                      MonthlyFeeItem.monthly_fee_id == MonthlyFee.id)
+                .join(Student, MonthlyFee.student_id == Student.id)
+                .filter(func.lower(Student.status) == "active")
             )
-            remaining_amount = sum(
-                max(0.0, float(f.total_due or 0.0) - float(f.paid_amount or 0.0))
-                for f in period_fees
-                if f.status in ["Unpaid", "Partial", "Partially Paid"]
-            )
+            if fee_filter_clause:
+                concession_query = concession_query.filter(*fee_filter_clause)
+            concessions_amount = float(concession_query.scalar() or 0.0)
         except Exception:
             expected_fees_amount = 0.0
             penalties_amount = 0.0
             concessions_amount = 0.0
             remaining_amount = 0.0
-            period_fees = []
 
         # ── 3. Payments Collected in Period ──
         try:
-            payments_query = db.query(Payment).filter(
+            collected_amount = float(db.query(
+                func.coalesce(func.sum(Payment.amount), 0.0)).filter(
                 Payment.is_reversed == False,
                 Payment.payment_date >= start_date_str,
                 Payment.payment_date <= end_date_str,
-            )
-            collected_amount = sum(float(p.amount or 0.0) for p in payments_query.all())
+            ).scalar() or 0.0)
         except Exception:
             collected_amount = 0.0
 
@@ -178,11 +203,11 @@ class DashboardService:
         try:
             exp_start_d = datetime.strptime(start_date_str, "%Y-%m-%d").date()
             exp_end_d = datetime.strptime(end_date_str, "%Y-%m-%d").date()
-            expenses_query = db.query(Expense).filter(
+            expenses_amount = float(db.query(
+                func.coalesce(func.sum(Expense.amount), 0.0)).filter(
                 Expense.expense_date >= exp_start_d,
                 Expense.expense_date <= exp_end_d,
-            )
-            expenses_amount = sum(float(e.amount or 0.0) for e in expenses_query.all())
+            ).scalar() or 0.0)
         except Exception:
             expenses_amount = 0.0
 
@@ -191,22 +216,27 @@ class DashboardService:
 
         # ── 6. Fee Status Distribution Breakdown (Overall cycle status) ──
         try:
-            all_fees = db.query(
-                MonthlyFee.status,
-                MonthlyFee.total_due,
-                MonthlyFee.paid_amount,
-                MonthlyFee.current_amount,
-            ).all()
-
-            total_billed = sum(f[1] for f in all_fees)
-            paid_count = sum(1 for f in all_fees if f[0] == "Paid")
-            paid_amount = sum(f[2] for f in all_fees if f[0] == "Paid")
-            
-            partial_count = sum(1 for f in all_fees if f[0] in ["Partial", "Partially Paid"])
-            partial_amount = sum(f[2] for f in all_fees if f[0] in ["Partial", "Partially Paid"])
-            
-            unpaid_count = sum(1 for f in all_fees if f[0] == "Unpaid")
-            unpaid_amount = sum(f[3] for f in all_fees if f[0] == "Unpaid")
+            # One GROUP BY instead of loading every fee row.
+            by_status = {
+                status: (int(count or 0), float(total or 0.0),
+                         float(paid or 0.0), float(current or 0.0))
+                for status, count, total, paid, current in db.query(
+                    MonthlyFee.status,
+                    func.count(MonthlyFee.id),
+                    func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.current_amount), 0.0),
+                ).group_by(MonthlyFee.status).all()
+            }
+            total_billed = sum(v[1] for v in by_status.values())
+            paid_count, _, paid_amount, _ = by_status.get(
+                "Paid", (0, 0.0, 0.0, 0.0))
+            partial_count = sum(by_status.get(s, (0,))[0]
+                                for s in ("Partial", "Partially Paid"))
+            partial_amount = sum(by_status.get(s, (0, 0, 0.0))[2]
+                                 for s in ("Partial", "Partially Paid"))
+            unpaid_count, _, _, unpaid_amount = by_status.get(
+                "Unpaid", (0, 0.0, 0.0, 0.0))
 
             paid_pct = round((paid_amount / total_billed * 100), 1) if total_billed > 0 else 0.0
             partial_pct = round((partial_amount / total_billed * 100), 1) if total_billed > 0 else 0.0
@@ -245,6 +275,7 @@ class DashboardService:
         try:
             payments = (
                 db.query(Payment)
+                .options(joinedload(Payment.student))
                 .order_by(Payment.payment_date.desc(), Payment.id.desc())
                 .limit(5)
                 .all()
@@ -336,7 +367,7 @@ class DashboardService:
             trend_label=None,
         )
 
-        return DashboardSummaryResponse(
+        _result = DashboardSummaryResponse(
             period=valid_period,
             period_display_name=period_display,
             # 8 Cards
@@ -358,6 +389,8 @@ class DashboardService:
             is_empty_state=is_empty,
             is_demo_mode=demo,
         )
+        _cache.set(_cache_key, _result.model_copy(deep=True), ttl=30.0)
+        return _result
 
     @staticmethod
 
@@ -412,24 +445,55 @@ class DashboardService:
         if section and section != "All":
             fee_query = fee_query.filter(Student.section == section)
 
-        fees = fee_query.all()
-        total_vouchers = len(fees)
+        # One aggregate query for totals + status counts (was: load
+        # every voucher and item row, sum in Python).
+        (total_vouchers, expected_fees, remaining, penalties,
+         paid_students, partially_paid_students, unpaid_students) = (
+            fee_query.with_entities(
+                func.count(MonthlyFee.id),
+                func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                func.coalesce(func.sum(case(
+                    (MonthlyFee.total_due > MonthlyFee.paid_amount,
+                     MonthlyFee.total_due - MonthlyFee.paid_amount),
+                    else_=0.0)), 0.0),
+                func.coalesce(func.sum(MonthlyFee.late_fee), 0.0),
+                func.coalesce(func.sum(case(
+                    ((MonthlyFee.status == "Paid")
+                     | ((MonthlyFee.total_due > 0)
+                        & (MonthlyFee.paid_amount >= MonthlyFee.total_due)),
+                     1), else_=0)), 0),
+                func.coalesce(func.sum(case(
+                    ((MonthlyFee.paid_amount > 0)
+                     & (MonthlyFee.total_due > MonthlyFee.paid_amount),
+                     1), else_=0)), 0),
+                func.coalesce(func.sum(case(
+                    ((MonthlyFee.paid_amount == 0)
+                     & (MonthlyFee.total_due > 0), 1), else_=0)), 0),
+            ).one())
+        total_vouchers = int(total_vouchers or 0)
+        expected_fees = float(expected_fees or 0.0)
+        remaining = float(remaining or 0.0)
+        penalties = float(penalties or 0.0)
+        paid_students = int(paid_students or 0)
+        partially_paid_students = int(partially_paid_students or 0)
+        unpaid_students = int(unpaid_students or 0)
 
-        # Financial Calculations
-        expected_fees = sum(float(f.total_due or 0.0) for f in fees)
-        remaining = sum(float(f.remaining_balance or 0.0) for f in fees)
-        penalties = sum(float(f.late_fee or 0.0) for f in fees)
-
-        concessions = sum(
-            float(it.concession_amount or 0.0)
-            for f in fees
-            for it in (f.items or [])
-        )
-
-        # Student status counts
-        paid_students = sum(1 for f in fees if f.status == "Paid" or (f.total_due > 0 and f.paid_amount >= f.total_due))
-        partially_paid_students = sum(1 for f in fees if f.paid_amount > 0 and f.remaining_balance > 0)
-        unpaid_students = sum(1 for f in fees if f.paid_amount == 0 and f.total_due > 0)
+        from backend.app.models.monthly_fee import MonthlyFeeItem
+        concession_query = (
+            db.query(func.coalesce(
+                func.sum(MonthlyFeeItem.concession_amount), 0.0))
+            .join(MonthlyFee, MonthlyFeeItem.monthly_fee_id == MonthlyFee.id)
+            .join(Student, MonthlyFee.student_id == Student.id)
+            .filter(MonthlyFee.billing_year == y,
+                    MonthlyFee.billing_month == m,
+                    func.lower(Student.status) == "active"))
+        if class_name and class_name != "All":
+            concession_query = concession_query.filter(
+                MonthlyFee.class_name == class_name)
+        if section and section != "All":
+            concession_query = concession_query.filter(
+                Student.section == section)
+        concessions = float(concession_query.scalar() or 0.0)
         no_fee_students = max(0, total_students_count - total_vouchers)
 
         # 3. Payments collected in this month
@@ -447,16 +511,15 @@ class DashboardService:
         if section and section != "All":
             p_query = p_query.filter(Student.section == section)
 
-        payments = p_query.all()
-        collected = sum(float(p.amount or 0.0) for p in payments)
+        collected = float(p_query.with_entities(
+            func.coalesce(func.sum(Payment.amount), 0.0)).scalar() or 0.0)
 
         # 4. Expenses for this month
-        exp_query = db.query(Expense).filter(
+        expenses_total = float(db.query(
+            func.coalesce(func.sum(Expense.amount), 0.0)).filter(
             Expense.expense_date >= start_d,
             Expense.expense_date <= end_d,
-        )
-        expenses_records = exp_query.all()
-        expenses_total = sum(float(e.amount or 0.0) for e in expenses_records)
+        ).scalar() or 0.0)
 
         # 5. Net Revenue = Collected - Expenses
         net_revenue = round(collected - expenses_total, 2)
@@ -498,6 +561,8 @@ class DashboardService:
         class_name: Optional[str] = "All",
         section: Optional[str] = "All",
         search: Optional[str] = None,
+        limit: int = 500,
+        offset: int = 0,
     ) -> FeeCollectionDrilldownResponse:
         import calendar
         from backend.app.models.student import Student
@@ -538,7 +603,8 @@ class DashboardService:
             if section and section != "All":
                 p_query = p_query.filter(Student.section == section)
 
-            payments = p_query.order_by(Payment.payment_date.desc(), Payment.id.desc()).all()
+            payments = (p_query.options(joinedload(Payment.student))
+                        .order_by(Payment.payment_date.desc(), Payment.id.desc()).all())
             for p in payments:
                 s = p.student
                 s_name = s.full_name if s else "—"
@@ -580,7 +646,8 @@ class DashboardService:
                 Expense.expense_date >= start_d,
                 Expense.expense_date <= end_d,
             )
-            expenses = exp_query.order_by(Expense.expense_date.desc(), Expense.id.desc()).all()
+            expenses = (exp_query.options(joinedload(Expense.category))
+                        .order_by(Expense.expense_date.desc(), Expense.id.desc()).all())
             for e in expenses:
                 cat_name = e.category.name if e.category else "General"
                 if search_term:
@@ -623,7 +690,9 @@ class DashboardService:
             if section and section != "All":
                 fee_query = fee_query.filter(Student.section == section)
 
-            fees = fee_query.order_by(MonthlyFee.class_name.asc(), MonthlyFee.id.asc()).all()
+            fees = (fee_query.options(joinedload(MonthlyFee.student),
+                                      selectinload(MonthlyFee.items))
+                    .order_by(MonthlyFee.class_name.asc(), MonthlyFee.id.asc()).all())
 
             for f in fees:
                 s = f.student
@@ -711,13 +780,18 @@ class DashboardService:
                     )
                 )
 
+        # Bounded response: totals cover every matched row, items are
+        # one page (default 500, max 500) of the same list shape.
+        from backend.app.core.pagination import clamp_limit, clamp_offset
+        _limit = clamp_limit(limit, default=500, maximum=500)
+        _offset = clamp_offset(offset)
         return FeeCollectionDrilldownResponse(
             drilldown_type=dtype,
             title=title,
             total_count=len(items),
             total_amount=round(total_amt, 2),
             formatted_total_amount=format_pkr(total_amt),
-            items=items,
+            items=items[_offset:_offset + _limit],
         )
 
     @staticmethod
@@ -775,32 +849,54 @@ class DashboardService:
             .all()
         )
 
+        # Bulk balance + last-payment for all matched students in 2
+        # queries (was 2 queries PER student).
+        _sids = [s.id for s in students_raw]
+        _fee_agg = {}
+        _last_pay = {}
+        if _sids:
+            _unpaid = MonthlyFee.status.in_(
+                ["Unpaid", "Partial", "Partially Paid"])
+            for sid_, fee_count, balance, any_paid in db.query(
+                    MonthlyFee.student_id,
+                    func.count(MonthlyFee.id),
+                    func.coalesce(func.sum(case(
+                        (_unpaid & (MonthlyFee.total_due
+                                    > MonthlyFee.paid_amount),
+                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                        else_=0.0)), 0.0),
+                    func.coalesce(func.sum(case(
+                        (_unpaid & (MonthlyFee.paid_amount > 0), 1),
+                        else_=0)), 0),
+            ).filter(MonthlyFee.student_id.in_(_sids)).group_by(
+                    MonthlyFee.student_id).all():
+                _fee_agg[sid_] = (int(fee_count or 0),
+                                  float(balance or 0.0), int(any_paid or 0))
+            _rn = func.row_number().over(
+                partition_by=Payment.student_id,
+                order_by=(Payment.payment_date.desc(), Payment.id.desc())
+            ).label("rn")
+            _ranked = (db.query(Payment.id.label("pid"), _rn)
+                       .filter(Payment.student_id.in_(_sids),
+                               Payment.is_reversed == False)  # noqa: E712
+                       .subquery())
+            for pay in (db.query(Payment)
+                        .join(_ranked, _ranked.c.pid == Payment.id)
+                        .filter(_ranked.c.rn == 1).all()):
+                _last_pay[pay.student_id] = pay
+
         students_res: List[SearchStudentResult] = []
         for s in students_raw:
-            # Authoritative real-time current balance from unpaid/partial monthly fees
-            stu_fees = db.query(MonthlyFee).filter(MonthlyFee.student_id == s.id).all()
-            unpaid_fees = [
-                f for f in stu_fees
-                if f.status in ["Unpaid", "Partial", "Partially Paid"]
-            ]
-            curr_bal = sum(max(0.0, float(f.total_due) - float(f.paid_amount)) for f in unpaid_fees)
-
-            if not stu_fees:
+            fee_count, curr_bal, any_paid = _fee_agg.get(s.id, (0, 0.0, 0))
+            if not fee_count:
                 f_status = "No Fees"
             elif curr_bal <= 0:
                 f_status = "Paid"
-            elif any(f.paid_amount > 0 for f in unpaid_fees):
+            elif any_paid:
                 f_status = "Partially Paid"
             else:
                 f_status = "Unpaid"
-
-
-            last_payment = (
-                db.query(Payment)
-                .filter(Payment.student_id == s.id, Payment.is_reversed == False)
-                .order_by(Payment.payment_date.desc(), Payment.id.desc())
-                .first()
-            )
+            last_payment = _last_pay.get(s.id)
 
             students_res.append(
                 SearchStudentResult(
@@ -828,7 +924,10 @@ class DashboardService:
             )
 
         # ── 2. CLASSES ──
-        classes_db = db.query(SchoolClass).filter(SchoolClass.name.ilike(q_pattern)).all()
+        classes_db = (db.query(SchoolClass)
+                      .options(selectinload(SchoolClass.sections))
+                      .filter(SchoolClass.name.ilike(q_pattern))
+                      .limit(20).all())
         class_names = set(c.name for c in classes_db)
 
         matched_student_classes = (
@@ -841,20 +940,43 @@ class DashboardService:
             if row[0]:
                 class_names.add(row[0])
 
+        # Bulk per-class aggregates in 2 queries (was 2 queries per
+        # class, loading every student/fee row).
+        _class_names = sorted(class_names)[:20]
+        _stu_agg = {}
+        _fee_class_agg = {}
+        if _class_names:
+            for c_name, total_stu, active_stu in db.query(
+                    Student.class_name, func.count(Student.id),
+                    func.coalesce(func.sum(case(
+                        (func.lower(Student.status) == "active", 1),
+                        else_=0)), 0),
+            ).filter(Student.class_name.in_(_class_names)).group_by(
+                    Student.class_name).all():
+                _stu_agg[c_name] = (int(total_stu or 0), int(active_stu or 0))
+            for c_name, billed, collected, outstanding in db.query(
+                    MonthlyFee.class_name,
+                    func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
+                    func.coalesce(func.sum(case(
+                        (MonthlyFee.status.in_(
+                            ["Unpaid", "Partial", "Partially Paid"])
+                         & (MonthlyFee.total_due > MonthlyFee.paid_amount),
+                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                        else_=0.0)), 0.0),
+            ).filter(MonthlyFee.class_name.in_(_class_names)).group_by(
+                    MonthlyFee.class_name).all():
+                _fee_class_agg[c_name] = (float(billed or 0.0),
+                                          float(collected or 0.0),
+                                          float(outstanding or 0.0))
+
         classes_res: List[SearchClassResult] = []
-        for c_name in sorted(class_names):
+        for c_name in _class_names:
             c_obj = next((c for c in classes_db if c.name == c_name), None)
             sections = [sec.name for sec in c_obj.sections] if c_obj else []
-
-            students_in_class = db.query(Student).filter(Student.class_name == c_name).all()
-            total_stu = len(students_in_class)
-            active_stu = sum(1 for st in students_in_class if (st.status or "").lower() == "active")
-
-            fees_in_class = db.query(MonthlyFee).filter(MonthlyFee.class_name == c_name).all()
-            c_billed = sum(float(f.total_due) for f in fees_in_class)
-            c_collected = sum(float(f.paid_amount) for f in fees_in_class)
-            c_out = sum(max(0.0, float(f.total_due) - float(f.paid_amount)) for f in fees_in_class if f.status in ["Unpaid", "Partial", "Partially Paid"])
-
+            total_stu, active_stu = _stu_agg.get(c_name, (0, 0))
+            c_billed, c_collected, c_out = _fee_class_agg.get(
+                c_name, (0.0, 0.0, 0.0))
             classes_res.append(
                 SearchClassResult(
                     id=c_obj.id if c_obj else None,
@@ -886,6 +1008,9 @@ class DashboardService:
 
         payments_raw = (
             db.query(Payment)
+            .options(joinedload(Payment.student),
+                     selectinload(Payment.allocations)
+                     .joinedload(PaymentAllocation.monthly_fee))
             .join(Student, Payment.student_id == Student.id)
             .filter(or_(*payment_filters))
             .order_by(Payment.payment_date.desc(), Payment.id.desc())
@@ -944,6 +1069,8 @@ class DashboardService:
 
         fees_raw = (
             db.query(MonthlyFee)
+            .options(joinedload(MonthlyFee.student),
+                     selectinload(MonthlyFee.items))
             .join(Student, MonthlyFee.student_id == Student.id)
             .filter(or_(*fee_filters))
             .order_by(MonthlyFee.billing_year.desc(), MonthlyFee.billing_month.desc(), MonthlyFee.id.desc())
@@ -1000,6 +1127,7 @@ class DashboardService:
 
         expenses_raw = (
             db.query(Expense)
+            .options(joinedload(Expense.category))
             .outerjoin(ExpenseCategory, Expense.category_id == ExpenseCategory.id)
             .filter(or_(*expense_filters))
             .order_by(Expense.expense_date.desc(), Expense.id.desc())
@@ -1036,6 +1164,7 @@ class DashboardService:
                     Student.guardian_phone.ilike(q_pattern),
                 )
             )
+            .limit(200)
             .all()
         )
         parents_map: Dict[str, List[Student]] = {}

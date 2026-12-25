@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/LoadingState";
+import { ListSkeleton } from "@/components/ui/LoadingState";
 import { useAuth } from "@/lib/auth-context";
 import { Payment, PaymentFilterParams } from "@/types/payment";
 import {
@@ -87,12 +87,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
 
       {/* Table Content */}
       {isLoading ? (
-        <div style={{ padding: "1rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-          <Skeleton height="36px" />
-          <Skeleton height="40px" />
-          <Skeleton height="40px" />
-          <Skeleton height="40px" />
-        </div>
+        <ListSkeleton rows={4} label="Loading payments" />
       ) : payments.length === 0 ? (
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
@@ -263,7 +258,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
               style={{
                 display: "flex",
                 alignItems: "center",
-                justifyContent: "space-between",
+                justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem",
                 padding: "0.75rem 1rem",
                 borderTop: "1px solid var(--color-border)",
                 fontSize: "0.8125rem",
@@ -277,8 +272,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button
                   variant="outline"
-                  size="sm"
-                  icon={<ChevronLeft size={14} />}
+                                    icon={<ChevronLeft size={14} />}
                   onClick={() => onFilterChange({ ...filters, page: page - 1 })}
                   disabled={page <= 1}
                 >

@@ -412,7 +412,7 @@ export function VoucherTileRenderer({
                   {profile?.logo_data ? (
                     <img
                       src={profile.logo_data}
-                      alt="Logo"
+                      alt="Logo" loading="lazy" decoding="async" width={80} height={80}
                       style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
                     />
                   ) : (

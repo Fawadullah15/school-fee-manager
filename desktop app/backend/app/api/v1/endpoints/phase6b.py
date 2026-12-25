@@ -237,7 +237,7 @@ def list_study_material(
     chapter: Optional[str] = None,
     visible_only: bool = False,
     search: Optional[str] = None,
-    limit: int = Query(300, ge=1, le=1000),
+    limit: int = Query(300, ge=1, le=500),
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
@@ -305,7 +305,7 @@ def delete_study_material(
 def parent_study_material(
     class_name: Optional[str] = None,
     subject: Optional[str] = None,
-    limit: int = Query(300, ge=1, le=1000),
+    limit: int = Query(300, ge=1, le=500),
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ):

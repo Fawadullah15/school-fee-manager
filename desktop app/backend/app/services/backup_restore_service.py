@@ -237,14 +237,20 @@ def _reset_postgres_sequences(db: Session, tables) -> None:
     """Explicit-id inserts don't advance Postgres sequences; realign them."""
     if db.bind is None or db.bind.dialect.name != "postgresql":
         return
+    import re as _re
     for table in tables:
         if "id" not in table.c:
+            continue
+        # Identifiers cannot be bind parameters. table.name comes from
+        # SQLAlchemy metadata (never user input); still validate it as
+        # a plain identifier before quoting it into the statement.
+        if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table.name):
             continue
         db.execute(
             text(
                 "SELECT setval(pg_get_serial_sequence(:tbl, 'id'), "
-                f"COALESCE((SELECT MAX(id) FROM \"{table.name}\"), 1), "
-                f"(SELECT MAX(id) IS NOT NULL FROM \"{table.name}\")) "
+                f'COALESCE((SELECT MAX(id) FROM "{table.name}"), 1), '
+                f'(SELECT MAX(id) IS NOT NULL FROM "{table.name}")) '
                 "WHERE pg_get_serial_sequence(:tbl, 'id') IS NOT NULL"
             ),
             {"tbl": table.name},

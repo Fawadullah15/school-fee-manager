@@ -34,7 +34,7 @@ def list_students(
     class_name: Optional[str] = Query(None, description="Filter by class/grade"),
     status: Optional[str] = Query(None, description="Filter by enrollment status: Active | Inactive | Archived | All"),
     page: int = Query(1, ge=1, description="Page number"),
-    page_size: int = Query(20, ge=1, le=1000, description="Items per page"),
+    page_size: int = Query(20, ge=1, le=200, description="Items per page (max 200)"),
     current_user: Optional[User] = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentListResponse:

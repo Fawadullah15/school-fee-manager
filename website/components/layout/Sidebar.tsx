@@ -485,7 +485,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         <div className="sidebar-brand">
           <div className="sidebar-logo">
             {schoolLogo ? (
-              <img src={schoolLogo} alt="School Logo" onError={() => setSchoolLogo(null)} />
+              <img src={schoolLogo} alt="School Logo" width={48} height={48} decoding="async" onError={() => setSchoolLogo(null)} />
             ) : (
               <GraduationCap size={24} aria-hidden="true" />
             )}

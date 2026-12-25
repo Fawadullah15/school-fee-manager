@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import Depends, HTTPException, status, Header, Query
+from fastapi import Cookie, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.models.user import User
@@ -11,6 +11,7 @@ from backend.app.db.tenancy import apply_tenant_context
 def get_token_from_header(
     authorization: Optional[str] = Header(None),
     token: Optional[str] = Query(None),
+    sfm_session: Optional[str] = Cookie(None),
 ) -> Optional[str]:
     """
     Extracts access token from either Authorization header ('Bearer <token>')
@@ -23,6 +24,9 @@ def get_token_from_header(
         return authorization
     if token:
         return token
+    # HttpOnly session cookie set at login (preferred over query token)
+    if sfm_session:
+        return sfm_session
     return None
 
 

@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
 import {
   getDorms, createDorm, getRooms, createRoom, getAllocations,
   createAllocation, checkoutAllocation, getHostelSummary,
@@ -19,6 +21,7 @@ export default function HostelPage() {
   const [allocs, setAllocs] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [dorm, setDorm] = useState({ name: "", gender: "boys", warden_name: "", warden_phone: "" });
   const [room, setRoom] = useState({ dorm_id: "", room_number: "", capacity: 4, monthly_fee: 0 });
   const [alloc, setAlloc] = useState({ room_id: "", student_name: "", bed_number: "" });
@@ -29,6 +32,7 @@ export default function HostelPage() {
         getDorms(), getRooms(), getAllocations(), getHostelSummary()]);
       setDorms(d); setRooms(r); setAllocs(a); setSummary(s);
     } catch { error("Could not load hostel"); }
+    finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -44,6 +48,7 @@ export default function HostelPage() {
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold">Hostel</h1>
+        {loading && !summary && <PageSkeleton cards={4} rows={4} label="Loading hostel" />}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Dorms / Rooms", `${summary.dorms} / ${summary.rooms}`],
@@ -123,7 +128,7 @@ export default function HostelPage() {
                 <td className="p-3">{rs(r.monthly_fee)}</td>
               </tr>))}</tbody>
           </table>
-          {!rooms.length && <p className="p-4 text-sm text-gray-500">No rooms yet.</p>}
+          {!loading && !rooms.length && <div className="p-4"><EmptyState title="No rooms yet" description="Add a dorm first, then add rooms to it using the forms above." /></div>}
         </div>
 
         <div className="overflow-x-auto border rounded bg-white">
@@ -144,7 +149,7 @@ export default function HostelPage() {
                     onClick={() => run(() => checkoutAllocation(a.id), "Checked out")}>Checkout</Button>)}</td>
               </tr>))}</tbody>
           </table>
-          {!allocs.length && <p className="p-4 text-sm text-gray-500">No allocations yet.</p>}
+          {!loading && !allocs.length && <div className="p-4"><EmptyState title="No allocations yet" description="Allocate a bed to a student using the Allocate form above." /></div>}
         </div>
       </div>
     </AppShell>

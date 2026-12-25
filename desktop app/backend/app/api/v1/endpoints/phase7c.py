@@ -397,6 +397,8 @@ def create_question(payload: QuestionIn, db: Session = Depends(get_db),
 def list_questions(subject: Optional[str] = None, class_name: Optional[str] = None,
                    chapter: Optional[str] = None, difficulty: Optional[str] = None,
                    question_type: Optional[str] = None, search: Optional[str] = None,
+                   limit: int = Query(500, ge=1, le=500),
+                   offset: int = Query(0, ge=0),
                    db: Session = Depends(get_db), u: User = Depends(get_current_active_user)):
     q = db.query(QuestionBankItem).filter(QuestionBankItem.school_id == _school(db, u))
     for col, val in [(QuestionBankItem.subject, subject), (QuestionBankItem.class_name, class_name),
@@ -406,7 +408,8 @@ def list_questions(subject: Optional[str] = None, class_name: Optional[str] = No
             q = q.filter(col == val)
     if search:
         q = q.filter(QuestionBankItem.question_text.ilike(f"%{search}%"))
-    return [_q_out(x) for x in q.order_by(QuestionBankItem.id.desc()).limit(1000).all()]
+    return [_q_out(x) for x in q.order_by(QuestionBankItem.id.desc())
+            .offset(offset).limit(limit).all()]
 
 
 @question_bank_router.get("/summary")

@@ -1,5 +1,5 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, Path, status, Request
+from fastapi import APIRouter, Depends, Header, Query, Path, status, Request
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
@@ -34,11 +34,17 @@ router = APIRouter()
 )
 def record_payment(
     payment_in: PaymentCreate,
+    idempotency_key: Optional[str] = Header(
+        None, alias="Idempotency-Key", max_length=200,
+        description="Replay-safe key: same key + same payload returns "
+                    "the original payment; different payload -> 409"),
     current_user: Optional[User] = Depends(require_cashier_or_admin),
     db: Session = Depends(get_db),
 ) -> PaymentResponse:
     recorder_name = current_user.username if current_user else "Staff"
-    return payment_service.record_payment(db=db, payment_in=payment_in, recorded_by=recorder_name)
+    return payment_service.record_payment(
+        db=db, payment_in=payment_in, recorded_by=recorder_name,
+        idempotency_key=idempotency_key)
 
 
 @router.get(

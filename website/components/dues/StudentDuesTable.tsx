@@ -6,7 +6,7 @@ import { StudentDuesItem, DuesFilterParams } from "@/types/dues";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Skeleton } from "@/components/ui/LoadingState";
+import { ListSkeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -193,13 +193,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
 
       {/* 2. Table Canvas */}
       {isLoading && students.length === 0 ? (
-        <div style={{ padding: "1.5rem" }}>
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} style={{ marginBottom: "0.75rem" }}>
-              <Skeleton height="32px" />
-            </div>
-          ))}
-        </div>
+        <ListSkeleton rows={5} label="Loading dues" />
       ) : !isLoading && students.length === 0 ? (
         <EmptyState
           icon={<CheckCircle2 size={36} color="var(--color-success)" />}
@@ -355,7 +349,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
             borderTop: "1px solid var(--color-border)",
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem",
             fontSize: "0.8125rem",
             backgroundColor: "#F8FAFC",
           }}
@@ -367,8 +361,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
           <div style={{ display: "flex", gap: "0.35rem" }}>
             <Button
               variant="outline"
-              size="sm"
-              icon={<ChevronLeft size={14} />}
+                            icon={<ChevronLeft size={14} />}
               disabled={page <= 1 || isLoading}
               onClick={() => onFilterChange({ ...filters, page: page - 1 })}
             >

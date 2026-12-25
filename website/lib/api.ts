@@ -484,6 +484,20 @@ export function getAuthToken(): string | null {
 
  */
 
+/** fetch with an AbortController timeout (default 30s). On timeout the
+ * rejection is an AbortError; callers translate it to an easy message. */
+export async function fetchWithTimeout(
+  url: string, init?: RequestInit, timeoutMs = 30000,
+): Promise<Response> {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, { ...init, signal: controller?.signal || init?.signal });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export interface FetchApiOptions extends RequestInit {
 
   timeoutMs?: number;
@@ -494,7 +508,7 @@ export interface FetchApiOptions extends RequestInit {
 
 export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOptions): Promise<T> {
 
-  const reqTimeout = options?.timeoutMs || 45000;
+  const reqTimeout = options?.timeoutMs || 30000;
 
   const executeFetch = async (baseUrl: string, timeoutMs: number = reqTimeout): Promise<Response> => {
 
@@ -1228,16 +1242,26 @@ export async function getStudentMonthlyFees(studentId: number): Promise<MonthlyF
 
 // ==========================================
 
-export async function recordPayment(data: PaymentCreate): Promise<Payment> {
-
+/** Create a payment. Sends an Idempotency-Key so a retry of the same
+ * submit attempt cannot create a duplicate payment: callers that can
+ * retry the same form should pass one key per attempt and reuse it on
+ * retry; otherwise a fresh UUID is generated per call. */
+export async function recordPayment(
+  data: PaymentCreate, idempotencyKey?: string,
+): Promise<Payment> {
+  const key = idempotencyKey || newIdempotencyKey();
   return await fetchFromApi<Payment>("/payments", {
-
     method: "POST",
-
+    headers: { "Idempotency-Key": key },
     body: JSON.stringify(data),
-
   });
+}
 
+export function newIdempotencyKey(): string {
+  try {
+    if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  } catch { /* fall through */ }
+  return `pay-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
 
@@ -1750,7 +1774,7 @@ export async function uploadBackupForPreview(file: File): Promise<RestorePreview
 
   try {
 
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
 
       method: "POST",
 
@@ -1760,7 +1784,7 @@ export async function uploadBackupForPreview(file: File): Promise<RestorePreview
 
       cache: "no-store",
 
-    });
+    }, 60000);
 
 
 
@@ -3229,10 +3253,10 @@ export function getBulkReceiptsPDFDownloadUrl(fileId: string): string {
 /** One-click cloud backup: download the full JSON backup bundle. */
 export async function downloadBackupExport(): Promise<void> {
   const token = getAuthToken();
-  const res = await fetch(`${getApiBaseUrl()}/backup/export`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}/backup/export`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
-  });
+  }, 60000);
   if (!res.ok) {
     throw new Error(
       res.status === 403
@@ -3266,14 +3290,16 @@ export async function uploadFormData<T>(endpoint: string, formData: FormData): P
   const token = getAuthToken();
   let res: Response;
   try {
-    res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+    res = await fetchWithTimeout(`${getApiBaseUrl()}${endpoint}`, {
       method: "POST",
       body: formData,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       cache: "no-store",
-    });
-  } catch {
-    throw new Error("Cannot connect right now. Please check your internet and try again.");
+    }, 60000);
+  } catch (err: any) {
+    throw new Error(err?.name === "AbortError"
+      ? "This is taking longer than usual. Please wait a moment and try again."
+      : "Cannot connect right now. Please check your internet and try again.");
   }
   if (!res.ok) {
     let message = "That could not be completed. Please check the file and try again.";
@@ -3291,7 +3317,7 @@ export async function uploadFormData<T>(endpoint: string, formData: FormData): P
 /** Authenticated binary fetch (template download, receipt QR image). */
 export async function fetchBlobFromApi(endpoint: string): Promise<Blob> {
   const token = getAuthToken();
-  const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}${endpoint}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
   });

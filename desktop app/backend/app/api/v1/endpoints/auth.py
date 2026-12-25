@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 
@@ -17,6 +17,19 @@ from backend.app.core.auth_deps import get_current_active_user, require_admin
 from backend.app.models.user import User
 
 router = APIRouter()
+
+SESSION_COOKIE = "sfm_session"
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    """HttpOnly session cookie alongside the bearer token (defence in depth:
+    cookie is not readable from JS; bearer kept for desktop/API clients)."""
+    from backend.app.core.config import settings
+    response.set_cookie(
+        SESSION_COOKIE, token, max_age=8 * 3600, path="/",
+        httponly=True, samesite="lax",
+        secure=settings.ENVIRONMENT == "production",
+    )
 
 
 @router.get(
@@ -36,6 +49,7 @@ def get_setup_status(db: Session = Depends(get_db)) -> SetupStatusResponse:
 def bootstrap_admin(
     payload: BootstrapAdminRequest,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
     if payload.pin != payload.confirm_pin:
@@ -43,13 +57,15 @@ def bootstrap_admin(
         raise AppException("PIN and Confirmation PIN do not match.", status_code=400)
 
     client_ip = request.client.host if request.client else None
-    return auth_service.bootstrap_first_admin(
+    result = auth_service.bootstrap_first_admin(
         db=db,
         name=payload.name,
         username=payload.username,
         pin=payload.pin,
         ip_address=client_ip,
     )
+    _set_session_cookie(response, result.access_token)
+    return result
 
 
 @router.post(
@@ -60,16 +76,19 @@ def bootstrap_admin(
 def staff_login(
     payload: LoginRequest,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
     client_ip = request.client.host if request.client else None
-    return auth_service.authenticate(
+    result = auth_service.authenticate(
         db=db,
         username=payload.username,
         pin=payload.pin,
         ip_address=client_ip,
         totp_code=payload.totp_code,
     )
+    _set_session_cookie(response, result.access_token)
+    return result
 
 
 @router.post(
@@ -77,6 +96,7 @@ def staff_login(
     summary="Record staff sign-out event",
 )
 def staff_logout(
+    response: Response,
     current_user: User = Depends(get_current_active_user),
     request: Request = None,
     db: Session = Depends(get_db),
@@ -92,6 +112,7 @@ def staff_logout(
         user_id=current_user.id,
         ip_address=client_ip,
     )
+    response.delete_cookie(SESSION_COOKIE, path="/")
     return {"success": True, "message": "Logged out successfully."}
 
 

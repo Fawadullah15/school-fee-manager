@@ -6,7 +6,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/LoadingState";
+import { ListSkeleton } from "@/components/ui/LoadingState";
 import { Student } from "@/types/student";
 import { useAuth } from "@/lib/auth-context";
 
@@ -61,13 +61,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
 
   if (isLoading && students.length === 0) {
     return (
-      <div style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-        <Skeleton height="36px" />
-        <Skeleton height="42px" />
-        <Skeleton height="42px" />
-        <Skeleton height="42px" />
-        <Skeleton height="42px" />
-      </div>
+      <ListSkeleton rows={5} label="Loading students" />
     );
   }
 

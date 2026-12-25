@@ -80,56 +80,32 @@ def _singleton(db, model, school_id):
     return row
 
 
-# Extended whole-site theme tokens (Appearance & Theme editor).
-# Values are hex colours except radius_px (number). Anything else is
-# dropped server-side so a bad payload can never break the UI.
-THEME_TOKEN_KEYS = {
-    "primary_hover_color", "sidebar_color", "sidebar_active_color",
-    "card_color", "chart_pink", "chart_blue", "chart_green",
-    "chart_lavender", "chart_amber",
-}
-_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-
-
-def _clean_tokens(raw):
-    if not isinstance(raw, dict):
-        return {}
-    out = {}
-    for k, v in raw.items():
-        if k in THEME_TOKEN_KEYS and isinstance(v, str) and _HEX_RE.match(v):
-            out[k] = v.lower()
-        elif k == "radius_px" and isinstance(v, (int, float)) and 0 <= v <= 40:
-            out[k] = int(v)
-    return out
-
-
 def theme_dict(row):
-    try:
-        tokens = _clean_tokens(json.loads(getattr(row, "tokens_json", None) or "{}"))
-    except ValueError:
-        tokens = {}
-    d = {k: getattr(row, k) for k in (
+    return {k: getattr(row, k) for k in (
         "primary_color", "secondary_color", "accent_color",
         "background_color", "text_color", "font_family", "logo_url",
         "dark_mode_default", "school_id")}
-    d["tokens"] = tokens
-    return d
 
 
 def get_theme(db, school_id):
-    return theme_dict(_singleton(db, ThemeSetting, school_id))
+    from backend.app.core.cache import cache, school_key
+    key = school_key(school_id, "theme")
+    cached = cache.get(key)
+    if cached is not None:
+        return dict(cached)
+    result = theme_dict(_singleton(db, ThemeSetting, school_id))
+    cache.set(key, dict(result), ttl=60.0)
+    return result
 
 
 def update_theme(db, school_id, data: dict):
     row = _singleton(db, ThemeSetting, school_id)
     for k, v in data.items():
-        if v is None:
-            continue
-        if k == "tokens":
-            row.tokens_json = json.dumps(_clean_tokens(v))
-        else:
+        if v is not None:
             setattr(row, k, v)
     db.commit(); db.refresh(row)
+    from backend.app.core.cache import cache, school_key
+    cache.invalidate(school_key(school_id, "theme"))
     return theme_dict(row)
 
 

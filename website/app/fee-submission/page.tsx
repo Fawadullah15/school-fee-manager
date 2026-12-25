@@ -26,6 +26,7 @@ import {
   getStudentById,
   getStudentOutstandingFees,
   recordPayment,
+  newIdempotencyKey,
   getPayments,
 } from "@/lib/api";
 
@@ -90,6 +91,9 @@ export default function FeeSubmissionPage() {
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const isSubmittingRef = useRef<boolean>(false);
+  // One Idempotency-Key per payment attempt: reused if the same form
+  // is retried after a failure, regenerated when the payload changes.
+  const paymentAttemptRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
 
   // Success State & Receipt
@@ -272,7 +276,12 @@ export default function FeeSubmissionPage() {
       };
 
 
-      const result = await recordPayment(payload);
+      const fingerprint = JSON.stringify(payload);
+      if (paymentAttemptRef.current?.fingerprint !== fingerprint) {
+        paymentAttemptRef.current = { fingerprint, key: newIdempotencyKey() };
+      }
+      const result = await recordPayment(payload, paymentAttemptRef.current.key);
+      paymentAttemptRef.current = null;
 
       setCompletedPayment(result);
       setIsConfirmOpen(false);

@@ -313,7 +313,7 @@ export default function StudentsPage() {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "space-between",
+                  justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem",
                   padding: "1rem 1.5rem",
                   borderTop: "1px solid var(--color-border)",
                   backgroundColor: "var(--color-surface)",
@@ -325,8 +325,7 @@ export default function StudentsPage() {
                 <div style={{ display: "flex", gap: "0.5rem" }}>
                   <Button
                     variant="outline"
-                    size="sm"
-                    icon={<ChevronLeft size={14} />}
+                                        icon={<ChevronLeft size={14} />}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page <= 1}
                   >{t("previous")}</Button>

@@ -823,6 +823,11 @@ def upsert_id_card(db, user, payload):
                 value = value.strip() or None
             if field == "card_number" and not value:
                 _bad_request("card_number cannot be empty.")
+            if field == "photo_url" and value:
+                # Data-URI photos -> WebP when Pillow is available;
+                # remote URLs and SVG are kept as-is (never fetched).
+                from backend.app.core.images import convert_data_uri_to_webp
+                value = convert_data_uri_to_webp(value, max_dimension=512)
             setattr(profile, field, value)
     if profile.valid_from and profile.valid_until and \
             profile.valid_until < profile.valid_from:
