@@ -67,6 +67,37 @@ def list_monthly_fees(
     )
 
 
+
+@router.get(
+    "/billing-periods",
+    summary="Billing periods that actually have generated fees, latest first",
+)
+def billing_periods(
+    current_user: Optional[User] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """For Bulk Print: default to the latest month with fees and only
+    offer students who have a voucher in the chosen period."""
+    from collections import defaultdict
+    from backend.app.models.monthly_fee import MonthlyFee
+    rows = (db.query(MonthlyFee.billing_year, MonthlyFee.billing_month,
+                     MonthlyFee.billing_period, MonthlyFee.student_id)
+            .order_by(MonthlyFee.billing_year.desc(),
+                      MonthlyFee.billing_month.desc()).all())
+    grouped = {}
+    for year, month, period, student_id in rows:
+        key = (year, month)
+        entry = grouped.setdefault(key, {
+            "billing_year": year, "billing_month": month,
+            "billing_period": period, "student_ids": []})
+        if student_id not in entry["student_ids"]:
+            entry["student_ids"].append(student_id)
+    periods = list(grouped.values())
+    for entry in periods:
+        entry["fee_count"] = len(entry["student_ids"])
+    return {"periods": periods,
+            "latest": periods[0]["billing_period"] if periods else None}
+
 @router.get(
     "/{fee_id}",
     response_model=MonthlyFeeResponse,

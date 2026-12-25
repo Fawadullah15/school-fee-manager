@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import AppException
+from backend.app.core.class_names import canonical_class_name
 from backend.app.models.academic import AcademicYear, StudentEnrollment
 from backend.app.models.student import Student
 
@@ -42,7 +43,7 @@ def template_csv() -> str:
     writer = csv.writer(out)
     writer.writerow(TEMPLATE_COLUMNS)
     writer.writerow([
-        "Ali Ahmed", "Muhammad Ahmed", "Class 5", "A", "03001234567",
+        "Ali Ahmed", "Muhammad Ahmed", "Grade 5", "A", "03001234567",
         "5000", "500", "Male", "2015-03-14", "House 1, Main Street",
     ])
     return out.getvalue()
@@ -139,7 +140,7 @@ def validate_row(raw: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
         first, last = _clean_str(raw.get("first_name")), _clean_str(raw.get("last_name"))
         name = f"{first} {last}".strip()
     father = _clean_str(raw.get("father_name"))
-    class_name = _clean_str(raw.get("class_name"))
+    class_name = canonical_class_name(_clean_str(raw.get("class_name")))
     phone = _clean_str(raw.get("phone"))
     if not name:
         errors.append("name is required")

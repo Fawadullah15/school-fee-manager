@@ -725,6 +725,7 @@ html[dir="rtl"] .sidebar-group-head { line-height: 2; }
 .bg-red-50 { background-color: #fef2f2; }
 .bg-green-50 { background-color: #f0fdf4; }
 .bg-blue-50 { background-color: #eff6ff; }
+.bg-blue-600 { background-color: #2563eb; color: #fff; }
 .bg-emerald-600 { background-color: #059669; color: #fff; }
 .bg-rose-500 { background-color: #f43f5e; color: #fff; }
 

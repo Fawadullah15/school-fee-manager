@@ -2,6 +2,7 @@
 Pydantic Schemas for Voucher Customization Templates
 """
 
+import json
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
@@ -103,6 +104,19 @@ class VoucherTemplateBase(BaseModel):
     footer_text: Optional[str] = None
     custom_notes: Optional[str] = None
 
+
+    @field_validator("fields_config", "styling_config", mode="before")
+    @classmethod
+    def parse_json_columns(cls, v):
+        # Restored/legacy rows may store JSON columns as JSON strings
+        # (SQLite JSON affinity); parse instead of 500ing the response.
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except (ValueError, TypeError):
+                return [] if v.strip().startswith("[") else {}
+        return v
+
     @field_validator("template_type")
     @classmethod
     def validate_template_type(cls, v: str) -> str:
@@ -162,6 +176,18 @@ class VoucherTemplateUpdate(BaseModel):
     header_text: Optional[str] = None
     footer_text: Optional[str] = None
     custom_notes: Optional[str] = None
+
+    @field_validator("fields_config", "styling_config", mode="before")
+    @classmethod
+    def parse_json_columns(cls, v):
+        # Restored/legacy rows may store JSON columns as JSON strings
+        # (SQLite JSON affinity); parse instead of 500ing the response.
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except (ValueError, TypeError):
+                return [] if v.strip().startswith("[") else {}
+        return v
 
 
 class VoucherTemplateResponse(VoucherTemplateBase):

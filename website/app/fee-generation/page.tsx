@@ -324,7 +324,7 @@ export default function FeeGenerationPage() {
         <BulkPrintVoucherModal
           isOpen={isBulkPrintModalOpen}
           onClose={() => setIsBulkPrintModalOpen(false)}
-          defaultBillingMonth="August 2026"
+          
           initialClassName={tableFilters.class_name || "All"}
         />
 

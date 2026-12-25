@@ -12,6 +12,7 @@ import {
   getAvailableClasses,
   getActiveVoucherTemplate,
   generateCustomVoucherPDF,
+  getBillingPeriods,
 } from "@/lib/api";
 import { printPDFDocument, downloadPDFDocument } from "@/lib/pdf-service";
 import { Student } from "@/types/student";
@@ -50,7 +51,7 @@ export interface BulkPrintVoucherModalProps {
 export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
   isOpen,
   onClose,
-  defaultBillingMonth = "August 2026",
+  defaultBillingMonth = new Date().toLocaleString("en-GB", { month: "long", year: "numeric" }),
   initialClassName = "All",
 }) => {
   const { success, error: toastError, info } = useToast();
@@ -67,6 +68,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
   const [isLoadingStudents, setIsLoadingStudents] = useState<boolean>(false);
   const [availableClasses, setAvailableClasses] = useState<string[]>([]);
   const [template, setTemplate] = useState<VoucherTemplate | null>(null);
+  const [periods, setPeriods] = useState<any[]>([]);
 
   // Selected Students mode states
   const [selectedStudentIds, setSelectedStudentIds] = useState<number[]>([]);
@@ -81,18 +83,27 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setIsLoadingStudents(true);
-      Promise.all([
+      // allSettled: a template failure must never hide the students.
+      Promise.allSettled([
         getAvailableClasses(),
         getActiveVoucherTemplate("default"),
         getStudents({ status: "Active", page_size: 500 }),
+        getBillingPeriods(),
       ])
-        .then(([classesList, activeTmpl, studentRes]) => {
-          setAvailableClasses(classesList || []);
+        .then(([classesR, tmplR, studentsR, periodsR]) => {
+          if (classesR.status === "fulfilled") setAvailableClasses(classesR.value || []);
+          const activeTmpl = tmplR.status === "fulfilled" ? tmplR.value : null;
           setTemplate(activeTmpl);
           if (activeTmpl?.vouchers_per_page && activeTmpl.vouchers_per_page > 0) {
             setVouchersPerPage(activeTmpl.vouchers_per_page);
           }
-          const list = studentRes.items || [];
+          if (periodsR.status === "fulfilled") {
+            const list = periodsR.value?.periods || [];
+            setPeriods(list);
+            // Default to the latest month that actually has fees.
+            if (periodsR.value?.latest) setSelectedBillingMonth(periodsR.value.latest);
+          }
+          const list = studentsR.status === "fulfilled" ? (studentsR.value.items || []) : [];
           setAllStudents(list);
           if (list.length > 0) {
             setIndividualStudentId(String(list[0].id));
@@ -126,8 +137,19 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
   }, [allStudents, selectedClass]);
 
   // Filter students based on current mode
+  const periodStudentIds = useMemo(() => {
+    const entry = periods.find((x) => x.billing_period === selectedBillingMonth);
+    return entry ? new Set<number>(entry.student_ids || []) : null;
+  }, [periods, selectedBillingMonth]);
+
   const eligibleStudents = useMemo(() => {
     let filtered = allStudents.filter((s) => s.status === "Active");
+    // Only students with a generated voucher in the chosen period.
+    if (periods.length > 0) {
+      filtered = periodStudentIds
+        ? filtered.filter((s) => periodStudentIds.has(s.id))
+        : [];
+    }
 
     if (filterMode === "full_school") {
       return filtered;
@@ -160,7 +182,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
     }
 
     return filtered;
-  }, [allStudents, filterMode, selectedClass, selectedSection, selectedStudentIds, individualStudentId]);
+  }, [allStudents, filterMode, selectedClass, selectedSection, selectedStudentIds, individualStudentId, periods, periodStudentIds]);
 
   // Students displayed in the interactive multi-select table
   const multiSelectFilteredStudents = useMemo(() => {
@@ -454,15 +476,16 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
               label="Billing Period / Month"
               value={selectedBillingMonth}
               onChange={(e) => setSelectedBillingMonth(e.target.value)}
-              options={[
-                { value: "August 2026", label: "August 2026" },
-                { value: "September 2026", label: "September 2026" },
-                { value: "October 2026", label: "October 2026" },
-                { value: "November 2026", label: "November 2026" },
-                { value: "December 2026", label: "December 2026" },
-                { value: "July 2026", label: "July 2026" },
-                { value: "June 2026", label: "June 2026" },
-              ]}
+              options={(() => {
+                const opts = periods.map((x) => ({
+                  value: x.billing_period,
+                  label: `${x.billing_period} (${x.fee_count} vouchers)`,
+                }));
+                if (!opts.some((o) => o.value === selectedBillingMonth)) {
+                  opts.unshift({ value: selectedBillingMonth, label: `${selectedBillingMonth} (no fees yet)` });
+                }
+                return opts;
+              })()}
             />
           </div>
 
@@ -567,6 +590,20 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {periods.length > 0 && !periodStudentIds && (
+          <div style={{ padding: "0.75rem 1rem", backgroundColor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "var(--radius-md)", fontSize: "0.85rem", color: "#92400E", display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", justifyContent: "space-between" }}>
+            <span>No fees were generated for {selectedBillingMonth}, so there are no vouchers to print for this month.</span>
+            <Button variant="primary" size="sm" onClick={() => setSelectedBillingMonth(periods[0].billing_period)}>
+              Switch to {periods[0].billing_period} ({periods[0].fee_count} vouchers)
+            </Button>
+          </div>
+        )}
+        {periods.length === 0 && !isLoadingStudents && (
+          <div style={{ padding: "0.75rem 1rem", backgroundColor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "var(--radius-md)", fontSize: "0.85rem", color: "#92400E" }}>
+            No fee vouchers have been generated yet. Generate monthly fees first, then bulk print.
           </div>
         )}
 

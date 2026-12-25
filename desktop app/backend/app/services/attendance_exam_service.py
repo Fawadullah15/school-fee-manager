@@ -16,6 +16,7 @@ from backend.app.core.whatsapp_utils import normalize_phone_number, WhatsAppNumb
 from backend.app.models.attendance_exams import (
     AttendanceRecord, ExamMark, ExamSubject, ExamTerm)
 from backend.app.models.student import Student
+from backend.app.core.class_names import canonical_class_name, class_aliases
 
 
 def grade_for(percentage: float) -> str:
@@ -34,7 +35,7 @@ def _valid_date(value, label="date"):
 
 
 def _class_students(db: Session, class_name, section=None):
-    q = db.query(Student).filter(Student.class_name == class_name,
+    q = db.query(Student).filter(Student.class_name.in_(class_aliases(class_name)),
                                  Student.status == "Active")
     if section:
         q = q.filter(Student.section == section)
@@ -52,7 +53,7 @@ def day_roster(db, class_name, attendance_date, section=None):
     _valid_date(attendance_date, "attendance_date")
     students = _class_students(db, class_name, section)
     records = {r.student_id: r for r in db.query(AttendanceRecord).filter(
-        AttendanceRecord.class_name == class_name,
+        AttendanceRecord.class_name.in_(class_aliases(class_name)),
         AttendanceRecord.attendance_date == attendance_date).all()}
     rows, counts = [], {"Present": 0, "Absent": 0, "Leave": 0, "Unmarked": 0}
     for s in students:
@@ -61,7 +62,7 @@ def day_roster(db, class_name, attendance_date, section=None):
         counts[status or "Unmarked"] += 1
         rows.append({**_student_dict(s), "status": status,
                      "remarks": r.remarks if r else None})
-    return {"class_name": class_name, "section": section,
+    return {"class_name": canonical_class_name(class_name), "section": section,
             "attendance_date": attendance_date, "counts": counts,
             "students": rows}
 
@@ -86,7 +87,7 @@ def mark_attendance(db, payload, marked_by=None):
             rec = AttendanceRecord(student_id=entry.student_id,
                                    attendance_date=payload.attendance_date)
             db.add(rec)
-        rec.class_name = student.class_name
+        rec.class_name = canonical_class_name(student.class_name)
         rec.section = student.section
         rec.status = entry.status
         rec.remarks = entry.remarks
@@ -104,7 +105,7 @@ def monthly_summary(db, class_name, month, section=None):
         raise HTTPException(422, "Invalid month: use YYYY-MM.")
     students = _class_students(db, class_name, section)
     records = db.query(AttendanceRecord).filter(
-        AttendanceRecord.class_name == class_name,
+        AttendanceRecord.class_name.in_(class_aliases(class_name)),
         AttendanceRecord.attendance_date.like(f"{month}-%")).all()
     by_student = defaultdict(lambda: {"Present": 0, "Absent": 0, "Leave": 0})
     school_days = set()
@@ -119,7 +120,7 @@ def monthly_summary(db, class_name, month, section=None):
         rows.append({**_student_dict(s), "present": c["Present"],
                      "absent": c["Absent"], "leave": c["Leave"],
                      "marked_days": marked, "attendance_percentage": pct})
-    return {"class_name": class_name, "section": section, "month": month,
+    return {"class_name": canonical_class_name(class_name), "section": section, "month": month,
             "school_days": len(school_days), "students": rows}
 
 
@@ -129,7 +130,7 @@ def absent_list(db, attendance_date, class_name=None):
         AttendanceRecord.attendance_date == attendance_date,
         AttendanceRecord.status == "Absent")
     if class_name:
-        q = q.filter(AttendanceRecord.class_name == class_name)
+        q = q.filter(AttendanceRecord.class_name.in_(class_aliases(class_name)))
     rows = []
     for r in q.all():
         s = r.student

@@ -17,25 +17,12 @@ from backend.app.schemas.student import (
 from backend.app.core.errors import AppException
 from backend.app.core.cache import invalidate_dashboard_cache as _invalidate_dashboard_cache
 from backend.app.services.dashboard_service import format_pkr
+from backend.app.core.class_names import canonical_class_name, class_aliases, class_order_key, dedupe_classes, CANONICAL_CLASSES
 
 logger = logging.getLogger(__name__)
 
 # Standard default grade levels for Pakistani schools
-DEFAULT_CLASSES = [
-    "Playgroup",
-    "Nursery",
-    "Prep",
-    "Class 1",
-    "Class 2",
-    "Class 3",
-    "Class 4",
-    "Class 5",
-    "Class 6",
-    "Class 7",
-    "Class 8",
-    "Class 9",
-    "Class 10",
-]
+DEFAULT_CLASSES = CANONICAL_CLASSES[:13]  # Playgroup..Grade 10
 
 
 def map_student_to_response(s: Student) -> StudentResponse:
@@ -143,7 +130,7 @@ class StudentService:
 
         # Filter by class
         if class_name and class_name.strip() and class_name.lower() != "all":
-            query = query.filter(Student.class_name == class_name.strip())
+            query = query.filter(Student.class_name.in_(class_aliases(class_name)))
 
         # Status filtering: strictly 3 lifecycle statuses (Active, Left, Graduated)
         if status and status.strip() and status.lower() == "all":
@@ -220,7 +207,7 @@ class StudentService:
                 father_name=student_in.father_name,
                 guardian_phone=student_in.guardian_phone,
                 emergency_contact=student_in.emergency_contact,
-                class_name=student_in.class_name,
+                class_name=canonical_class_name(student_in.class_name),
                 section=student_in.section,
                 admission_date=student_in.admission_date,
                 monthly_fee=student_in.monthly_fee,
@@ -327,6 +314,8 @@ class StudentService:
             if new_discount > new_fee:
                 raise AppException("Discount/concession cannot exceed the monthly tuition fee.", status_code=400)
 
+            if update_data.get("class_name"):
+                update_data["class_name"] = canonical_class_name(update_data["class_name"])
             for field, value in update_data.items():
                 setattr(student, field, value)
 
@@ -624,7 +613,7 @@ class StudentService:
         students = (
             db.query(Student)
             .filter(
-                Student.class_name == class_name,
+                Student.class_name.in_(class_aliases(class_name)),
                 func.lower(Student.status) == "active",
             )
             .all()
@@ -682,12 +671,15 @@ class StudentService:
         # Classes that actually have students first: pages auto-select
         # the first class, and an empty default (Playgroup) first made
         # student dropdowns show "No students" despite full data.
-        configured = custom_classes or DEFAULT_CLASSES
-        ordered_students = [c for c in configured if c in db_student_classes]
-        ordered_students += sorted(c for c in db_student_classes
-                                   if c not in ordered_students)
-        rest = [c for c in configured if c not in ordered_students]
-        return ordered_students + rest
+        configured = dedupe_classes(custom_classes or DEFAULT_CLASSES)
+        with_students = dedupe_classes(db_student_classes)
+        # Classes with students first (canonical order), then the rest of
+        # the canonical/configured list. Grade 5 and legacy Class 5 are
+        # one entry, never duplicates.
+        first = sorted(with_students, key=class_order_key)
+        rest = [c for c in configured if c not in first]
+        rest.sort(key=class_order_key)
+        return first + rest
 
 
 student_service = StudentService()

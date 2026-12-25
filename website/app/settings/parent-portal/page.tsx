@@ -229,7 +229,7 @@ export default function ParentPortalSettingsPage() {
           </label>
           {noticeForm.audience === "class" && (
             <label>Class name (exactly as in student records)
-              <input style={input} required placeholder="Class 1"
+              <input style={input} required placeholder="Grade 1"
                 value={noticeForm.class_name}
                 onChange={(e) => setNoticeForm({ ...noticeForm, class_name: e.target.value })} />
             </label>

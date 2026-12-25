@@ -28,6 +28,7 @@ from backend.app.schemas.academic import (
     ClassPromotionResponse,
 )
 from backend.app.core.security import verify_pin
+from backend.app.core.class_names import canonical_class_name, class_aliases, class_order_key
 
 logger = logging.getLogger(__name__)
 
@@ -39,17 +40,27 @@ class AcademicService:
     """
 
     def get_classes(self, db: Session, active_only: bool = False) -> List[SchoolClass]:
-        q = db.query(SchoolClass).order_by(SchoolClass.display_order, SchoolClass.name)
+        q = db.query(SchoolClass)
         if active_only:
             q = q.filter(SchoolClass.is_active == True)
-        return q.all()
+        rows = q.all()
+        # Canonical display: legacy "Class N" shows as "Grade N", duplicates
+        # (Grade N + Class N rows) collapse to one, canonical order.
+        seen, out = set(), []
+        for row in sorted(rows, key=lambda r: (class_order_key(r.name), r.display_order or 0)):
+            canon = canonical_class_name(row.name)
+            if canon in seen:
+                continue
+            seen.add(canon); row.name = canon; out.append(row)
+        return out
 
     def get_class(self, db: Session, class_id: int) -> Optional[SchoolClass]:
         return db.query(SchoolClass).filter(SchoolClass.id == class_id).first()
 
     def create_class(self, db: Session, payload: SchoolClassCreate) -> SchoolClass:
+        canon = canonical_class_name(payload.name)
         existing = db.query(SchoolClass).filter(
-            func.lower(SchoolClass.name) == payload.name.strip().lower()
+            func.lower(SchoolClass.name).in_([a.lower() for a in class_aliases(canon)])
         ).first()
         if existing:
             raise HTTPException(
@@ -57,7 +68,7 @@ class AcademicService:
                 detail=f"A class named '{payload.name.strip()}' already exists.",
             )
         new_class = SchoolClass(
-            name=payload.name.strip(),
+            name=canon,
             description=payload.description.strip() if payload.description else None,
             display_order=payload.display_order,
             is_active=payload.is_active,
@@ -75,9 +86,9 @@ class AcademicService:
                 detail="Class not found.",
             )
         if payload.name is not None:
-            name_clean = payload.name.strip()
+            name_clean = canonical_class_name(payload.name)
             existing = db.query(SchoolClass).filter(
-                func.lower(SchoolClass.name) == name_clean.lower(),
+                func.lower(SchoolClass.name).in_([a.lower() for a in class_aliases(name_clean)]),
                 SchoolClass.id != class_id,
             ).first()
             if existing:
@@ -106,7 +117,7 @@ class AcademicService:
             )
         # Safe Delete Check: Are any students assigned to this class name?
         student_count = db.query(Student).filter(
-            func.lower(Student.class_name) == school_class.name.lower()
+            Student.class_name.in_(class_aliases(school_class.name))
         ).count()
         if student_count > 0:
             raise HTTPException(
@@ -115,7 +126,7 @@ class AcademicService:
             )
         # Check fee structures
         fee_struct_count = db.query(FeeStructure).filter(
-            func.lower(FeeStructure.class_name) == school_class.name.lower()
+            FeeStructure.class_name.in_(class_aliases(school_class.name))
         ).count()
         if fee_struct_count > 0:
             raise HTTPException(
@@ -145,7 +156,7 @@ class AcademicService:
             )
         new_sec = SchoolSection(
             class_id=class_id,
-            name=payload.name.strip(),
+            name=canon,
             capacity=payload.capacity,
             display_order=payload.display_order,
             is_active=payload.is_active,

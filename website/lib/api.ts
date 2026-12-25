@@ -1253,6 +1253,10 @@ export async function getMonthlyFees(params: MonthlyFeeFilterParams = {}): Promi
 
 
 
+export async function getBillingPeriods(): Promise<{periods: any[]; latest: string | null}> {
+  return await fetchFromApi(`/monthly-fees/billing-periods`);
+}
+
 export async function getMonthlyFeeById(id: number): Promise<MonthlyFee> {
 
   return await fetchFromApi<MonthlyFee>(`/monthly-fees/${id}`);

@@ -9,11 +9,11 @@ import { generateTimetable, getGenerationRuns, applyGenerationRun } from "@/lib/
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SAMPLE = JSON.stringify([
-  { class_name: "Class 5", section: "A", subjects: [
+  { class_name: "Grade 5", section: "A", subjects: [
     { subject: "Maths", teacher_name: "Ali", periods_per_week: 5 },
     { subject: "English", teacher_name: "Sara", periods_per_week: 5 },
     { subject: "Science", teacher_name: "Bilal", periods_per_week: 4, room: "Lab" }] },
-  { class_name: "Class 6", section: "A", subjects: [
+  { class_name: "Grade 6", section: "A", subjects: [
     { subject: "Maths", teacher_name: "Ali", periods_per_week: 5 },
     { subject: "English", teacher_name: "Sara", periods_per_week: 4 }] },
 ], null, 1);

@@ -9,6 +9,12 @@ import {
 } from "@/lib/api";
 
 const STATUSES = ["Present", "Absent", "Leave"] as const;
+type Status = (typeof STATUSES)[number];
+const STATUS_STYLE: Record<Status, React.CSSProperties> = {
+  Present: { background: "#047857", borderColor: "#047857", color: "#fff" },
+  Absent: { background: "#be123c", borderColor: "#be123c", color: "#fff" },
+  Leave: { background: "#b45309", borderColor: "#b45309", color: "#fff" },
+};
 
 export default function AttendancePage() {
   const { success, error } = useToast();
@@ -49,20 +55,34 @@ export default function AttendancePage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const liveCounts = {
+    Present: students.filter((s) => marks[s.id] === "Present").length,
+    Absent: students.filter((s) => marks[s.id] === "Absent").length,
+    Leave: students.filter((s) => marks[s.id] === "Leave").length,
+    Unmarked: students.filter((s) => !marks[s.id]).length,
+  };
+
   const save = async () => {
+    if (liveCounts.Unmarked > 0) {
+      error(`Mark all students first — ${liveCounts.Unmarked} still unmarked. Use “Mark all Present” if everyone is present.`);
+      return;
+    }
     setBusy(true);
     try {
       const entries = students.map((s) => ({
-        student_id: s.id, status: marks[s.id] || "Present",
+        student_id: s.id, status: marks[s.id],
       }));
       const res = await markAttendance({
         class_name: className, attendance_date: date, entries,
       });
       setCounts(res.counts);
       success(`Attendance saved for ${res.saved} students`);
-      load();
-    } catch { error("Could not save attendance"); }
-    setBusy(false);
+      await load();
+    } catch (e: any) {
+      error(e?.message || "Could not save attendance");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -80,15 +100,19 @@ export default function AttendancePage() {
             <input type="date" className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
               value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
-          <Button onClick={save} disabled={busy || !students.length}>
-            Save Attendance
+          <Button variant="secondary" disabled={busy || !students.length}
+            onClick={() => setMarks(Object.fromEntries(
+              students.map((s) => [s.id, "Present"])))}>
+            Mark all Present
           </Button>
-          {counts && (
-            <span className="text-sm">
-              Present {counts.Present} · Absent {counts.Absent} ·
-              Leave {counts.Leave} · Unmarked {counts.Unmarked}
-            </span>
-          )}
+          <Button onClick={save} isLoading={busy}
+            disabled={busy || !students.length || liveCounts.Unmarked > 0}>
+            {busy ? "Saving…" : "Save Attendance"}
+          </Button>
+          <span className="text-sm" aria-live="polite">
+            Present {liveCounts.Present} · Absent {liveCounts.Absent} ·
+            Leave {liveCounts.Leave} · Unmarked {liveCounts.Unmarked}
+          </span>
         </div>
 
         <div className="overflow-x-auto border rounded">
@@ -104,15 +128,18 @@ export default function AttendancePage() {
                   <td className="p-3">{s.student_id}</td>
                   <td className="p-3">
                     <div className="flex gap-2">
-                      {STATUSES.map((st) => (
-                        <button key={st} type="button"
-                          onClick={() => setMarks({ ...marks, [s.id]: st })}
-                          className={`px-3 py-2 rounded border min-h-[44px] ${
-                            (marks[s.id] || "Present") === st
-                              ? "bg-blue-600 text-white" : ""}`}>
-                          {st}
-                        </button>
-                      ))}
+                      {STATUSES.map((st) => {
+                        const selected = marks[s.id] === st;
+                        return (
+                          <button key={st} type="button" aria-pressed={selected}
+                            data-status={st} data-selected={selected || undefined}
+                            onClick={() => setMarks((prev) => ({ ...prev, [s.id]: st }))}
+                            className="px-3 py-2 rounded border min-h-[44px]"
+                            style={selected ? STATUS_STYLE[st] : undefined}>
+                            {selected ? "✓ " : ""}{st}
+                          </button>
+                        );
+                      })}
                     </div>
                   </td>
                 </tr>

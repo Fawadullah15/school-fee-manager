@@ -141,6 +141,49 @@ def _run_alembic_migrations(bind_engine, existing_before, expected_tables) -> No
         )
 
 
+
+def _canonicalise_class_names(engine) -> None:
+    """Rename legacy "Class N" to canonical "Grade N" in stored rows.
+
+    Idempotent and safe: only exact Class/grade variants are renamed,
+    students/data are never deleted. Duplicate school_classes rows
+    (Grade N + Class N for one school) collapse to the Grade row.
+    """
+    from sqlalchemy import inspect, text
+    try:
+        insp = inspect(engine)
+        tables = set(insp.get_table_names())
+        with engine.begin() as conn:
+            for table in sorted(tables):
+                cols = {c["name"] for c in insp.get_columns(table)}
+                if "class_name" in cols:
+                    for n in range(1, 13):
+                        conn.execute(text(
+                            f'UPDATE "{table}" SET class_name = :new '
+                            f'WHERE lower(class_name) IN (:a, :b)'),
+                            {"new": f"Grade {n}", "a": f"class {n}",
+                             "b": f"grade-{n}"})
+            if "school_classes" in tables:
+                cols = {c["name"] for c in insp.get_columns("school_classes")}
+                if "name" in cols:
+                    for n in range(1, 13):
+                        # drop legacy duplicate when canonical row exists
+                        if "school_id" in cols:
+                            conn.execute(text(
+                                "DELETE FROM school_classes WHERE lower(name) = :a "
+                                "AND EXISTS (SELECT 1 FROM school_classes s2 "
+                                "WHERE lower(s2.name) = :b AND "
+                                "coalesce(s2.school_id,0) = coalesce(school_classes.school_id,0))"),
+                                {"a": f"class {n}", "b": f"grade {n}"})
+                        conn.execute(text(
+                            "UPDATE school_classes SET name = :new "
+                            "WHERE lower(name) IN (:a, :b)"),
+                            {"new": f"Grade {n}", "a": f"class {n}",
+                             "b": f"grade-{n}"})
+    except Exception:
+        logger.warning("Class-name canonicalisation skipped", exc_info=True)
+
+
 def init_db() -> None:
     """
     Initialize and create all defined database tables, and run safe schema migrations.
@@ -163,6 +206,7 @@ def init_db() -> None:
         AppBase.metadata.create_all(bind=engine)
 
     _run_alembic_migrations(engine, existing_before, expected_tables)
+    _canonicalise_class_names(engine)
 
     # Phase 3: guarantee the default school row exists (id=1).
     try:

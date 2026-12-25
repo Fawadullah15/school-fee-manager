@@ -11,7 +11,7 @@ const btn = { padding: "10px 16px", borderRadius: 8, minHeight: 44, cursor: "poi
 export default function TimetablePage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [msg, setMsg] = useState("");
-  const [form, setForm] = useState({ class_name: "Class 1", section: "A", day_of_week: "Monday", period_number: 1, subject: "", teacher_name: "", room: "" });
+  const [form, setForm] = useState({ class_name: "Grade 1", section: "A", day_of_week: "Monday", period_number: 1, subject: "", teacher_name: "", room: "" });
 
   const load = useCallback(async () => {
     try { setEntries(await fetchFromApi<Entry[]>(`/timetable?class_name=${encodeURIComponent(form.class_name)}&section=${form.section}`)); }
@@ -41,11 +41,9 @@ export default function TimetablePage() {
 
   return (
     <AppShell>
-      <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold">Timetable</h1>
+      <h1>Timetable</h1>
       <p>Class timetable grid. The system stops double-booking a class or a teacher in the same period.</p>
       {msg && <p role="status">{msg}</p>}
-      <section className="border rounded bg-white p-4 space-y-3"><h2>Add lesson</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input style={input} aria-label="Class" value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} />
         <input style={input} aria-label="Section" value={form.section} onChange={(e) => setForm({ ...form, section: e.target.value })} />
@@ -59,9 +57,7 @@ export default function TimetablePage() {
         <button style={btn} onClick={add}>Add Lesson</button>
         <button style={btn} onClick={print}>Print Timetable</button>
       </div>
-      </section>
-      <section className="overflow-x-auto border rounded bg-white">
-      <div style={{ overflowX: "auto" }}>
+      <div style={{ overflowX: "auto", marginTop: 16 }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead><tr><th style={{ border: "1px solid #ccc", padding: 8 }}>Period</th>
             {DAYS.map((d) => <th key={d} style={{ border: "1px solid #ccc", padding: 8 }}>{d}</th>)}</tr></thead>
@@ -77,7 +73,6 @@ export default function TimetablePage() {
             ))}
           </tbody>
         </table>
-      </div></section>
       </div>
     </AppShell>
   );
