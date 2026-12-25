@@ -185,25 +185,8 @@ def restore_json_bundle(
         return result
 
     try:
-        # Delete children before parents, insert parents before children.
-        for table in reversed(restorable):
-            if table.name == "schools":
-                # Preserved staff users reference schools(id); deleting
-                # school rows breaks that FK. Upsert below instead.
-                continue
-            if table.name == "system_settings":
-                existing = db.execute(
-                    text("SELECT key FROM system_settings")
-                ).scalars().all()
-                keep = [k for k in existing if _is_sensitive_setting_key(k)]
-                if keep:
-                    db.execute(
-                        table.delete().where(~table.c.key.in_(keep))
-                    )
-                else:
-                    db.execute(table.delete())
-            else:
-                db.execute(table.delete())
+        _clear_rows_for_restore(db, metadata, restorable, prepared,
+                                target_school_id)
         for table in restorable:
             rows = prepared[table.name]
             if not rows:
@@ -228,6 +211,7 @@ def restore_json_bundle(
                 db.execute(table.insert(), rows)
         _reset_postgres_sequences(db, restorable)
         db.commit()
+        db.expire_all()
     except AppException:
         db.rollback()
         raise
@@ -242,6 +226,126 @@ def restore_json_bundle(
 
     _audit(db, username, user_id, "BACKUP_RESTORED_JSON", counts)
     return result
+
+
+def _chunks(values, size=500):
+    values = list(values)
+    for i in range(0, len(values), size):
+        yield values[i:i + size]
+
+
+def _clear_rows_for_restore(db, metadata, restorable, prepared,
+                            target_school_id) -> None:
+    """Delete existing rows the bundle replaces, FK-safely.
+
+    A bundle may contain only some tables (partial restore), and rows in
+    tables absent from the bundle can still reference rows being replaced
+    (e.g. payments.student_id is ON DELETE RESTRICT, so wiping students
+    alone fails). Clearing is therefore scoped and closed over dependents:
+
+    - With a target school, only that school's rows in bundle tables are
+      replaced (other schools are untouched), plus any row whose primary
+      key collides with a bundle row (the bundle is authoritative for
+      those ids). Without a target, bundle tables are fully replaced
+      (legacy full-restore behaviour).
+    - Rows in other tables referencing a replaced row are deleted too,
+      transitively, except preserved tables (users, licence, parent
+      accounts, audit/backup bookkeeping). Nullable references are
+      nullified instead of deleting the referencing row where the FK
+      does not already cascade. Parent-student links to replaced
+      students are removed (the parent account itself is preserved).
+    - Deletes run children-before-parents (reverse FK order).
+    """
+    from sqlalchemy import or_
+
+    target = int(target_school_id) if target_school_id else None
+    deleted: Dict[str, set] = {}
+    nullify = []  # (table, column, parent_table)
+
+    for table in restorable:
+        if table.name in ("schools", "system_settings"):
+            continue
+        if "id" not in table.c:
+            # Keyed by a natural key (receipt_sequences.series): replace
+            # only rows whose key the bundle carries.
+            pk = list(table.primary_key.columns)[0]
+            keys = [r[pk.name] for r in prepared[table.name]
+                    if r.get(pk.name) is not None]
+            for chunk in _chunks(keys):
+                db.execute(table.delete().where(pk.in_(chunk)))
+            continue
+        bundle_ids = [r["id"] for r in prepared[table.name]
+                      if r.get("id") is not None]
+        stmt = table.select().with_only_columns(table.c.id)
+        if target is not None and "school_id" in table.c:
+            cond = table.c.school_id == target
+            if bundle_ids:
+                cond = or_(cond, table.c.id.in_(bundle_ids))
+            stmt = stmt.where(cond)
+        elif target is not None:
+            if not bundle_ids:
+                deleted[table.name] = set()
+                continue
+            stmt = stmt.where(table.c.id.in_(bundle_ids))
+        deleted[table.name] = set(db.execute(stmt).scalars().all())
+
+    # Close over dependent rows (transitively) before deleting anything,
+    # so RESTRICT grandchildren are known before their parents go.
+    changed = True
+    while changed:
+        changed = False
+        for table in metadata.tables.values():
+            if table.name in ("schools", "system_settings"):
+                continue
+            if (table.name in SKIP_TABLES
+                    and table.name != "parent_student_links"):
+                continue
+            if "backup" in table.name or "id" not in table.c:
+                continue
+            for col in table.columns:
+                for fk in col.foreign_keys:
+                    parent = fk.column.table.name
+                    if parent not in deleted or not deleted[parent]:
+                        continue
+                    if col.nullable and fk.ondelete != "CASCADE":
+                        if (table.name, col.name, parent) not in [
+                                (t, c, p) for t, c, p in nullify]:
+                            nullify.append((table.name, col.name, parent))
+                        continue
+                    known = deleted.setdefault(table.name, set())
+                    for chunk in _chunks(deleted[parent]):
+                        found = set(db.execute(
+                            table.select()
+                            .with_only_columns(table.c.id)
+                            .where(col.in_(chunk))
+                        ).scalars().all())
+                        if not found <= known:
+                            known |= found
+                            changed = True
+
+    # Nullify nullable references first, then delete children first.
+    for table_name, col_name, parent in nullify:
+        table = metadata.tables[table_name]
+        for chunk in _chunks(deleted[parent]):
+            db.execute(table.update()
+                       .where(table.c[col_name].in_(chunk))
+                       .values(**{col_name: None}))
+    for table in reversed(metadata.sorted_tables):
+        if table.name == "system_settings":
+            existing = db.execute(
+                text("SELECT key FROM system_settings")
+            ).scalars().all()
+            keep = [k for k in existing if _is_sensitive_setting_key(k)]
+            if keep:
+                db.execute(table.delete().where(~table.c.key.in_(keep)))
+            else:
+                db.execute(table.delete())
+            continue
+        ids = deleted.get(table.name)
+        if not ids:
+            continue
+        for chunk in _chunks(ids):
+            db.execute(table.delete().where(table.c.id.in_(chunk)))
 
 
 def _reset_postgres_sequences(db: Session, tables) -> None:
