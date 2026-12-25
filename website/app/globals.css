@@ -1364,3 +1364,13 @@ textarea.role-input { min-height: 88px; resize: vertical; }
   .navbar-title { font-size: 0.92rem; }
   .role-brand-name { font-size: 0.92rem; }
 }
+@media (max-width: 767px) {
+  /* Opaque sticky bars: cards no longer slide visibly underneath
+     while scrolling (the video's scrolling overlap) */
+  .app-navbar { background: var(--color-bg); backdrop-filter: none; }
+  .role-topbar { background: #fff; backdrop-filter: none; }
+  /* Ledger tables: tighter cells so more columns fit before scroll */
+  .data-table { min-width: 520px; font-size: 0.78rem; }
+  .data-table thead th { padding: 0.55rem 0.6rem; }
+  .data-table tbody td { padding: 0.6rem; }
+}
