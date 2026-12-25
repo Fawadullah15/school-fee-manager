@@ -53,6 +53,7 @@ jobs:
           backend/tests/test_backup_deep.py
           backend/tests/test_hardening_core.py
           backend/tests/test_hardening_backend.py
+          backend/tests/test_expenses_postgres_aggregate.py
           -q -p no:warnings
 
   frontend-check:
