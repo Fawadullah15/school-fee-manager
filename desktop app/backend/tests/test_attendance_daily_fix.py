@@ -107,7 +107,8 @@ def test_class_names_canonical_no_duplicates(client, db):
     classes = client.get("/api/v1/students/classes/list", headers=h).json()
     names = classes if isinstance(classes, list) else classes.get("classes", [])
     assert names.count("Grade 3") == 1 and "Class 3" not in names
-    assert not any(str(c).startswith("Class ") for c in names)
+    import re as _re
+    assert not any(_re.match(r"Class \d+$", str(c)) for c in names)  # custom names like "Class DuesA" from other tests are fine
     # attendance picker/filter: Grade 3 finds legacy Class 3 student too
     day = client.get("/api/v1/attendance/day", headers=h, params={
         "class_name": "Grade 3", "attendance_date": TODAY}).json()

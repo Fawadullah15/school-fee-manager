@@ -36,6 +36,7 @@ from backend.app.schemas.monthly_fee import (
     WaivePenaltyResponse,
 )
 from backend.app.core.errors import AppException
+from backend.app.core.class_names import canonical_class_name, class_aliases
 from backend.app.core.cache import invalidate_dashboard_cache as _invalidate_dashboard_cache
 from backend.app.services.dashboard_service import format_pkr
 
@@ -305,7 +306,7 @@ class FeeGenerationService:
         return (
             db.query(FeeStructure)
             .filter(
-                FeeStructure.class_name == class_name,
+                FeeStructure.class_name.in_(class_aliases(class_name)),
                 FeeStructure.is_active == True,
                 FeeStructure.effective_from <= billing_date_str,
                 or_(
@@ -407,7 +408,7 @@ class FeeGenerationService:
             student_query = student_query.filter(Student.id.in_(request.student_ids))
         else:
             if request.class_name and request.class_name != "All":
-                student_query = student_query.filter(Student.class_name == request.class_name)
+                student_query = student_query.filter(Student.class_name.in_(class_aliases(request.class_name)))
             if getattr(request, "section", None) and request.section != "All":
                 student_query = student_query.filter(Student.section == request.section)
 
@@ -605,7 +606,7 @@ class FeeGenerationService:
             student_query = student_query.filter(Student.id.in_(request.student_ids))
         else:
             if request.class_name and request.class_name != "All":
-                student_query = student_query.filter(Student.class_name == request.class_name)
+                student_query = student_query.filter(Student.class_name.in_(class_aliases(request.class_name)))
             if getattr(request, "section", None) and request.section != "All":
                 student_query = student_query.filter(Student.section == request.section)
 
@@ -759,7 +760,7 @@ class FeeGenerationService:
                     billing_year=year,
                     billing_month=month,
                     billing_period=period_str,
-                    class_name=student.class_name,
+                    class_name=canonical_class_name(student.class_name),
                     due_date=due_date,
                     current_amount=student_current,
                     previous_arrears=student_arrears,
@@ -923,7 +924,7 @@ class FeeGenerationService:
         if student_id is not None:
             query = query.filter(MonthlyFee.student_id == student_id)
         if class_name and class_name != "All":
-            query = query.filter(MonthlyFee.class_name == class_name)
+            query = query.filter(MonthlyFee.class_name.in_(class_aliases(class_name)))
         if billing_year is not None:
             query = query.filter(MonthlyFee.billing_year == billing_year)
         if billing_month is not None:

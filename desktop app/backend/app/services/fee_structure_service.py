@@ -14,6 +14,7 @@ from backend.app.schemas.fee_structure import (
     FeeStructureItemResponse,
 )
 from backend.app.core.errors import AppException
+from backend.app.core.class_names import canonical_class_name, class_aliases
 from backend.app.services.dashboard_service import format_pkr
 
 logger = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ class FeeStructureService:
     ) -> List[FeeStructureResponse]:
         query = db.query(FeeStructure)
         if class_name and class_name != "All":
-            query = query.filter(FeeStructure.class_name == class_name)
+            query = query.filter(FeeStructure.class_name.in_(class_aliases(class_name)))
         if is_active is not None:
             query = query.filter(FeeStructure.is_active == is_active)
 
@@ -98,12 +99,12 @@ class FeeStructureService:
             raise AppException("A fee head cannot be added more than once in the same fee structure.", status_code=400)
 
         # Enforce uniqueness: only ONE active fee structure allowed per class/grade
-        target_class = struct_in.class_name.strip()
+        target_class = canonical_class_name(struct_in.class_name)
         if struct_in.is_active:
             existing_active = (
                 db.query(FeeStructure)
                 .filter(
-                    FeeStructure.class_name == target_class,
+                    FeeStructure.class_name.in_(class_aliases(target_class)),
                     FeeStructure.is_active == True,
                 )
                 .first()
@@ -153,13 +154,13 @@ class FeeStructureService:
             raise AppException("Fee structure record not found.", status_code=404)
 
         # Enforce uniqueness on class_name/is_active update
-        new_class = struct_in.class_name.strip() if struct_in.class_name else struct.class_name
+        new_class = canonical_class_name(struct_in.class_name) if struct_in.class_name else canonical_class_name(struct.class_name)
         new_active = struct_in.is_active if struct_in.is_active is not None else struct.is_active
         if new_active:
             conflicting = (
                 db.query(FeeStructure)
                 .filter(
-                    FeeStructure.class_name == new_class,
+                    FeeStructure.class_name.in_(class_aliases(new_class)),
                     FeeStructure.is_active == True,
                     FeeStructure.id != struct_id,
                 )
@@ -177,7 +178,7 @@ class FeeStructureService:
 
             for field, value in update_data.items():
                 if field == "class_name" and value:
-                    setattr(struct, field, value.strip())
+                    setattr(struct, field, canonical_class_name(value))
                 elif field == "name" and value:
                     setattr(struct, field, value.strip())
                 else:
@@ -228,7 +229,7 @@ class FeeStructureService:
             conflicting = (
                 db.query(FeeStructure)
                 .filter(
-                    FeeStructure.class_name == struct.class_name,
+                    FeeStructure.class_name.in_(class_aliases(struct.class_name)),
                     FeeStructure.is_active == True,
                     FeeStructure.id != struct_id,
                 )
