@@ -1,0 +1,135 @@
+"use client";
+
+/**
+ * Role chooser shown at the root link for signed-out visitors
+ * (Fawad, 2026-12-26): Admin / Teacher / Student / Parent as four
+ * large, friendly cards. Admin opens the staff sign-in; the other
+ * three go to their portal sign-in pages. Signed-in admins never
+ * see this — they land on the dashboard as before.
+ */
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { ShieldCheck, GraduationCap, BookOpen, HeartHandshake, ArrowRight, Languages } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
+
+type RoleKey = "admin" | "teacher" | "student" | "parent";
+const LAST_ROLE_KEY = "sfm_last_role";
+
+const STR = {
+  en: {
+    welcome: "Welcome",
+    choose: "Who is signing in?",
+    sub: "Choose your section to continue.",
+    last: "Last used",
+    admin: "Admin",
+    adminDesc: "School office — fees, students, staff and reports",
+    teacher: "Teacher",
+    teacherDesc: "My classes, attendance, homework and marks",
+    student: "Student",
+    studentDesc: "My homework, results, timetable and notices",
+    parent: "Parent",
+    parentDesc: "My child's fees, attendance, results and notices",
+    urdu: "اردو",
+    help: "Don't have a login? Ask the school office — they will give you a username and PIN.",
+  },
+  ur: {
+    welcome: "خوش آمدید",
+    choose: "آپ کون ہیں؟",
+    sub: "جاری رکھنے کے لیے اپنا شعبہ منتخب کریں۔",
+    last: "آخری استعمال",
+    admin: "ایڈمن",
+    adminDesc: "اسکول آفس — فیس، طلبہ، عملہ اور رپورٹس",
+    teacher: "استاد",
+    teacherDesc: "میری کلاسیں، حاضری، ہوم ورک اور نمبر",
+    student: "طالب علم",
+    studentDesc: "میرا ہوم ورک، نتائج، ٹائم ٹیبل اور نوٹس",
+    parent: "والدین",
+    parentDesc: "میرے بچے کی فیس، حاضری، نتائج اور نوٹس",
+    urdu: "English",
+    help: "لاگ ان نہیں ہے؟ اسکول آفس سے رابطہ کریں — وہ آپ کو صارف نام اور پن دیں گے۔",
+  },
+} as const;
+
+export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
+  const { language, toggleLanguage } = useLanguage();
+  const s = STR[language === "ur" ? "ur" : "en"];
+  const [lastRole, setLastRole] = useState<RoleKey | null>(null);
+  const [schoolName, setSchoolName] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const r = localStorage.getItem(LAST_ROLE_KEY);
+      if (r === "admin" || r === "teacher" || r === "student" || r === "parent") setLastRole(r);
+      const cached = localStorage.getItem("sfm_school_name");
+      if (cached) setSchoolName(cached);
+    } catch {}
+  }, []);
+
+  const remember = (r: RoleKey) => {
+    try { localStorage.setItem(LAST_ROLE_KEY, r); } catch {}
+  };
+
+  const cards: { key: RoleKey; title: string; desc: string; href?: string; icon: React.ReactNode; bg: string; fg: string }[] = [
+    { key: "admin", title: s.admin, desc: s.adminDesc, icon: <ShieldCheck size={30} />, bg: "#E0E7FF", fg: "#3730A3" },
+    { key: "teacher", title: s.teacher, desc: s.teacherDesc, href: "/teacher", icon: <GraduationCap size={30} />, bg: "#D1FAE5", fg: "#065F46" },
+    { key: "student", title: s.student, desc: s.studentDesc, href: "/student", icon: <BookOpen size={30} />, bg: "#FEF3C7", fg: "#92400E" },
+    { key: "parent", title: s.parent, desc: s.parentDesc, href: "/parent", icon: <HeartHandshake size={30} />, bg: "#FCE7F3", fg: "#9D174D" },
+  ];
+
+  const cardStyle: React.CSSProperties = {
+    display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.65rem",
+    background: "#fff", border: "1px solid #E5E7EB", borderRadius: 24,
+    padding: "1.4rem 1.3rem", textAlign: "start", cursor: "pointer",
+    textDecoration: "none", color: "#111827", width: "100%", minHeight: 168,
+    boxShadow: "0 1px 3px rgba(16,24,40,.06)", font: "inherit",
+  };
+
+  return (
+    <div style={{ minHeight: "100dvh", background: "#F6F7F9", display: "flex", flexDirection: "column", alignItems: "center", padding: "1.25rem 1rem 2.5rem", boxSizing: "border-box" }}>
+      <div style={{ width: "100%", maxWidth: 880, display: "flex", justifyContent: "flex-end" }}>
+        <button type="button" onClick={toggleLanguage} aria-label="Switch language"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0.5rem 1rem", borderRadius: 999, border: "1px solid #E5E7EB", background: "#fff", fontWeight: 700, cursor: "pointer", font: "inherit" }}>
+          <Languages size={17} /> {s.urdu}
+        </button>
+      </div>
+
+      <div style={{ textAlign: "center", margin: "1.2rem 0 1.8rem", maxWidth: 560 }}>
+        <div aria-hidden style={{ width: 64, height: 64, margin: "0 auto 0.9rem", borderRadius: 20, background: "#111827", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🎓</div>
+        <p style={{ margin: 0, fontWeight: 700, color: "#6B7280", fontSize: "0.85rem", letterSpacing: ".04em" }}>
+          {schoolName || "School Fee Manager"}
+        </p>
+        <h1 style={{ margin: "0.35rem 0 0.4rem", fontSize: "clamp(1.7rem,5vw,2.4rem)", fontWeight: 850, letterSpacing: "-0.02em", color: "#111827" }}>
+          {s.welcome} — {s.choose}
+        </h1>
+        <p style={{ margin: 0, color: "#6B7280", fontSize: "1rem" }}>{s.sub}</p>
+      </div>
+
+      <div style={{ width: "100%", maxWidth: 880, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "1rem" }}>
+        {cards.map((c) => {
+          const inner = (
+            <>
+              <span style={{ width: 58, height: 58, borderRadius: "50%", background: c.bg, color: c.fg, display: "flex", alignItems: "center", justifyContent: "center" }}>{c.icon}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span style={{ fontSize: "1.3rem", fontWeight: 800 }}>{c.title}</span>
+                {lastRole === c.key && (
+                  <span style={{ fontSize: "0.72rem", fontWeight: 800, background: "#111827", color: "#fff", borderRadius: 999, padding: "0.18rem 0.6rem" }}>{s.last}</span>
+                )}
+              </span>
+              <span style={{ color: "#6B7280", fontSize: "0.95rem", lineHeight: 1.5, flex: 1 }}>{c.desc}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 800, color: "#111827" }}>
+                {c.title} <ArrowRight size={17} className="rtl-flip" />
+              </span>
+            </>
+          );
+          return c.href ? (
+            <Link key={c.key} href={c.href} style={cardStyle} onClick={() => remember(c.key)} aria-label={c.title}>{inner}</Link>
+          ) : (
+            <button key={c.key} type="button" style={cardStyle} onClick={() => { remember(c.key); onAdmin(); }} aria-label={c.title}>{inner}</button>
+          );
+        })}
+      </div>
+
+      <p style={{ marginTop: "1.8rem", color: "#6B7280", fontSize: "0.9rem", textAlign: "center", maxWidth: 520 }}>{s.help}</p>
+    </div>
+  );
+}

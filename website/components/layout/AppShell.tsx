@@ -8,6 +8,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
 import { LoginModal } from "@/components/auth/LoginModal";
+import { RoleChooser } from "@/components/auth/RoleChooser";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { LicenseActivationModal } from "@/components/licensing/LicenseActivationModal";
 
@@ -17,6 +18,7 @@ interface AppShellProps {
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
 
   // Close the mobile drawer on navigation / Escape.
@@ -30,6 +32,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { user, isAuthenticated, isInitialized, isLoading } = useAuth();
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
 
+
+  // Root link, signed out: role chooser first (Admin/Teacher/Student/Parent).
+  if (pathname === "/" && !isLoading && isInitialized && !isAuthenticated && isLicensed && !showAdminLogin) {
+    return <RoleChooser onAdmin={() => setShowAdminLogin(true)} />;
+  }
 
   return (
     <div className="app-container">
@@ -108,7 +115,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {!isLoading && !isInitialized && isLicensed && <FirstRunSetupModal isOpen={true} />}
 
       {/* Global Staff Login Modal */}
-      {!isLoading && isInitialized && !isAuthenticated && isLicensed && <LoginModal isOpen={true} />}
+      {!isLoading && isInitialized && !isAuthenticated && isLicensed && (pathname !== "/" || showAdminLogin) && <LoginModal isOpen={true} />}
     </div>
   );
 };
