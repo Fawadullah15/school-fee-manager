@@ -2,6 +2,32 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [2.0.0] - 2026-12-25 — Phase 8 platform depth (free)
+
+- Homework submission/evaluation, birthday alerts, notifications
+  centre + push subscription storage (free limits documented).
+- Academic sessions/holidays, student categories/groups/documents,
+  chapters/topics, departments/job letters, date sheet, bank
+  challan, reminder schedule, Excel exports, owner reports.
+- Alembic 014. Paid items documented as later decisions only.
+
+## [1.9.0] - 2026-12-25 — Phase 7 platform + new design
+
+- Design system: clean light canvas, white rounded-3xl cards, black
+  slim icon sidebar, pill tabs (black active), black pill buttons,
+  pastel icon badges/charts, striped progress, big bold numbers.
+- Teacher + student portals, custom roles/permissions, auto
+  credentials, login report + IP filter.
+- Themes, custom fields, report layouts, module toggles, school
+  website CMS, online admissions + letters, enquiry CRM.
+- Auto timetable generator, behaviour/skills, question bank + paper
+  generator, online MCQ exams with auto-marking.
+- Chart of accounts/journal/balance sheet, email templates/queue,
+  internal chat + file sharing, front-office logs, store/POS,
+  hostel, custom report builder, backup scheduling, public API
+  keys, help centre, Android SMS gateway design doc.
+- Alembic 013. Paid items remain later decisions (zero budget).
+
 ## [1.8.0] - 2026-12-25 — Phase 6 school operations (eSkooly parity)
 
 - Certificates: editable templates (character/bonafide/leaving/merit),

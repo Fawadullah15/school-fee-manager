@@ -8,17 +8,10 @@ export interface TableProps {
 
 export const Table: React.FC<TableProps> = ({ children, className = "", style }) => {
   return (
-    <div style={{ width: "100%", overflowX: "auto", border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)" }}>
+    <div className="table-wrap">
       <table
         className={`data-table ${className}`.trim()}
-        style={{
-          width: "100%",
-          borderCollapse: "collapse",
-          textAlign: "left",
-          fontSize: "0.875rem",
-          backgroundColor: "#FFFFFF",
-          ...style,
-        }}
+        style={style}
       >
         {children}
       </table>
@@ -29,16 +22,7 @@ export const Table: React.FC<TableProps> = ({ children, className = "", style })
 export const Thead: React.FC<TableProps> = ({ children, className = "", style }) => {
   return (
     <thead
-      style={{
-        backgroundColor: "var(--color-surface)",
-        borderBottom: "1px solid var(--color-border)",
-        color: "var(--color-text-secondary)",
-        fontSize: "0.75rem",
-        fontWeight: 600,
-        textTransform: "uppercase",
-        letterSpacing: "0.04em",
-        ...style,
-      }}
+      style={style}
       className={className}
     >
       {children}
@@ -58,18 +42,8 @@ export const Tr: React.FC<React.HTMLAttributes<HTMLTableRowElement>> = ({
 }) => {
   return (
     <tr
-      style={{
-        borderBottom: "1px solid var(--color-border)",
-        transition: "background-color 0.1s ease",
-        ...style,
-      }}
+      style={style}
       className={className}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = "var(--color-surface)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = "transparent";
-      }}
       {...props}
     >
       {children}
@@ -85,11 +59,7 @@ export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({
 }) => {
   return (
     <th
-      style={{
-        padding: "0.75rem 1rem",
-        fontWeight: 600,
-        ...style,
-      }}
+      style={style}
       className={className}
       {...props}
     >
@@ -106,11 +76,7 @@ export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({
 }) => {
   return (
     <td
-      style={{
-        padding: "0.875rem 1rem",
-        color: "var(--color-text)",
-        ...style,
-      }}
+      style={style}
       className={className}
       {...props}
     >

@@ -50,7 +50,7 @@ export const Modal: React.FC<ModalProps> = ({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.55)",
+        backgroundColor: "rgba(12, 13, 15, 0.52)",
         backdropFilter: "blur(3px)",
         display: "flex",
         alignItems: "center",
@@ -69,8 +69,8 @@ export const Modal: React.FC<ModalProps> = ({
         className="modal-container"
         style={{
           backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-md)",
-          boxShadow: "var(--shadow-md)",
+          borderRadius: "var(--radius-xl)",
+          boxShadow: "var(--shadow-lg)",
           border: "1px solid var(--color-border)",
           width: "100%",
           maxWidth: maxWidth,
@@ -85,26 +85,24 @@ export const Modal: React.FC<ModalProps> = ({
         <div
           className="modal-header"
           style={{
-            padding: "1rem 1.25rem",
-            borderBottom: "1px solid var(--color-border)",
+            padding: "1.35rem 1.6rem 0.6rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
           }}
         >
-          <div style={{ fontWeight: 600, fontSize: "1rem", color: "var(--color-text)" }}>
+          <div style={{ fontWeight: 800, fontSize: "1.15rem", letterSpacing: "-0.02em", color: "var(--color-text)" }}>
             {title}
           </div>
           <button
             onClick={onClose}
             className="no-print"
             style={{
-              padding: "4px",
-              borderRadius: "var(--radius-sm)",
-              color: "var(--color-text-secondary)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              width: "44px", height: "44px", flexShrink: 0,
+              borderRadius: "var(--radius-full)",
+              backgroundColor: "var(--color-surface-soft)",
+              color: "var(--color-text)",
+              display: "flex", alignItems: "center", justifyContent: "center",
             }}
             aria-label="Close modal"
           >
@@ -113,19 +111,20 @@ export const Modal: React.FC<ModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="modal-body" style={{ padding: "1.25rem", overflowY: "auto", flex: 1 }}>{children}</div>
+        <div className="modal-body" style={{ padding: "1rem 1.6rem 1.6rem", overflowY: "auto", flex: 1 }}>{children}</div>
 
         {/* Footer */}
         {footer && (
           <div
             className="modal-footer"
             style={{
-              padding: "0.875rem 1.25rem",
+              padding: "1rem 1.6rem 1.35rem",
               borderTop: "1px solid var(--color-border)",
               backgroundColor: "var(--color-surface)",
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
+              flexWrap: "wrap",
               gap: "0.75rem",
             }}
           >

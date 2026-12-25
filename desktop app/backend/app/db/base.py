@@ -38,6 +38,12 @@ from backend.app.models.phase5 import HomeworkEntry, LeaveApplication
 
 from backend.app.models.phase6a import CertificateTemplate, IssuedCertificate, IdCardProfile, AdmitCard
 from backend.app.models.phase6b import StudyMaterialEntry, StaffAttendanceRecord, StudentQrCode, ExamSeatPlan, ExamSeatAssignment, ExamAttendanceRecord
+from backend.app.models.phase8a import HomeworkSubmission, StaffBirthday, AppNotification, NotificationRead, PushSubscription
+from backend.app.models.phase8b import AcademicSession, Holiday, StudentCategory, StudentCategoryMember, StudentGroup, StudentGroupMember, StudentDocument, SubjectChapter, ChapterTopic, Department, JobLetter, DateSheetEntry, ChallanSetting, ReminderRule, ReminderLog
+from backend.app.models.phase7a import TeacherAccount, StudentAccount, TeacherClassAssignment, CustomRole, UserCustomRole, LoginAttemptLog, IpFilterSetting, IpAccessRule
+from backend.app.models.phase7b import ThemeSetting, ReportLayoutSetting, ModuleToggle, WebsiteProfile, WebsiteSection, CustomFieldDefinition, CustomFieldValue, AdmissionApplication, Enquiry, EnquiryFollowUp
+from backend.app.models.phase7c import TimetableGenerationRun, BehaviourRecord, QuestionBankItem, GeneratedPaper, OnlineExam, OnlineExamAttempt
+from backend.app.models.phase7d import ChartAccount, JournalEntry, JournalLine, EmailTemplate, EmailQueueItem, ChatChannel, ChatMessage, FrontOfficeLog, StoreProduct, StoreSale, StoreSaleItem, HostelDorm, HostelRoom, HostelAllocation, ReportDefinition, BackupSchedule, ApiKey, HelpArticle
 from backend.app.models.phase6c import LibraryBook, LibraryMember, LibraryIssue, InventoryCategory, InventorySupplier, InventoryItem, InventoryMovement
 
 __all__ = [
@@ -82,6 +88,8 @@ __all__ = [
     "LeaveApplication",
     "CertificateTemplate","IssuedCertificate","IdCardProfile","AdmitCard",
     "StudyMaterialEntry","StaffAttendanceRecord","StudentQrCode","ExamSeatPlan","ExamSeatAssignment","ExamAttendanceRecord",
+    "HomeworkSubmission","StaffBirthday","AppNotification","NotificationRead","PushSubscription","AcademicSession","Holiday","StudentCategory","StudentCategoryMember","StudentGroup","StudentGroupMember","StudentDocument","SubjectChapter","ChapterTopic","Department","JobLetter","DateSheetEntry","ChallanSetting","ReminderRule","ReminderLog",
+    "TeacherAccount","StudentAccount","TeacherClassAssignment","CustomRole","UserCustomRole","LoginAttemptLog","IpFilterSetting","IpAccessRule","ThemeSetting","ReportLayoutSetting","ModuleToggle","WebsiteProfile","WebsiteSection","CustomFieldDefinition","CustomFieldValue","AdmissionApplication","Enquiry","EnquiryFollowUp","TimetableGenerationRun","BehaviourRecord","QuestionBankItem","GeneratedPaper","OnlineExam","OnlineExamAttempt","ChartAccount","JournalEntry","JournalLine","EmailTemplate","EmailQueueItem","ChatChannel","ChatMessage","FrontOfficeLog","StoreProduct","StoreSale","StoreSaleItem","HostelDorm","HostelRoom","HostelAllocation","ReportDefinition","BackupSchedule","ApiKey","HelpArticle",
     "LibraryBook","LibraryMember","LibraryIssue","InventoryCategory","InventorySupplier","InventoryItem","InventoryMovement",
 ]
 

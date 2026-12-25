@@ -26,7 +26,7 @@ stays OFF until the owner turns it on.
   library and inventory — all live, tenant-scoped (Alembic 012).
   eSkooly catalogue: ~/workspace/sfm-eskooly/FEATURE_CATALOGUE.md
 
-## Phase 7 — Growth
+## Phase 7 — Growth (complete 2026-12-25, incl. design system pass)
 
 - Admission CRM: enquiries, follow-ups, conversion to students.
 - Fee reminder schedule (planned reminders, free channels first).

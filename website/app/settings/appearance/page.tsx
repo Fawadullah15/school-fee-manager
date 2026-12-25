@@ -38,7 +38,14 @@ export default function AppearanceSettingsPage() {
   // Preset Color Palettes for quick selection by School Admin
   const THEME_PRESETS = [
     {
-      name: "Classic Blue (Default)",
+      name: "Mono Pastel (Default)",
+      primary: "#101114",
+      hover: "#26272C",
+      secondary: "#EEF0F3",
+      accent: "#93C5FD",
+    },
+    {
+      name: "Classic Blue",
       primary: "#2563EB",
       hover: "#1D4ED8",
       secondary: "#EFF6FF",
@@ -583,7 +590,7 @@ export default function AppearanceSettingsPage() {
           onClose={() => setIsResetDialogOpen(false)}
           onConfirm={handleConfirmReset}
           title="Reset Theme to Default?"
-          message="This action will restore the standard factory theme palette (#2563EB Primary, #06B6D4 Accent) and persist it to the database. Are you sure you want to proceed?"
+          message="This action will restore the standard factory theme palette (black primary, pastel blue accent) and persist it to the database. Are you sure you want to proceed?"
           confirmLabel="Reset to Default"
           variant="warning"
           isLoading={isSaving}

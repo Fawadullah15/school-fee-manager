@@ -29,18 +29,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         padding: "3rem 1.5rem",
         textAlign: "center",
         backgroundColor: "#FFFFFF",
-        borderRadius: "var(--radius-md)",
-        border: "1px dashed var(--color-border)",
+        borderRadius: "var(--radius-lg)",
+        border: "1px dashed var(--color-border-hover)",
         ...style,
       }}
     >
       <div
         style={{
-          width: "48px",
-          height: "48px",
+          width: "58px",
+          height: "58px",
           borderRadius: "var(--radius-full)",
-          backgroundColor: "var(--color-surface)",
-          color: "var(--color-text-secondary)",
+          backgroundColor: "var(--pastel-blue-bg)",
+          color: "var(--pastel-blue-text)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -49,7 +49,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       >
         {icon || <FolderOpen size={24} />}
       </div>
-      <h4 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.25rem" }}>
+      <h4 style={{ fontSize: "1rem", fontWeight: 800, letterSpacing: "-0.01em", color: "var(--color-text)", marginBottom: "0.25rem" }}>
         {title}
       </h4>
       {description && (

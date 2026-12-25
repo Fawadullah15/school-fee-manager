@@ -24,7 +24,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             htmlFor={selectId}
             style={{
               fontSize: "0.8125rem",
-              fontWeight: 500,
+              fontWeight: 600,
               color: "var(--color-text)",
             }}
           >
@@ -38,8 +38,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             className={`form-select ${error ? "has-error" : ""} ${className}`.trim()}
             style={{
               width: "100%",
-              padding: "0.5rem 2.25rem 0.5rem 0.75rem",
-              borderRadius: "var(--radius-sm)",
+              paddingBlock: "0.65rem", paddingInlineStart: "1rem", paddingInlineEnd: "2.5rem", minHeight: "46px",
+              borderRadius: "var(--radius-input)",
               border: `1px solid ${error ? "var(--color-error)" : "var(--color-border)"}`,
               backgroundColor: "#FFFFFF",
               color: "var(--color-text)",
@@ -52,8 +52,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             }}
             onFocus={(e) => {
               if (!error) {
-                e.currentTarget.style.borderColor = "var(--color-primary)";
-                e.currentTarget.style.boxShadow = "0 0 0 2px var(--color-secondary)";
+                e.currentTarget.style.borderColor = "var(--color-ink)";
+                e.currentTarget.style.boxShadow = "0 0 0 3px rgba(16,17,20,0.10)";
               }
             }}
             onBlur={(e) => {
@@ -73,7 +73,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <span
             style={{
               position: "absolute",
-              right: "0.75rem",
+              insetInlineEnd: "0.9rem",
               display: "inline-flex",
               color: "var(--color-text-secondary)",
               pointerEvents: "none",

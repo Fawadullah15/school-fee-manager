@@ -27,7 +27,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
       <CardHeader
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <Receipt size={18} color="var(--color-primary)" />
+            <span className="icon-badge icon-badge--blue" style={{ width: 36, height: 36 }}><Receipt size={17} aria-hidden="true" /></span>
             <span>{t("recentPaymentLedger")}</span>
           </div>
         }
@@ -38,7 +38,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
               onClick={onRetry}
               style={{
                 fontSize: "0.75rem",
-                color: "var(--color-primary)",
+                color: "var(--color-ink)",
                 display: "flex",
                 alignItems: "center",
                 gap: "0.25rem",
@@ -55,7 +55,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
           )
         }
       />
-      <CardBody style={{ padding: 0 }}>
+      <CardBody style={{ padding: "0 1.1rem 1.2rem" }}>
         {isLoading ? (
           <div style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             <Skeleton height="32px" />
@@ -73,7 +73,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
                 onClick={onRetry}
                 style={{
                   fontSize: "0.8125rem",
-                  color: "var(--color-primary)",
+                  color: "var(--color-ink)",
                   fontWeight: 600,
                 }}
               >
@@ -90,7 +90,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             />
           </div>
         ) : (
-          <Table style={{ border: "none", borderRadius: 0 }}>
+          <Table>
             <Thead>
               <Tr>
                 <Th>Receipt #</Th>
@@ -104,8 +104,8 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             <Tbody>
               {payments.map((p) => (
                 <Tr key={p.id}>
-                  <Td>
-                    <code style={{ fontSize: "0.8rem", color: "var(--color-primary)", fontWeight: 600 }}>
+                  <Td style={{ whiteSpace: "nowrap" }}>
+                    <code style={{ fontSize: "0.8rem", color: "var(--color-ink)", fontWeight: 600 }}>
                       {p.id}
                     </code>
                   </Td>
@@ -119,13 +119,13 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
                       </div>
                     )}
                   </Td>
-                  <Td style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem" }}>
+                  <Td style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem", whiteSpace: "nowrap" }}>
                     {p.admission_no}
                   </Td>
-                  <Td style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem" }}>
+                  <Td style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem", whiteSpace: "nowrap" }}>
                     {p.formatted_date}
                   </Td>
-                  <Td>
+                  <Td style={{ whiteSpace: "nowrap" }}>
                     <strong style={{ color: "var(--color-text)", fontSize: "0.875rem" }}>
                       {p.formatted_amount}
                     </strong>

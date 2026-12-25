@@ -90,7 +90,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               pointerEvents: "auto",
               backgroundColor: "#FFFFFF",
               border: `1px solid var(--color-border)`,
-              borderLeft: `4px solid ${
+              borderInlineStart: `5px solid ${
                 t.variant === "success"
                   ? "var(--color-success)"
                   : t.variant === "error"
@@ -99,8 +99,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   ? "var(--color-warning)"
                   : "var(--color-info)"
               }`,
-              borderRadius: "var(--radius-sm)",
-              padding: "0.875rem 1rem",
+              borderRadius: "var(--radius-md)",
+              padding: "1rem 1.15rem",
               boxShadow: "var(--shadow-md)",
               display: "flex",
               alignItems: "flex-start",
@@ -123,8 +123,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               onClick={() => removeToast(t.id)}
               style={{
                 color: "var(--color-text-muted)",
-                padding: "2px",
-                borderRadius: "4px",
+                width: "32px", height: "32px", flexShrink: 0,
+                borderRadius: "var(--radius-full)",
+                backgroundColor: "var(--color-surface-soft)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",

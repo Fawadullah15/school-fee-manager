@@ -1,0 +1,110 @@
+"use client";
+/** Phase 7D: Internal staff chat channels, messages and file-link sharing. */
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AppShell } from "@/components/layout/AppShell";
+import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/Toast";
+import { getChannels, createChannel, getMessages, postMessage } from "@/lib/phase7d-api";
+
+const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
+
+export default function ChatPage() {
+  const { success, error } = useToast();
+  const [channels, setChannels] = useState<any[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [name, setName] = useState("");
+  const [draft, setDraft] = useState({ body: "", file_url: "", file_name: "" });
+  const [busy, setBusy] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const loadChannels = useCallback(async () => {
+    try {
+      const c = await getChannels();
+      setChannels(c);
+      setActive((prev) => prev ?? (c[0]?.id ?? null));
+    } catch { error("Could not load channels"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { loadChannels(); }, [loadChannels]);
+
+  const loadMessages = useCallback(async () => {
+    if (!active) return;
+    try { setMessages(await getMessages(active)); } catch { /* keep old */ }
+  }, [active]);
+  useEffect(() => {
+    loadMessages();
+    const t = setInterval(loadMessages, 10000); // simple polling, no paid service
+    return () => clearInterval(t);
+  }, [loadMessages]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const run = async (fn: () => Promise<any>, msg: string) => {
+    setBusy(true);
+    try { await fn(); success(msg); }
+    catch (e: any) { error(e?.message || "Action failed"); }
+    setBusy(false);
+  };
+
+  return (
+    <AppShell>
+      <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
+        <h1 className="text-2xl font-bold">Staff Chat</h1>
+        <div className="grid md:grid-cols-[280px_1fr] gap-4">
+          <div className="border rounded bg-white p-4 space-y-3">
+            <h2 className="font-semibold">Channels</h2>
+            {channels.map((c) => (
+              <button key={c.id} onClick={() => setActive(c.id)}
+                className={`block w-full text-left rounded px-3 py-2 min-h-[44px] ${
+                  active === c.id ? "bg-blue-600 text-white" : "bg-gray-100"}`}>
+                #{c.name} <span className="text-xs opacity-75">({c.message_count})</span>
+              </button>))}
+            {!channels.length && <p className="text-sm text-gray-500">No channels yet.</p>}
+            <form onSubmit={(e) => { e.preventDefault();
+              run(async () => { await createChannel({ name }); setName(""); loadChannels(); },
+                "Channel created"); }}>
+              <label className="text-sm">New channel<input required className={inputCls} value={name}
+                onChange={(e) => setName(e.target.value)} placeholder="teachers" /></label>
+              <Button type="submit" disabled={busy} className="mt-2">Create Channel</Button>
+            </form>
+          </div>
+
+          <div className="border rounded bg-white p-4 flex flex-col min-h-[480px]">
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+              {messages.map((m) => (
+                <div key={m.id} className="text-sm">
+                  <div className="font-semibold">{m.sender_name}{" "}
+                    <span className="text-gray-400 font-normal">
+                      {m.created_at ? new Date(m.created_at).toLocaleString() : ""}</span></div>
+                  {m.body && <div className="whitespace-pre-wrap">{m.body}</div>}
+                  {m.file_url && <a className="text-blue-600 underline" href={m.file_url}
+                    target="_blank" rel="noreferrer">📎 {m.file_name || m.file_url}</a>}
+                </div>))}
+              {!messages.length && <p className="text-sm text-gray-500">
+                {active ? "No messages yet. Say salaam!" : "Create or select a channel."}</p>}
+              <div ref={bottomRef} />
+            </div>
+            <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault();
+              if (!active) return;
+              run(async () => {
+                await postMessage(active, { body: draft.body || undefined,
+                  file_url: draft.file_url || undefined, file_name: draft.file_name || undefined });
+                setDraft({ body: "", file_url: "", file_name: "" }); loadMessages();
+              }, "Sent"); }}>
+              <label className="text-sm">Message<textarea className={inputCls} rows={2} value={draft.body}
+                onChange={(e) => setDraft({ ...draft, body: e.target.value })} /></label>
+              <div className="grid sm:grid-cols-2 gap-2">
+                <label className="text-sm">File link (optional)<input className={inputCls} value={draft.file_url}
+                  onChange={(e) => setDraft({ ...draft, file_url: e.target.value })}
+                  placeholder="https://…/timetable.pdf" /></label>
+                <label className="text-sm">File name<input className={inputCls} value={draft.file_name}
+                  onChange={(e) => setDraft({ ...draft, file_name: e.target.value })} /></label>
+              </div>
+              <Button type="submit" disabled={busy || !active}>Send</Button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

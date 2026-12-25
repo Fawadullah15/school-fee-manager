@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/components/ui/Toast";
+import { Lock } from "lucide-react";
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -46,13 +47,15 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
       title="Staff Sign In"
       maxWidth="448px"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="text-center pb-2 border-b border-[var(--border-color)]">
-          <div className="w-12 h-12 rounded-full bg-[var(--primary-color)] text-white flex items-center justify-center mx-auto mb-2 text-xl font-bold">
-            🔒
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.15rem" }}>
+        <div className="auth-hero">
+          <div className="auth-hero-badge">
+            <Lock size={24} aria-hidden="true" />
           </div>
-          <h3 className="text-lg font-bold text-[var(--text-main)]">School Fee Management</h3>
-          <p className="text-xs text-[var(--text-muted)]">Enter your staff credentials to continue</p>
+          <h3 style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.02em" }}>School Fee Management</h3>
+          <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem" }}>
+            Enter your staff credentials to continue
+          </p>
         </div>
 
         <Input
@@ -83,7 +86,7 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
             name="pin"
             data-lpignore="true"
           />
-          <p className="text-xs text-[var(--text-muted)] mt-1">4 to 8 digit numeric security PIN</p>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>4 to 8 digit numeric security PIN</p>
         </div>
 
 
@@ -99,16 +102,17 @@ export function LoginModal({ isOpen, onClose }: LoginModalProps) {
             autoComplete="one-time-code"
             name="totp_code"
           />
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>
             Only needed if you turned on two-step verification. Leave blank otherwise.
           </p>
         </div>
 
-        <div className="pt-2">
+        <div style={{ paddingTop: "0.35rem" }}>
           <Button
             type="submit"
             variant="primary"
-            className="w-full justify-center py-2.5 text-base font-semibold"
+            size="lg"
+            style={{ width: "100%" }}
             isLoading={isLoading}
           >
             Sign In

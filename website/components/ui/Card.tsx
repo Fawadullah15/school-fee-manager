@@ -30,7 +30,7 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
   return (
     <div className={`card-header ${className}`.trim()}>
       <div>
-        <h3 style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--color-text)" }}>
+        <h3 style={{ fontSize: "1.08rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)" }}>
           {title}
         </h3>
         {subtitle && (

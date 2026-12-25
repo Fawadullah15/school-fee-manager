@@ -25,13 +25,23 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
   const partialPct = feeStatus?.partial_percentage || 0;
   const unpaidPct = feeStatus?.unpaid_percentage || 0;
   const hasData = (feeStatus?.total_billed_amount || 0) > 0;
+  // Pastel donut geometry (paid = green, partial = amber, unpaid = pink).
+  const R = 52;
+  const CIRC = 2 * Math.PI * R;
+  const seg = (pct: number) => (Math.max(0, Math.min(100, pct)) / 100) * CIRC;
+  const donutSegs = [
+    { pct: paidPct, color: "var(--chart-green)", label: t("paid") },
+    { pct: partialPct, color: "var(--chart-amber)", label: t("partial") },
+    { pct: unpaidPct, color: "var(--chart-pink)", label: t("unpaid") },
+  ];
+  let donutOffset = 0;
 
   return (
     <Card>
       <CardHeader
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <PieChart size={18} color="var(--color-primary)" />
+            <span className="icon-badge icon-badge--lavender" style={{ width: 36, height: 36 }}><PieChart size={17} aria-hidden="true" /></span>
             <span>{t("feeStatusDistribution")}</span>
           </div>
         }
@@ -42,7 +52,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
               onClick={onRetry}
               style={{
                 fontSize: "0.75rem",
-                color: "var(--color-primary)",
+                color: "var(--color-ink)",
                 display: "flex",
                 alignItems: "center",
                 gap: "0.25rem",
@@ -70,7 +80,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
             </div>
           </div>
         ) : error ? (
-          <div style={{ padding: "1.5rem", textAlign: "center", backgroundColor: "var(--color-error-light)", borderRadius: "var(--radius-sm)" }}>
+          <div style={{ padding: "1.5rem", textAlign: "center", backgroundColor: "var(--color-error-light)", borderRadius: "var(--radius-md)" }}>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-error)", marginBottom: "0.75rem" }}>
               Unable to load fee distribution metrics.
             </p>
@@ -79,7 +89,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 onClick={onRetry}
                 style={{
                   fontSize: "0.75rem",
-                  color: "var(--color-primary)",
+                  color: "var(--color-ink)",
                   fontWeight: 600,
                 }}
               >
@@ -90,143 +100,86 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
             
-            {/* Horizontal Progress Bar */}
-            <div
-              style={{
-                width: "100%",
-                height: "16px",
-                borderRadius: "var(--radius-full)",
-                backgroundColor: "var(--color-surface)",
-                border: "1px solid var(--color-border)",
-                display: "flex",
-                overflow: "hidden",
-              }}
-            >
-              {hasData ? (
-                <>
-                  <div
-                    style={{
-                      width: `${paidPct}%`,
-                      backgroundColor: "var(--color-success)",
-                      transition: "width 0.4s ease",
-                    }}
-                    title={`Paid: ${paidPct}%`}
-                  />
-                  <div
-                    style={{
-                      width: `${partialPct}%`,
-                      backgroundColor: "var(--color-warning)",
-                      transition: "width 0.4s ease",
-                    }}
-                    title={`Partially Paid: ${partialPct}%`}
-                  />
-                  <div
-                    style={{
-                      width: `${unpaidPct}%`,
-                      backgroundColor: "var(--color-error)",
-                      transition: "width 0.4s ease",
-                    }}
-                    title={`Unpaid: ${unpaidPct}%`}
-                  />
-                </>
-              ) : (
+            {/* Pastel donut + striped stacked progress */}
+            <div className="donut-wrap">
+              <svg
+                width="132" height="132" viewBox="0 0 132 132" role="img"
+                aria-label={`${t("paid")} ${paidPct}%, ${t("partial")} ${partialPct}%, ${t("unpaid")} ${unpaidPct}%`}
+                style={{ flexShrink: 0, transform: "rotate(-90deg)" }}
+              >
+                <circle cx="66" cy="66" r={R} fill="none" stroke="var(--chart-track)" strokeWidth="17" />
+                {hasData && donutSegs.map((d) => {
+                  const len = seg(d.pct);
+                  const el = len > 0 ? (
+                    <circle
+                      key={d.label} cx="66" cy="66" r={R} fill="none"
+                      stroke={d.color} strokeWidth="17" strokeLinecap="round"
+                      strokeDasharray={`${Math.max(0, len - 3)} ${CIRC - Math.max(0, len - 3)}`}
+                      strokeDashoffset={-donutOffset}
+                    >
+                      <title>{`${d.label}: ${d.pct}%`}</title>
+                    </circle>
+                  ) : null;
+                  donutOffset += len;
+                  return el;
+                })}
+                <text x="66" y="63" textAnchor="middle" className="donut-center-label"
+                  style={{ transform: "rotate(90deg)", transformOrigin: "66px 66px" }}>
+                  {paidPct}%
+                </text>
+                <text x="66" y="80" textAnchor="middle" className="donut-center-sub"
+                  style={{ transform: "rotate(90deg)", transformOrigin: "66px 66px" }}>
+                  {t("paid")}
+                </text>
+              </svg>
+
+              <div style={{ flex: 1, minWidth: "200px", display: "flex", flexDirection: "column", gap: "0.7rem" }}>
                 <div
-                  style={{
-                    width: "100%",
-                    backgroundColor: "var(--color-border)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "0.65rem",
-                    color: "var(--color-text-muted)",
-                  }}
+                  className="progress-track" role="img"
+                  aria-label={`${t("paid")} ${paidPct}%, ${t("partial")} ${partialPct}%, ${t("unpaid")} ${unpaidPct}%`}
+                  style={{ height: "18px" }}
                 >
-                  No billing cycle generated yet
+                  {hasData ? (
+                    <>
+                      <div className="progress-fill progress-fill--green" style={{ width: `${paidPct}%`, borderRadius: 0 }} title={`${t("paid")}: ${paidPct}%`} />
+                      <div className="progress-fill progress-fill--amber" style={{ width: `${partialPct}%`, borderRadius: 0 }} title={`${t("partial")}: ${partialPct}%`} />
+                      <div className="progress-fill progress-fill--pink" style={{ width: `${unpaidPct}%`, borderRadius: 0 }} title={`${t("unpaid")}: ${unpaidPct}%`} />
+                    </>
+                  ) : (
+                    <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.68rem", color: "var(--color-text-muted)", fontWeight: 600 }}>
+                      No billing cycle generated yet
+                    </div>
+                  )}
                 </div>
-              )}
+                <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)" }}>
+                  {t("collected")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency(feeStatus?.paid_amount || 0)}</strong>
+                  {" · "}{t("remaining")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency((feeStatus?.partial_amount || 0) + (feeStatus?.unpaid_amount || 0))}</strong>
+                </p>
+              </div>
             </div>
 
-            {/* 3 Status Detail Cards */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
-              
-              {/* Paid */}
-              <div
-                style={{
-                  padding: "0.75rem",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--color-success-light)",
-                  border: "1px solid var(--color-success-border)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-success)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                    <CheckCircle2 size={12} />
-                    <span>{t("paid")}</span>
-                  </span>
-                  <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-success)" }}>
-                    {paidPct}%
-                  </span>
+            {/* 3 pastel status tiles */}
+            <div className="fee-tiles">
+              {[
+                { key: "paid", cls: "fee-tile--paid", icon: <CheckCircle2 size={13} aria-hidden="true" />, label: t("paid"), pct: paidPct, amount: feeStatus?.paid_amount || 0, count: feeStatus?.paid_count || 0, color: "var(--pastel-green-text)" },
+                { key: "partial", cls: "fee-tile--partial", icon: <AlertTriangle size={13} aria-hidden="true" />, label: t("partial"), pct: partialPct, amount: feeStatus?.partial_amount || 0, count: feeStatus?.partial_count || 0, color: "var(--pastel-amber-text)" },
+                { key: "unpaid", cls: "fee-tile--unpaid", icon: <AlertCircle size={13} aria-hidden="true" />, label: t("unpaid"), pct: unpaidPct, amount: feeStatus?.unpaid_amount || 0, count: feeStatus?.unpaid_count || 0, color: "var(--pastel-pink-text)" },
+              ].map((tile) => (
+                <div key={tile.key} className={`fee-tile ${tile.cls}`}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.35rem" }}>
+                    <span style={{ fontSize: "0.75rem", fontWeight: 700, color: tile.color, display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                      {tile.icon}<span>{tile.label}</span>
+                    </span>
+                    <span style={{ fontSize: "0.85rem", fontWeight: 800, color: tile.color }}>{tile.pct}%</span>
+                  </div>
+                  <div style={{ fontSize: "1.12rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={formatCurrency(tile.amount)}>
+                    {formatCurrency(tile.amount)}
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
+                    {tile.count} students
+                  </div>
                 </div>
-                <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  {formatCurrency(feeStatus?.paid_amount || 0)}
-                </div>
-                <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {feeStatus?.paid_count || 0} students
-                </div>
-              </div>
-
-              {/* Partial */}
-              <div
-                style={{
-                  padding: "0.75rem",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--color-warning-light)",
-                  border: "1px solid var(--color-warning-border)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-warning)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                    <AlertTriangle size={12} />
-                    <span>{t("partial")}</span>
-                  </span>
-                  <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-warning)" }}>
-                    {partialPct}%
-                  </span>
-                </div>
-                <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  {formatCurrency(feeStatus?.partial_amount || 0)}
-                </div>
-                <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {feeStatus?.partial_count || 0} students
-                </div>
-              </div>
-
-              {/* Unpaid */}
-              <div
-                style={{
-                  padding: "0.75rem",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--color-error-light)",
-                  border: "1px solid var(--color-error-border)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.25rem" }}>
-                  <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-error)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                    <AlertCircle size={12} />
-                    <span>{t("unpaid")}</span>
-                  </span>
-                  <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-error)" }}>
-                    {unpaidPct}%
-                  </span>
-                </div>
-                <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  {formatCurrency(feeStatus?.unpaid_amount || 0)}
-                </div>
-                <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {feeStatus?.unpaid_count || 0} students
-                </div>
-              </div>
-
+              ))}
             </div>
 
           </div>

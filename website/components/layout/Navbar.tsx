@@ -13,9 +13,14 @@ import { useAuth } from "@/lib/auth-context";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { useLanguage } from "@/lib/i18n-context";
-import { Languages } from "lucide-react";
+import { Languages, Menu } from "lucide-react";
 
-export const Navbar: React.FC = () => {
+export interface NavbarProps {
+  /** Opens the mobile navigation drawer. */
+  onMenuClick?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
   const pathname = usePathname();
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -109,51 +114,37 @@ export const Navbar: React.FC = () => {
   const meta = getPageMeta();
 
   return (
-    <header
-      style={{
-        height: "var(--navbar-height)",
-        backgroundColor: "#FFFFFF",
-        borderBottom: "1px solid var(--color-border)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "0 2rem",
-        position: "sticky",
-        top: 0,
-        zIndex: 30,
-      }}
-    >
-      {/* Title / Context */}
-      <div>
-        <h2 style={{ fontSize: "1.125rem", fontWeight: 600, color: "var(--color-text)" }}>
-          {meta.title}
-        </h2>
-        <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-          {meta.subtitle}
+    <header className="app-navbar">
+      {/* Mobile menu + title / context */}
+      <div style={{ display: "flex", alignItems: "center", gap: "0.85rem", minWidth: 0 }}>
+        <button
+          type="button"
+          className="navbar-icon-btn"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+        <div style={{ minWidth: 0 }}>
+          <h2 className="navbar-title">{meta.title}</h2>
+          <div className="navbar-subtitle">{meta.subtitle}</div>
         </div>
       </div>
 
-      {/* Right Status Actions */}
-      <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-        {/* Language toggle (English / Urdu RTL) */}
+      {/* Right status actions */}
+      <div className="navbar-actions">
         <button
           type="button"
+          className="navbar-pill-btn"
           onClick={toggleLanguage}
           aria-label={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
           title={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
-          style={{
-            display: "flex", alignItems: "center", gap: "0.4rem",
-            padding: "0.4rem 0.7rem", borderRadius: "var(--radius-sm)",
-            border: "1px solid var(--color-border)", backgroundColor: "var(--color-surface)",
-            color: "var(--color-text)", fontSize: "0.8125rem", fontWeight: 600, cursor: "pointer",
-          }}
         >
           <Languages size={15} aria-hidden="true" />
           <span>{language === "ur" ? "English" : "اردو"}</span>
         </button>
 
-        {/* Backend Status Indicator */}
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <span className="navbar-status-badge">
           {loading && !health ? (
             <Badge variant="warning" icon={<RefreshCw size={12} className="spin-animate" />}>
               Checking API...
@@ -173,90 +164,38 @@ export const Navbar: React.FC = () => {
               System Online
             </Badge>
           )}
-        </div>
+        </span>
 
-        {/* Date Display */}
-        <div
-          style={{
-            fontSize: "0.8125rem",
-            color: "var(--color-text-secondary)",
-            paddingLeft: "0.75rem",
-            borderLeft: "1px solid var(--color-border)",
-          }}
-        >
-          {todayFormatted}
-        </div>
+        <div className="navbar-date">{todayFormatted}</div>
 
-        {/* Staff User Badge / Login Trigger */}
         {isAuthenticated && user ? (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              padding: "0.25rem 0.5rem",
-              borderRadius: "var(--radius-sm)",
-              backgroundColor: "var(--color-surface)",
-              border: "1px solid var(--color-border)",
-            }}
-          >
-            <div
-              style={{
-                width: "26px",
-                height: "26px",
-                borderRadius: "var(--radius-full)",
-                backgroundColor: "var(--color-primary)",
-                color: "#FFFFFF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.75rem",
-                fontWeight: 600,
-              }}
-            >
+          <div className="navbar-user">
+            <div className="navbar-avatar" aria-hidden="true">
               {user.name.charAt(0).toUpperCase()}
             </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                {user.name}
-              </span>
-              <span style={{ fontSize: "0.6875rem", color: "var(--color-text-secondary)" }}>
-                {role || "Staff"}
-              </span>
+            <div className="navbar-user-meta">
+              <span className="navbar-user-name">{user.name}</span>
+              <span className="navbar-user-role">{role || "Staff"}</span>
             </div>
             <button
               type="button"
+              className="navbar-logout"
               onClick={logout}
               title={t("logout")}
               aria-label={t("logout")}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: "0.25rem",
-                marginLeft: "0.25rem",
-                color: "var(--color-text-muted)",
-              }}
             >
-              <LogOut size={15} />
+              <LogOut size={15} aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsLoginModalOpen(true)}
-            className="flex items-center gap-1.5"
-          >
-            <LogIn size={14} />
+          <Button variant="primary" size="sm" onClick={() => setIsLoginModalOpen(true)}>
+            <LogIn size={14} aria-hidden="true" />
             <span>Staff Sign In</span>
           </Button>
         )}
       </div>
 
-      {/* Staff Login Modal */}
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
     </header>
   );
 };
-

@@ -1,6 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { PlugZap, KeyRound, Hourglass, Lock } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
@@ -14,47 +16,35 @@ interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const pathname = usePathname();
+
+  // Close the mobile drawer on navigation / Escape.
+  useEffect(() => { setIsDrawerOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsDrawerOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isDrawerOpen]);
   const { user, isAuthenticated, isInitialized, isLoading } = useAuth();
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
 
 
   return (
     <div className="app-container">
-      <Sidebar />
+      <Sidebar isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
       <div className="main-wrapper">
-        <Navbar />
+        <Navbar onMenuClick={() => setIsDrawerOpen(true)} />
         <main className="content-area" id="main-content" tabIndex={-1}>
           {isAuthenticated && isLicensed ? (
             children
           ) : !isBackendConnected && !isLoadingLicense ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "60vh",
-                textAlign: "center",
-                padding: "2rem",
-              }}
-            >
-              <div
-                style={{
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  backgroundColor: "var(--color-surface)",
-                  border: "1px solid #FCA5A5",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.75rem",
-                  marginBottom: "1rem",
-                }}
-              >
-                🔌
+            <div className="card empty-state-card">
+              <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
+                <PlugZap size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
                 Connecting to School Fee Manager Backend
               </h2>
               <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "460px", marginBottom: "1.25rem" }}>
@@ -63,49 +53,17 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <button
                 type="button"
                 onClick={() => refreshLicense()}
-                style={{
-                  backgroundColor: "var(--color-primary)",
-                  color: "#FFFFFF",
-                  border: "none",
-                  padding: "0.6rem 1.25rem",
-                  borderRadius: "var(--radius-sm)",
-                  fontWeight: 600,
-                  fontSize: "0.875rem",
-                  cursor: "pointer",
-                }}
+                className="btn btn-primary"
               >
                 Retry Connection
               </button>
             </div>
           ) : !isLicensed && !isLoadingLicense ? (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "60vh",
-                textAlign: "center",
-                padding: "2rem",
-              }}
-            >
-              <div
-                style={{
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  backgroundColor: "var(--color-surface)",
-                  border: `1px solid ${licenseStatus?.status === "EXPIRED" ? "#FECACA" : "var(--color-border)"}`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.75rem",
-                  marginBottom: "1rem",
-                }}
-              >
-                {licenseStatus?.status === "EXPIRED" ? "⏳" : "🔑"}
+            <div className="card empty-state-card">
+              <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
+                {licenseStatus?.status === "EXPIRED" ? <Hourglass size={26} aria-hidden="true" /> : <KeyRound size={26} aria-hidden="true" />}
               </div>
-              <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
                 {licenseStatus?.status === "EXPIRED" ? "Software License Expired" : "Software Activation Required"}
               </h2>
               <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>
@@ -116,34 +74,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
             </div>
 
           ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                minHeight: "60vh",
-                textAlign: "center",
-                padding: "2rem",
-              }}
-            >
-              <div
-                style={{
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  backgroundColor: "var(--color-surface)",
-                  border: "1px solid var(--color-border)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.75rem",
-                  marginBottom: "1rem",
-                }}
-              >
-                🔒
+            <div className="card empty-state-card">
+              <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
+                <Lock size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
                 Authentication Required
               </h2>
               <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>

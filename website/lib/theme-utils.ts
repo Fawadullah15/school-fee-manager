@@ -7,10 +7,10 @@ export interface ThemeColors {
 }
 
 export const DEFAULT_THEME_COLORS: ThemeColors = {
-  primary_color: "#2563EB",
-  primary_hover_color: "#1D4ED8",
-  secondary_color: "#EFF6FF",
-  accent_color: "#06B6D4",
+  primary_color: "#101114",
+  primary_hover_color: "#26272C",
+  secondary_color: "#EEF0F3",
+  accent_color: "#93C5FD",
   is_custom: false,
 };
 

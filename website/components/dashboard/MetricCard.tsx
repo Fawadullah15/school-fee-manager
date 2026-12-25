@@ -28,24 +28,16 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   isLoading = false,
   error = null,
   onRetry,
-  accentBorderColor,
+  accentBorderColor: _accentBorderColor,
 }) => {
   return (
-    <Card style={{ borderLeft: accentBorderColor ? `4px solid ${accentBorderColor}` : undefined, minWidth: 0 }}>
+    <Card style={{ minWidth: 0 }}>
       <CardBody style={{ minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "0.875rem" }}>
           <div
-            style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "var(--radius-sm)",
-              backgroundColor: iconBg,
-              color: iconColor,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
+            className="icon-badge"
+            style={{ backgroundColor: iconBg, color: iconColor }}
+            aria-hidden="true"
           >
             {icon}
           </div>
@@ -57,8 +49,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 borderRadius: "var(--radius-full)",
                 backgroundColor: "var(--color-surface)",
                 color: "var(--color-text-secondary)",
-                border: "1px solid var(--color-border)",
-                fontWeight: 500,
+                fontWeight: 600,
                 whiteSpace: "nowrap",
               }}
             >
@@ -99,7 +90,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 onClick={onRetry}
                 style={{
                   fontSize: "0.75rem",
-                  color: "var(--color-primary)",
+                  color: "var(--color-ink)",
                   display: "flex",
                   alignItems: "center",
                   gap: "0.25rem",
@@ -113,20 +104,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </div>
         ) : (
           <>
-            <div
-              style={{
-                fontSize: "clamp(1.15rem, 1.4vw, 1.5rem)",
-                fontWeight: 700,
-                color: "var(--color-text)",
-                letterSpacing: "-0.02em",
-                marginTop: "0.25rem",
-                lineHeight: 1.2,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-              title={value}
-            >
+            <div className="stat-number" style={{ marginTop: "0.3rem" }} title={value}>
               {value}
             </div>
             {subtitle && (

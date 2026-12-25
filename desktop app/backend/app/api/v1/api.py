@@ -35,6 +35,12 @@ from backend.app.api.v1.endpoints import (
     phase6a,
     phase6b,
     phase6c,
+    phase7a,
+    phase7b,
+    phase7c,
+    phase7d,
+    phase8a,
+    phase8b,
 )
 
 api_router = APIRouter()
@@ -101,3 +107,38 @@ api_router.include_router(phase6a.admit_cards_router, prefix="/admit-cards", tag
 api_router.include_router(phase6b.router, tags=["Study Material, Staff/QR Attendance, Exam Reports (Phase 6)"])
 api_router.include_router(phase6c.library_router, prefix="/library", tags=["Library (Phase 6)"])
 api_router.include_router(phase6c.inventory_router, prefix="/inventory", tags=["Inventory (Phase 6)"])
+
+api_router.include_router(phase7a.router, prefix="/phase7a", tags=["Teacher/Student Portals, Roles (Phase 7)"])
+api_router.include_router(phase7b.public_router, prefix="/public", tags=["Public School Website (Phase 7)"])
+api_router.include_router(phase7b.customization_router, prefix="/customization", tags=["Customization (Phase 7)"])
+api_router.include_router(phase7b.website_router, prefix="/website-cms", tags=["School Website CMS (Phase 7)"])
+api_router.include_router(phase7b.admissions_router, prefix="/admissions", tags=["Online Admissions (Phase 7)"])
+api_router.include_router(phase7b.enquiries_router, prefix="/enquiries", tags=["Enquiry CRM (Phase 7)"])
+api_router.include_router(phase7c.timetable_generator_router, prefix="/timetable-generator", tags=["Timetable Generator (Phase 7)"])
+api_router.include_router(phase7c.behaviour_router, prefix="/behaviour", tags=["Behaviour & Skills (Phase 7)"])
+api_router.include_router(phase7c.question_bank_router, prefix="/question-bank", tags=["Question Bank & Papers (Phase 7)"])
+api_router.include_router(phase7c.online_exams_router, prefix="/online-exams", tags=["Online Exams (Phase 7)"])
+api_router.include_router(phase7d.accounts_router, prefix="/accounts", tags=["Accounts (Phase 7)"])
+api_router.include_router(phase7d.email_router, prefix="/email", tags=["Email Templates (Phase 7)"])
+api_router.include_router(phase7d.chat_router, prefix="/chat", tags=["Internal Chat (Phase 7)"])
+api_router.include_router(phase7d.front_office_router, prefix="/front-office", tags=["Front Office (Phase 7)"])
+api_router.include_router(phase7d.store_router, prefix="/store", tags=["Store & POS (Phase 7)"])
+api_router.include_router(phase7d.hostel_router, prefix="/hostel", tags=["Hostel (Phase 7)"])
+api_router.include_router(phase7d.report_builder_router, prefix="/report-builder", tags=["Report Builder (Phase 7)"])
+api_router.include_router(phase7d.backup_schedule_router, prefix="/backup-schedule", tags=["Backup Schedule (Phase 7)"])
+api_router.include_router(phase7d.api_keys_router, prefix="/api-keys", tags=["Public API Keys (Phase 7)"])
+api_router.include_router(phase7d.public_router, prefix="/public-api", tags=["Public API (Phase 7)"])
+api_router.include_router(phase7d.help_router, prefix="/help", tags=["Help Centre (Phase 7)"])
+
+api_router.include_router(phase8a.homework_submissions_router, prefix="/homework-submissions", tags=["Homework Submissions (Phase 8)"])
+api_router.include_router(phase8a.birthdays_router, prefix="/birthdays", tags=["Birthdays (Phase 8)"])
+api_router.include_router(phase8a.notifications_router, prefix="/notifications", tags=["Notifications (Phase 8)"])
+api_router.include_router(phase8b.academic_setup_router, prefix="/academic-setup", tags=["Academic Setup (Phase 8)"])
+api_router.include_router(phase8b.student_records_router, prefix="/student-records", tags=["Student Records (Phase 8)"])
+api_router.include_router(phase8b.curriculum_router, prefix="/curriculum", tags=["Curriculum (Phase 8)"])
+api_router.include_router(phase8b.departments_router, prefix="/departments", tags=["Departments & Letters (Phase 8)"])
+api_router.include_router(phase8b.date_sheet_router, prefix="/date-sheet", tags=["Date Sheet (Phase 8)"])
+api_router.include_router(phase8b.challan_router, prefix="/challan", tags=["Bank Challan (Phase 8)"])
+api_router.include_router(phase8b.reminders_router, prefix="/reminders", tags=["Reminder Schedule (Phase 8)"])
+api_router.include_router(phase8b.exports_router, prefix="/exports", tags=["Excel Exports (Phase 8)"])
+api_router.include_router(phase8b.owner_reports_router, prefix="/owner-reports", tags=["Owner Reports (Phase 8)"])

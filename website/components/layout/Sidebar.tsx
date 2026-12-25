@@ -226,6 +226,160 @@ const SIDEBAR_LINKS = [
     badge: null,
   },
   {
+    name: "Teacher Portal",
+    labelKey: "teacherPortal" as TranslationKey,
+    href: "/teacher",
+    icon: GraduationCap,
+    badge: null,
+  },
+  {
+    name: "Student Portal",
+    labelKey: "studentPortal" as TranslationKey,
+    href: "/student",
+    icon: BookOpen,
+    badge: null,
+  },
+  {
+    name: "Roles & Access",
+    labelKey: "rolesAccess" as TranslationKey,
+    href: "/roles",
+    icon: Settings,
+    badge: null,
+  },
+  {
+    name: "Admissions",
+    labelKey: "admissions" as TranslationKey,
+    href: "/admissions",
+    icon: Users,
+    badge: null,
+  },
+  {
+    name: "Enquiries",
+    labelKey: "enquiries" as TranslationKey,
+    href: "/enquiries",
+    icon: MessageSquare,
+    badge: null,
+  },
+  {
+    name: "Website CMS",
+    labelKey: "websiteCms" as TranslationKey,
+    href: "/website-cms",
+    icon: Layers,
+    badge: null,
+  },
+  {
+    name: "Customization",
+    labelKey: "customization" as TranslationKey,
+    href: "/customization",
+    icon: Sparkles,
+    badge: null,
+  },
+  {
+    name: "Timetable Generator",
+    labelKey: "timetableGenerator" as TranslationKey,
+    href: "/timetable-generator",
+    icon: CalendarDays,
+    badge: null,
+  },
+  {
+    name: "Behaviour",
+    labelKey: "behaviour" as TranslationKey,
+    href: "/behaviour",
+    icon: Award,
+    badge: null,
+  },
+  {
+    name: "Question Bank",
+    labelKey: "questionBank" as TranslationKey,
+    href: "/question-bank",
+    icon: FolderOpen,
+    badge: null,
+  },
+  {
+    name: "Online Exams",
+    labelKey: "onlineExams" as TranslationKey,
+    href: "/online-exams",
+    icon: ClipboardCheck,
+    badge: null,
+  },
+  {
+    name: "Accounts",
+    labelKey: "accounts" as TranslationKey,
+    href: "/accounts",
+    icon: Wallet,
+    badge: null,
+  },
+  {
+    name: "Chat",
+    labelKey: "chat" as TranslationKey,
+    href: "/chat",
+    icon: MessageSquare,
+    badge: null,
+  },
+  {
+    name: "Front Office",
+    labelKey: "frontOffice" as TranslationKey,
+    href: "/front-office",
+    icon: Receipt,
+    badge: null,
+  },
+  {
+    name: "Store / POS",
+    labelKey: "storePos" as TranslationKey,
+    href: "/store",
+    icon: Package,
+    badge: null,
+  },
+  {
+    name: "Hostel",
+    labelKey: "hostel" as TranslationKey,
+    href: "/hostel",
+    icon: Layers,
+    badge: null,
+  },
+  {
+    name: "Report Builder",
+    labelKey: "reportBuilder" as TranslationKey,
+    href: "/report-builder",
+    icon: BarChart3,
+    badge: null,
+  },
+  {
+    name: "Help Centre",
+    labelKey: "helpCentre" as TranslationKey,
+    href: "/help",
+    icon: BookOpen,
+    badge: null,
+  },
+  {
+    name: "Notifications",
+    labelKey: "notifications" as TranslationKey,
+    href: "/notifications",
+    icon: MessageSquare,
+    badge: null,
+  },
+  {
+    name: "Academic Setup",
+    labelKey: "academicSetup" as TranslationKey,
+    href: "/academic-setup",
+    icon: CalendarDays,
+    badge: null,
+  },
+  {
+    name: "Reminders",
+    labelKey: "reminders" as TranslationKey,
+    href: "/reminders",
+    icon: AlertCircle,
+    badge: null,
+  },
+  {
+    name: "Owner Reports",
+    labelKey: "ownerReports" as TranslationKey,
+    href: "/owner-reports",
+    icon: BarChart3,
+    badge: null,
+  },
+  {
     name: "Expenses",
     labelKey: "expenses" as TranslationKey,
     href: "/expenses",
@@ -234,7 +388,13 @@ const SIDEBAR_LINKS = [
   },
 ];
 
-export const Sidebar: React.FC = () => {
+export interface SidebarProps {
+  /** Mobile drawer open state (desktop rail is always visible). */
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const pathname = usePathname();
   const { theme } = useTheme();
   const { isViewer, isAdministration, isAdmin } = useAuth();
@@ -292,240 +452,62 @@ export const Sidebar: React.FC = () => {
     return pathname.startsWith(href) || (href === "/settings/appearance" && pathname.startsWith("/settings"));
   };
 
-  return (
-    <aside
-      style={{
-        width: "var(--sidebar-width)",
-        backgroundColor: "var(--color-sidebar)",
-        color: "var(--color-sidebar-text)",
-        position: "fixed",
-        top: 0,
-        bottom: 0,
-        left: 0,
-        display: "flex",
-        flexDirection: "column",
-        zIndex: 40,
-        borderRight: "1px solid #1E293B",
-      }}
-    >
-      {/* Brand Header */}
-      <div
-        style={{
-          padding: "1.125rem 1.25rem",
-          display: "flex",
-          alignItems: "center",
-          gap: "0.75rem",
-          borderBottom: "1px solid #1E293B",
-        }}
+  const renderLink = (href: string, label: string, Icon: React.ElementType) => {
+    const active = isLinkActive(href);
+    return (
+      <Link
+        key={href}
+        href={href}
+        title={label}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={`sidebar-link${active ? " active" : ""}`}
+        onClick={onClose}
       >
-        <div
-          style={{
-            width: "40px",
-            height: "40px",
-            borderRadius: "8px",
-            backgroundColor: schoolLogo ? "#FFFFFF" : "var(--color-primary)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#FFFFFF",
-            flexShrink: 0,
-            overflow: "hidden",
-            border: schoolLogo ? "1px solid rgba(255, 255, 255, 0.2)" : "none",
-            boxShadow: schoolLogo ? "0 1px 3px rgba(0,0,0,0.2)" : "none",
-          }}
-        >
-          {schoolLogo ? (
-            <img
-              src={schoolLogo}
-              alt="School Logo"
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                padding: "2px",
-              }}
-              onError={() => setSchoolLogo(null)}
-            />
-          ) : (
-            <GraduationCap size={22} />
-          )}
-        </div>
-        <div style={{ overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "center", minWidth: 0 }}>
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: "0.925rem",
-              color: "#F8FAFC",
-              letterSpacing: "-0.01em",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
-              overflow: "hidden",
-              lineHeight: 1.25,
-            }}
-            title={schoolName || APP_METADATA.name}
-          >
+        <Icon size={21} aria-hidden="true" />
+        <span className="sidebar-link-label">{label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      {isOpen && (
+        <button
+          type="button"
+          className="sidebar-scrim"
+          aria-label="Close navigation menu"
+          onClick={onClose}
+        />
+      )}
+      <aside className={`app-sidebar${isOpen ? " open" : ""}`} aria-label={t("mainNavigation")}>
+        {/* Brand */}
+        <div className="sidebar-brand">
+          <div className="sidebar-logo">
+            {schoolLogo ? (
+              <img src={schoolLogo} alt="School Logo" onError={() => setSchoolLogo(null)} />
+            ) : (
+              <GraduationCap size={24} aria-hidden="true" />
+            )}
+          </div>
+          <div className="sidebar-school-name" title={schoolName || APP_METADATA.name}>
             {schoolName || APP_METADATA.name}
           </div>
-          {schoolName ? (
-            <div
-              style={{
-                fontSize: "0.7rem",
-                color: "var(--color-sidebar-muted)",
-                whiteSpace: "nowrap",
-                textOverflow: "ellipsis",
-                overflow: "hidden",
-                marginTop: "1px",
-                fontWeight: 500,
-              }}
-            >
-              {APP_METADATA.name}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Navigation List */}
-      <nav
-        style={{
-          flex: 1,
-          padding: "1rem 0.75rem",
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.25rem",
-        }}
-      >
-        <div
-          style={{
-            fontSize: "0.6875rem",
-            fontWeight: 600,
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-            color: "var(--color-sidebar-muted)",
-            padding: "0.25rem 0.75rem 0.5rem 0.75rem",
-          }}
-        >
-          {t("mainNavigation")}
         </div>
 
-        {visibleLinks.map((item) => {
-          const active = isLinkActive(item.href);
-          const Icon = item.icon;
+        {/* Navigation */}
+        <nav className="sidebar-nav">
+          <div className="sidebar-nav-label">{t("mainNavigation")}</div>
+          {visibleLinks.map((item) => renderLink(item.href, t(item.labelKey), item.icon))}
+        </nav>
 
-
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.55rem 0.75rem",
-                borderRadius: "var(--radius-sm)",
-                color: active ? "#FFFFFF" : "var(--color-sidebar-muted)",
-                backgroundColor: active ? "var(--color-primary)" : "transparent",
-                fontWeight: active ? 600 : 400,
-                fontSize: "0.85rem",
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                if (!active) {
-                  e.currentTarget.style.backgroundColor = "var(--color-sidebar-hover)";
-                  e.currentTarget.style.color = "#F8FAFC";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!active) {
-                  e.currentTarget.style.backgroundColor = "transparent";
-                  e.currentTarget.style.color = "var(--color-sidebar-muted)";
-                }
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    color: active ? "#FFFFFF" : "var(--color-sidebar-muted)",
-                  }}
-                >
-                  <Icon size={18} />
-                </span>
-                <span>{t(item.labelKey)}</span>
-              </div>
-              {item.badge && (
-                <span
-                  style={{
-                    fontSize: "0.65rem",
-                    padding: "0.15rem 0.45rem",
-                    borderRadius: "4px",
-                    backgroundColor: "rgba(255, 255, 255, 0.08)",
-                    color: "#94A3B8",
-                    fontWeight: 500,
-                  }}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-
-      {/* Settings at the very bottom of the sidebar */}
-      {!isViewer && (
-        <div
-          style={{
-            padding: "0.75rem",
-            borderTop: "1px solid #1E293B",
-          }}
-        >
-          {(() => {
-            const active = isLinkActive("/settings");
-            return (
-              <Link
-                href="/settings"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "0.55rem 0.75rem",
-                  borderRadius: "var(--radius-sm)",
-                  color: active ? "#FFFFFF" : "var(--color-sidebar-muted)",
-                  backgroundColor: active ? "var(--color-primary)" : "transparent",
-                  fontWeight: active ? 600 : 400,
-                  fontSize: "0.85rem",
-                  transition: "all 0.15s ease",
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = "var(--color-sidebar-hover)";
-                    e.currentTarget.style.color = "#F8FAFC";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = "transparent";
-                    e.currentTarget.style.color = "var(--color-sidebar-muted)";
-                  }
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.625rem" }}>
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      color: active ? "#FFFFFF" : "var(--color-sidebar-muted)",
-                    }}
-                  >
-                    <Settings size={18} />
-                  </span>
-                  <span>{t("settings")}</span>
-                </div>
-              </Link>
-            );
-          })()}
-        </div>
-      )}
-    </aside>
+        {/* Settings pinned at the bottom */}
+        {!isViewer && (
+          <div className="sidebar-footer">
+            {renderLink("/settings", t("settings"), Settings)}
+          </div>
+        )}
+      </aside>
+    </>
   );
 };
