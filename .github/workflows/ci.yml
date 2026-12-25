@@ -55,6 +55,9 @@ jobs:
           backend/tests/test_hardening_backend.py
           backend/tests/test_expenses_postgres_aggregate.py
           backend/tests/test_cards_functional.py
+          backend/tests/test_audit_academics_regressions.py
+          backend/tests/test_money_postgres_audit.py
+          backend/tests/test_audit_security_portals.py
           -q -p no:warnings
 
   frontend-check:
