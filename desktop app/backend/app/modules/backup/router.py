@@ -311,11 +311,10 @@ def export_backup_bundle(
         )
     # Push subscriptions: endpoint + auth key together let anyone send
     # notifications to that device, so they never leave in a backup.
-    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret",
-                        "token", "totp_secret", "key_hash", "endpoint_hash",
-                        "endpoint", "p256dh", "auth", "signed_license_data"}
-    sensitive_markers = ("secret", "token", "password", "pin", "private_key",
-                         "totp")
+    # Single source of truth shared with restore (never drift apart).
+    from backend.app.services.backup_restore_service import (
+        REDACTED_COLUMNS as redacted_columns,
+        SENSITIVE_SETTING_MARKERS as sensitive_markers)
 
     def _clean(value):
         if isinstance(value, (datetime, date)):
@@ -414,6 +413,14 @@ def restore_json_backup(
         )
     from backend.app.services.backup_restore_service import restore_json_bundle
 
+    # A super-admin restoring a multi-school bundle restores it as-is
+    # (school ids preserved); otherwise rows land in the admin's school.
+    bundle_schools = []
+    if isinstance(payload.bundle, dict) and isinstance(
+            payload.bundle.get("tables"), dict):
+        bundle_schools = payload.bundle["tables"].get("schools") or []
+    preserve_schools = (len(bundle_schools) > 1 and getattr(
+        current_user, "is_super_admin", False))
     return restore_json_bundle(
         db=db,
         bundle=payload.bundle,
@@ -421,6 +428,7 @@ def restore_json_backup(
         dry_run=payload.dry_run,
         username=current_user.username if current_user else "Administrator",
         user_id=current_user.id if current_user else None,
-        target_school_id=(getattr(current_user, "school_id", None)
+        target_school_id=(None if preserve_schools else
+                          getattr(current_user, "school_id", None)
                           if current_user else None),
     )

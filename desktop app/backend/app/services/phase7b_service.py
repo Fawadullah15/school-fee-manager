@@ -81,10 +81,16 @@ def _singleton(db, model, school_id):
 
 
 def theme_dict(row):
-    return {k: getattr(row, k) for k in (
+    result = {k: getattr(row, k) for k in (
         "primary_color", "secondary_color", "accent_color",
         "background_color", "text_color", "font_family", "logo_url",
         "dark_mode_default", "school_id")}
+    try:
+        tokens = json.loads(row.tokens_json or "{}")
+    except (ValueError, TypeError):
+        tokens = {}
+    result["tokens"] = tokens if isinstance(tokens, dict) else {}
+    return result
 
 
 def get_theme(db, school_id):
@@ -101,7 +107,28 @@ def get_theme(db, school_id):
 def update_theme(db, school_id, data: dict):
     row = _singleton(db, ThemeSetting, school_id)
     for k, v in data.items():
-        if v is not None:
+        if v is None:
+            continue
+        if k == "tokens":
+            # Extended whole-site tokens persist in tokens_json; validate
+            # so a token can never break out of a CSS custom property.
+            if not isinstance(v, dict) or len(v) > 64:
+                _422("Theme tokens must be an object of at most 64 entries.")
+            for tkey, tval in v.items():
+                if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", str(tkey)):
+                    _422(f"Invalid theme token name '{tkey}'.")
+                if isinstance(tval, bool) or isinstance(tval, (int, float)):
+                    continue
+                if not isinstance(tval, str) or len(tval) > 100 or \
+                        re.search(r"[;{}<>]|url\s*\(|expression\s*\(", tval, re.I):
+                    _422(f"Invalid value for theme token '{tkey}'.")
+            row.tokens_json = json.dumps(v)
+        elif k == "logo_url" and isinstance(v, str) and v.startswith("data:"):
+            from backend.app.services.school_profile_service import (
+                SchoolProfileService)
+            SchoolProfileService._validate_logo(v)
+            row.logo_url = v
+        else:
             setattr(row, k, v)
     db.commit(); db.refresh(row)
     from backend.app.core.cache import cache, school_key

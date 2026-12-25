@@ -156,7 +156,7 @@ class AcademicService:
             )
         new_sec = SchoolSection(
             class_id=class_id,
-            name=canon,
+            name=payload.name.strip(),
             capacity=payload.capacity,
             display_order=payload.display_order,
             is_active=payload.is_active,

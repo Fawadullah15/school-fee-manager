@@ -11,7 +11,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Award, Bell, BookMarked, CalendarCheck2, FileText, Home,
-  Library, NotebookPen, Wallet,
+  Library, NotebookPen, Wallet, Inbox,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
 import { roleT } from "@/lib/role-i18n";
@@ -27,8 +27,9 @@ import {
   RoleComingSoon, RoleEmpty, RoleHero, RoleLogin, RoleShell,
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
+import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
 
-const TABS = ["today", "homework", "results", "attendance", "material", "exams", "library", "notices"];
+const TABS = ["today", "homework", "results", "attendance", "material", "exams", "library", "notices", "notifications"];
 type T = ReturnType<typeof roleT>;
 
 export default function StudentPortalPage() {
@@ -254,7 +255,8 @@ export default function StudentPortalPage() {
         { id: "material", label: t("material"), icon: BookMarked },
         { id: "exams", label: t("exams"), icon: FileText },
         { id: "library", label: t("library"), icon: Library },
-        { id: "notices", label: t("notices"), icon: Bell, badge: notices.length },
+        { id: "notices", label: t("notices"), icon: Bell, badge: notices.filter((n) => !n.is_read).length },
+        { id: "notifications", label: t("notifications"), icon: Inbox },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -304,7 +306,7 @@ export default function StudentPortalPage() {
               ))
             )}
           </section>
-          <NoticesCard notices={notices.slice(0, 3)} t={t} />
+          <PortalNoticesCard notices={notices.slice(0, 3)} t={t} kind="student" token={token} demo={demo} markRead={false} />
         </>
       ) : tab === "homework" ? (
         <HomeworkTab token={token} demo={demo} homework={homework} setHomework={setHomework} t={t} />
@@ -361,8 +363,10 @@ export default function StudentPortalPage() {
             ))
           )}
         </section>
+      ) : tab === "notifications" ? (
+        <PortalNotificationsCard t={t} kind="student" token={token} demo={demo} />
       ) : (
-        <NoticesCard notices={notices} t={t} />
+        <PortalNoticesCard notices={notices} t={t} kind="student" token={token} demo={demo} markRead />
       )}
     </RoleShell>
   );
@@ -453,28 +457,6 @@ function HomeworkTab({
                 </button>
               </div>
             )}
-          </div>
-        ))
-      )}
-    </section>
-  );
-}
-
-function NoticesCard({ notices, t }: { notices: Rec[]; t: T }) {
-  return (
-    <section className="role-card">
-      <h2>{t("notices")}</h2>
-      {notices.length === 0 ? (
-        <RoleEmpty icon={Bell} title={t("noNotices")} body={t("noNoticesBody")} />
-      ) : (
-        notices.map((n) => (
-          <div className="role-row" key={n.id} style={{ alignItems: "flex-start" }}>
-            <span className="icon-badge icon-badge--amber"><Bell size={19} aria-hidden="true" /></span>
-            <div className="role-row-main">
-              <div className="role-row-title">{n.title}</div>
-              {n.published_at && <div className="role-row-sub">{fmtDate(n.published_at)}</div>}
-              <p style={{ whiteSpace: "pre-wrap" }}>{n.body}</p>
-            </div>
           </div>
         ))
       )}

@@ -42,7 +42,30 @@ def generate_fee_voucher(
         billing_month=payload.billing_month,
     )
 
-    # Resolve target student voucher data
+    # Resolve target student voucher data from the latest real
+    # voucher (student.monthly_tuition_fee does not exist; the old
+    # getattr silently reported Rs. 0 for every amount).
+    from backend.app.models.monthly_fee import MonthlyFee
+    fee = (db.query(MonthlyFee)
+           .filter(MonthlyFee.student_id == student.id,
+                   MonthlyFee.status != "Cancelled")
+           .order_by(MonthlyFee.billing_year.desc(),
+                     MonthlyFee.billing_month.desc(), MonthlyFee.id.desc())
+           .first())
+    if fee is not None:
+        _monthly = float(fee.current_amount or 0.0)
+        _late = float(getattr(fee, "late_fee", 0.0) or 0.0)
+        _prev = float(fee.previous_arrears or 0.0)
+        _total = float(fee.total_due or 0.0)
+        _paid = float(fee.paid_amount or 0.0)
+        _waived = bool(getattr(fee, "is_penalty_waived", False))
+        _waived_amt = float(getattr(fee, "waived_late_fee", 0.0) or 0.0)
+    else:
+        _monthly = max(0.0, float(student.monthly_fee or 0.0)
+                       - float(student.discount or 0.0))
+        _late = _prev = _paid = _waived_amt = 0.0
+        _total = _monthly
+        _waived = False
     return VoucherGenerateResponse(
         success=True,
         voucher_id=custom_res["file_id"],
@@ -55,14 +78,14 @@ def generate_fee_voucher(
         guardian_phone=student.guardian_phone,
         class_name=student.class_name or "N/A",
         billing_month=payload.billing_month or datetime.now().strftime("%B %Y"),
-        monthly_fee=float(getattr(student, "monthly_tuition_fee", 0.0) or 0.0),
-        late_penalty=0.0,
-        previous_due=0.0,
-        is_penalty_waived=False,
-        waived_late_fee=0.0,
-        total_fee=float(getattr(student, "monthly_tuition_fee", 0.0) or 0.0),
-        paid_amount=0.0,
-        remaining_amount=float(getattr(student, "monthly_tuition_fee", 0.0) or 0.0),
+        monthly_fee=_monthly,
+        late_penalty=_late,
+        previous_due=_prev,
+        is_penalty_waived=_waived,
+        waived_late_fee=_waived_amt,
+        total_fee=_total,
+        paid_amount=_paid,
+        remaining_amount=max(0.0, round(_total - _paid, 2)),
         currency_symbol="Rs.",
         file_size_bytes=int(custom_res.get("file_size_bytes", 0)),
         created_at=datetime.now().isoformat(),

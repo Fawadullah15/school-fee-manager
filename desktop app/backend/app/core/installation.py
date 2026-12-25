@@ -82,8 +82,11 @@ def get_installation_code(db: Optional[Session] = None) -> str:
                     if db is not None:
                         try:
                             db.execute(text("""
-                                INSERT OR REPLACE INTO system_settings (key, value, updated_at)
-                                VALUES ('installation_code', :val, CURRENT_TIMESTAMP);
+                                INSERT INTO system_settings (key, value, updated_at)
+                                VALUES ('installation_code', :val, CURRENT_TIMESTAMP)
+                                ON CONFLICT (key) DO UPDATE SET
+                                    value = EXCLUDED.value,
+                                    updated_at = CURRENT_TIMESTAMP;
                             """), {"val": code_val})
                             db.commit()
                         except Exception:
@@ -109,8 +112,11 @@ def get_installation_code(db: Optional[Session] = None) -> str:
     if db is not None:
         try:
             db.execute(text("""
-                INSERT OR REPLACE INTO system_settings (key, value, updated_at)
-                VALUES ('installation_code', :val, CURRENT_TIMESTAMP);
+                INSERT INTO system_settings (key, value, updated_at)
+                VALUES ('installation_code', :val, CURRENT_TIMESTAMP)
+                ON CONFLICT (key) DO UPDATE SET
+                    value = EXCLUDED.value,
+                    updated_at = CURRENT_TIMESTAMP;
             """), {"val": derived_code})
             db.commit()
         except Exception:

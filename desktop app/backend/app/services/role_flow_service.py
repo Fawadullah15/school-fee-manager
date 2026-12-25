@@ -177,24 +177,48 @@ def on_payment_received(db, school_id, payment_id):
 # Attendance / homework / exams / leave / notices
 # ---------------------------------------------------------------------------
 def on_attendance_marked(db, school_id, attendance_date, entries):
-    """entries: iterable of (student_id, status). Absent -> parent."""
+    """entries: iterable of (student_id, status). Absent -> parent;
+    a later Present/Leave correction after an absence notice is also
+    told to the family (and a re-absence after correction re-notifies)."""
     created = 0
     for student_id, status in entries:
-        if status != "Absent":
-            continue
         student = _student(db, school_id, student_id)
         if student is None:
             continue
-        created += notify_family(
-            db, school_id, student,
-            title=f"{student.full_name} was absent today",
-            body=(f"{student.full_name} ({student.class_name}) was marked "
-                  f"absent on {attendance_date}. Please inform the school "
-                  "office if there is a reason."),
-            category="absence",
-            dedupe_prefix=f"absent:{student.id}:{attendance_date}",
-            link_url="/parent", related_type="attendance",
-            related_id=student.id)
+        base = f"absent:{student.id}:{attendance_date}"
+        if status == "Absent":
+            corrected = (db.query(AppNotification)
+                         .filter(AppNotification.school_id == school_id,
+                                 AppNotification.dedupe_key.like(
+                                     f"{base}:corrected%")).count())
+            prefix = base if not corrected else f"{base}:again:{corrected}"
+            when = ("today" if attendance_date == date.today().isoformat()
+                    else f"on {attendance_date}")
+            created += notify_family(
+                db, school_id, student,
+                title=f"{student.full_name} was absent {when}",
+                body=(f"{student.full_name} ({student.class_name}) was marked "
+                      f"absent on {attendance_date}. Please inform the school "
+                      "office if there is a reason."),
+                category="absence", dedupe_prefix=prefix,
+                link_url="/parent", related_type="attendance",
+                related_id=student.id)
+        elif status in ("Present", "Leave"):
+            was_absent = (db.query(AppNotification)
+                          .filter(AppNotification.school_id == school_id,
+                                  AppNotification.dedupe_key.like(
+                                      f"{base}%")).count())
+            if was_absent:
+                created += notify_family(
+                    db, school_id, student,
+                    title=f"Attendance corrected: {student.full_name}",
+                    body=(f"{student.full_name} ({student.class_name}) is now "
+                          f"marked {status.lower()} on {attendance_date}, "
+                          "not absent."),
+                    category="absence",
+                    dedupe_prefix=f"{base}:corrected:{was_absent}",
+                    link_url="/parent", related_type="attendance",
+                    related_id=student.id)
     return created
 
 
@@ -317,6 +341,8 @@ def on_notice_published(db, school_id, notice):
         _, made = notify(
             db, school_id, audience=audience,
             class_name=notice.class_name if notice.audience == "class" else None,
+            section=(getattr(notice, "section", None)
+                     if notice.audience == "class" else None),
             title=f"Notice: {notice.title}", body=notice.body,
             category="notice",
             dedupe_key=f"notice:{notice.id}:{audience}",
@@ -376,7 +402,10 @@ def issue_credentials_if_missing(db, school_id, student):
                                      student_id=student.id))
         result["parent"] = {
             "account_id": parent.id, "username": parent.phone,
-            "pin": pin, "created": created, "login_path": "/parent"}
+            "pin": pin, "created": created, "login_path": "/parent",
+            "is_active": bool(parent.is_active),
+            **({} if parent.is_active else
+               {"reason": "existing_parent_account_disabled"})}
     else:
         result["parent"] = {"created": False, "pin": None,
                             "reason": "no_valid_guardian_phone"}
@@ -398,7 +427,10 @@ def issue_credentials_if_missing(db, school_id, student):
     else:
         result["student"] = {
             "account_id": account.id, "username": account.username,
-            "pin": None, "created": False, "login_path": "/student"}
+            "pin": None, "created": False, "login_path": "/student",
+            "is_active": bool(account.is_active),
+            **({} if account.is_active else
+               {"reason": "existing_student_account_disabled"})}
     db.commit()
     return result
 
@@ -471,7 +503,9 @@ def on_admission_converted(db, school_id, student_id, admission_date=None):
     # Welcome notice (class audience) + family notification, deduped.
     notice = (db.query(Notice)
               .filter(Notice.school_id == school_id,
-                      Notice.title == f"Welcome {student.full_name}").first())
+                      Notice.title == f"Welcome {student.full_name}",
+                      Notice.class_name == student.class_name,
+                      Notice.section == student.section).first())
     if notice is None:
         notice = Notice(
             school_id=school_id,
@@ -482,7 +516,7 @@ def on_admission_converted(db, school_id, student_id, admission_date=None):
                   + ". Parent login is your phone number; student login "
                     "details are available from the school office."),
             audience="class", class_name=student.class_name,
-            is_published=True)
+            section=student.section, is_published=True)
         db.add(notice)
         db.commit()
         db.refresh(notice)

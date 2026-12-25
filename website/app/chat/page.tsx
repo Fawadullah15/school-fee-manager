@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListSkeleton } from "@/components/ui/LoadingState";
-import { getChannels, createChannel, getMessages, postMessage } from "@/lib/phase7d-api";
+import {
+  getChannels, createChannel, getMessages, postMessage,
+  getOfficeChatThreads, getOfficeChatMessages, replyOfficeChat,
+  closeOfficeChat,
+} from "@/lib/phase7d-api";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
@@ -53,7 +57,8 @@ export default function ChatPage() {
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Staff Chat</h1>
+        <h1 className="text-2xl font-bold">Chat</h1>
+        <p className="text-sm text-gray-500">Staff channels below, and parent messages to the school office.</p>
         <div className="grid md:grid-cols-[280px_1fr] gap-4">
           <div className="border rounded bg-white p-4 space-y-3">
             <h2 className="font-semibold">Channels</h2>
@@ -108,7 +113,111 @@ export default function ChatPage() {
             </form>
           </div>
         </div>
+        <OfficeChatSection />
       </div>
     </AppShell>
+  );
+}
+
+/** Parent <-> office chat (staff side). Parents write from the parent
+ * portal; without this section their messages had no office screen. */
+function OfficeChatSection() {
+  const { success, error } = useToast();
+  const [threads, setThreads] = useState<any[]>([]);
+  const [active, setActive] = useState<number | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const loadThreads = useCallback(async () => {
+    try {
+      const rows = await getOfficeChatThreads();
+      setThreads(rows);
+      setActive((prev) => prev ?? (rows[0]?.id ?? null));
+    } catch { /* role without chat permission: section stays empty */ }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { loadThreads(); }, [loadThreads]);
+
+  const loadMessages = useCallback(async () => {
+    if (!active) { setMessages([]); return; }
+    try { setMessages(await getOfficeChatMessages(active)); } catch { /* keep old */ }
+  }, [active]);
+  useEffect(() => { loadMessages(); }, [loadMessages]);
+
+  const thread = threads.find((th) => th.id === active);
+  const act = async (fn: () => Promise<any>, msg: string) => {
+    setBusy(true);
+    try { await fn(); success(msg); await loadThreads(); await loadMessages(); }
+    catch (e: any) { error(e?.message || "Action failed"); }
+    setBusy(false);
+  };
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-xl font-bold">Parent messages (office inbox)</h2>
+      <div className="grid md:grid-cols-[280px_1fr] gap-4">
+        <div className="border rounded bg-white p-4 space-y-2">
+          {loading && !threads.length && <ListSkeleton rows={3} label="Loading parent messages" />}
+          {!loading && !threads.length && (
+            <EmptyState title="No parent messages yet"
+              description="When a parent writes from the parent portal, it will appear here." />)}
+          {threads.map((th) => (
+            <button key={th.id} onClick={() => setActive(th.id)}
+              className={`block w-full text-left rounded px-3 py-2 min-h-[44px] ${
+                active === th.id ? "bg-blue-600 text-white" : "bg-gray-100"}`}>
+              <span className="font-semibold">{th.parent_name || "Parent"}</span>
+              {th.student_name ? ` · ${th.student_name}` : ""}
+              {th.unread_count ? ` · ${th.unread_count} new` : ""}
+              {th.status === "closed" ? " · closed" : ""}
+              <span className="block text-xs opacity-75 truncate">
+                {th.last_message?.body || ""}
+              </span>
+            </button>))}
+        </div>
+        <div className="border rounded bg-white p-4 flex flex-col min-h-[320px]">
+          <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+            {messages.map((m) => (
+              <div key={m.id} className="text-sm">
+                <div className="font-semibold">
+                  {m.sender_type === "parent" ? (m.sender_name || "Parent") : `Office (${m.sender_name || "staff"})`}
+                  <span className="text-gray-400 font-normal">
+                    {" "}{m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+                    {m.read_at ? " · read" : ""}
+                  </span>
+                </div>
+                <div className="whitespace-pre-wrap">{m.body}</div>
+              </div>))}
+            {!messages.length && (
+              <EmptyState title={active ? "No messages yet" : "No conversation selected"}
+                description="Pick a parent conversation on the left." />)}
+          </div>
+          {thread && thread.status !== "closed" ? (
+            <form className="mt-4 space-y-2" onSubmit={(e) => {
+              e.preventDefault();
+              if (!active || !reply.trim()) return;
+              act(async () => { await replyOfficeChat(active, reply.trim()); setReply(""); }, "Reply sent");
+            }}>
+              <label className="text-sm">Reply to parent
+                <textarea className={inputCls} rows={2} value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  placeholder="Assalam-o-Alaikum…" /></label>
+              <div className="flex gap-2">
+                <Button type="submit" disabled={busy || !reply.trim()}>Send reply</Button>
+                <Button type="button" disabled={busy}
+                  onClick={() => active && act(() => closeOfficeChat(active), "Conversation closed")}>
+                  Close conversation
+                </Button>
+              </div>
+            </form>
+          ) : thread ? (
+            <p className="mt-4 text-sm text-gray-500">
+              This conversation is closed. The parent can start a new one from the parent portal.
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }

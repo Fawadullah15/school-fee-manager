@@ -60,6 +60,14 @@ export const deleteTeacherAssignment = (id: number) =>
   fetchFromApi<Rec>(`/phase7a/teacher-assignments/${id}`, { method: "DELETE" });
 /** Returns the new PIN exactly once — show it, never store it. */
 export const generateCredentials = (b: Rec) => post("/phase7a/credentials/generate", b);
+/** Class-wise bulk issue; PINs in `slips` are shown exactly once. */
+export const generateCredentialsBulk = (b: Rec) =>
+  post("/phase7a/credentials/bulk", b);
+export const getParentAccounts = () =>
+  fetchFromApi<Rec[]>("/phase7a/parent-accounts");
+export const setParentAccountActive = (id: number, is_active: boolean) =>
+  fetchFromApi<Rec>(`/phase7a/parent-accounts/${id}`, {
+    method: "PATCH", body: JSON.stringify({ is_active }) });
 
 // --- Custom roles / permissions -------------------------------------------
 export const getPermissionCatalog = () =>

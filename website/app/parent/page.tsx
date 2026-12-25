@@ -12,7 +12,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Award, Bell, CalendarCheck2, CalendarOff, Home, MessageCircle,
+  Award, Bell, CalendarCheck2, CalendarOff, Home, Inbox, MessageCircle,
   NotebookPen, Printer, Send, Wallet,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
@@ -27,8 +27,9 @@ import {
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
 import { AttendanceCard, ResultsCard } from "@/components/roles/ResultAttendance";
+import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
 
-const TABS = ["home", "fees", "attendance", "results", "homework", "leave", "notices", "chat"];
+const TABS = ["home", "fees", "attendance", "results", "homework", "leave", "notices", "notifications", "chat"];
 type T = ReturnType<typeof roleT>;
 
 export default function ParentPortalPage() {
@@ -52,8 +53,9 @@ export default function ParentPortalPage() {
   const [attendance, setAttendance] = useState<Rec | null>(null);
   const [results, setResults] = useState<Rec[] | null>(null);
 
-  // Urdu-first: first parent visit defaults to Urdu unless the user
-  // already chose a language inside the parent shell, or ?lang= says.
+  // Urdu-first: parent visits default to Urdu unless the user already
+  // chose a language inside a portal shell, or ?lang= says. Transient:
+  // the forced default must not overwrite the saved admin language.
   useEffect(() => {
     const param = langParam();
     if (param) {
@@ -62,8 +64,7 @@ export default function ParentPortalPage() {
     }
     try {
       if (!window.localStorage.getItem("sfm_parent_lang_set")) {
-        setLanguage("ur");
-        window.localStorage.setItem("sfm_parent_lang_set", "1");
+        setLanguage("ur", false);
       }
     } catch { /* storage unavailable */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -262,7 +263,8 @@ export default function ParentPortalPage() {
         { id: "results", label: t("results"), icon: Award },
         { id: "homework", label: t("homework"), icon: NotebookPen, badge: childHomework.length },
         { id: "leave", label: t("leave"), icon: CalendarOff },
-        { id: "notices", label: t("notices"), icon: Bell, badge: notices.length },
+        { id: "notices", label: t("notices"), icon: Bell, badge: notices.filter((n) => !n.is_read).length },
+        { id: "notifications", label: t("notifications"), icon: Inbox },
         { id: "chat", label: t("chatOffice"), icon: MessageCircle },
       ]}
       activeTab={tab}
@@ -327,7 +329,7 @@ export default function ParentPortalPage() {
               ) : (
                 <div className="role-alert role-alert--ok">{t("allPaid")}</div>
               )}
-              <NoticesCard notices={notices.slice(0, 3)} t={t} />
+              <PortalNoticesCard notices={notices.slice(0, 3)} t={t} kind="parent" token={token} demo={demo} markRead={false} />
             </>
           )}
 
@@ -372,36 +374,16 @@ export default function ParentPortalPage() {
               leave={leave} reload={() => load(token)} t={t}
             />
           )}
-          {tab === "notices" && <NoticesCard notices={notices} t={t} />}
-          {tab === "chat" && <ChatTab token={token} demo={demo} t={t} />}
+          {tab === "notices" && (
+            <PortalNoticesCard notices={notices} t={t} kind="parent" token={token} demo={demo} markRead />
+          )}
+          {tab === "notifications" && (
+            <PortalNotificationsCard t={t} kind="parent" token={token} demo={demo} />
+          )}
+          {tab === "chat" && <ChatTab token={token} demo={demo} t={t} childId={childId} />}
         </>
       )}
     </RoleShell>
-  );
-}
-
-function NoticesCard({ notices, t }: { notices: Rec[]; t: T }) {
-  return (
-    <section className="role-card">
-      <h2>{t("notices")}</h2>
-      {notices.length === 0 ? (
-        <RoleEmpty icon={Bell} title={t("noNotices")} body={t("noNoticesBody")} />
-      ) : (
-        notices.map((n) => (
-          <div className="role-row" key={n.id} style={{ alignItems: "flex-start" }}>
-            <span className="icon-badge icon-badge--amber"><Bell size={19} aria-hidden="true" /></span>
-            <div className="role-row-main">
-              <div className="role-row-title">{n.title}</div>
-              <div className="role-row-sub">
-                {n.audience === "class" && n.class_name ? `${n.class_name} · ` : ""}
-                {n.published_at ? fmtDate(n.published_at) : ""}
-              </div>
-              <p style={{ whiteSpace: "pre-wrap" }}>{n.body}</p>
-            </div>
-          </div>
-        ))
-      )}
-    </section>
   );
 }
 
@@ -628,7 +610,7 @@ function LeaveTab({
   );
 }
 
-function ChatTab({ token, demo, t }: { token: string; demo: boolean; t: T }) {
+function ChatTab({ token, demo, t, childId }: { token: string; demo: boolean; t: T; childId: number | null }) {
   const [messages, setMessages] = useState<Rec[] | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -674,7 +656,8 @@ function ChatTab({ token, demo, t }: { token: string; demo: boolean; t: T }) {
     try {
       if (!demo) {
         await roleCall(
-          () => portalFetch("/parent/chat/messages", token, postBody({ body })),
+          () => portalFetch("/parent/chat/messages", token,
+            postBody(childId ? { body, student_id: childId } : { body })),
           null,
         );
         await loadChat();

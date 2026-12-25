@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { ConfirmationDialog } from "@/components/ui/ConfirmationDialog";
 import { useTheme } from "@/components/theme/ThemeProvider";
-import { isValidHexColor, formatHexColor, THEME_PRESETS, ThemeColors, themeContrastWarnings } from "@/lib/theme-utils";
+import { isValidHexColor, formatHexColor } from "@/lib/theme-utils";
 import {
   Palette,
   RotateCcw,
@@ -25,7 +25,6 @@ export default function AppearanceSettingsPage() {
     theme,
     previewTheme,
     setPreviewColor,
-    setPreviewTheme,
     resetPreviewToSaved,
     saveTheme,
     resetToDefault,
@@ -36,8 +35,60 @@ export default function AppearanceSettingsPage() {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
+  // Preset Color Palettes for quick selection by School Admin
+  const THEME_PRESETS = [
+    {
+      name: "Mono Pastel (Default)",
+      primary: "#101114",
+      hover: "#26272C",
+      secondary: "#EEF0F3",
+      accent: "#93C5FD",
+    },
+    {
+      name: "Classic Blue",
+      primary: "#2563EB",
+      hover: "#1D4ED8",
+      secondary: "#EFF6FF",
+      accent: "#06B6D4",
+    },
+    {
+      name: "Emerald Academy",
+      primary: "#059669",
+      hover: "#047857",
+      secondary: "#ECFDF5",
+      accent: "#10B981",
+    },
+    {
+      name: "Royal Indigo",
+      primary: "#4F46E5",
+      hover: "#4338CA",
+      secondary: "#EEF2FF",
+      accent: "#818CF8",
+    },
+    {
+      name: "Crimson Maroon",
+      primary: "#DC2626",
+      hover: "#B91C1C",
+      secondary: "#FEF2F2",
+      accent: "#F87171",
+    },
+    {
+      name: "Teal Modern",
+      primary: "#0D9488",
+      hover: "#0F766E",
+      secondary: "#F0FDFA",
+      accent: "#14B8A6",
+    },
+    {
+      name: "Slate Professional",
+      primary: "#334155",
+      hover: "#1E293B",
+      secondary: "#F1F5F9",
+      accent: "#0284C7",
+    },
+  ];
 
-  const handleColorChange = (key: keyof ThemeColors, value: string) => {
+  const handleColorChange = (key: "primary_color" | "primary_hover_color" | "secondary_color" | "accent_color", value: string) => {
     setPreviewColor(key, value);
     if (!isValidHexColor(value)) {
       setValidationErrors((prev) => ({
@@ -54,27 +105,12 @@ export default function AppearanceSettingsPage() {
   };
 
   const applyPreset = (preset: typeof THEME_PRESETS[0]) => {
-    setPreviewTheme({ ...preset.theme });
+    setPreviewColor("primary_color", preset.primary);
+    setPreviewColor("primary_hover_color", preset.hover);
+    setPreviewColor("secondary_color", preset.secondary);
+    setPreviewColor("accent_color", preset.accent);
     setValidationErrors({});
   };
-
-  const TOKEN_FIELDS: { key: keyof ThemeColors; label: string; hint: string }[] = [
-    { key: "primary_color", label: "Primary / buttons & active pills", hint: "Primary buttons, active tabs and highlights across every page." },
-    { key: "primary_hover_color", label: "Primary hover", hint: "Hover state of primary buttons." },
-    { key: "secondary_color", label: "Secondary soft tint", hint: "Secondary buttons, soft surfaces and table headers." },
-    { key: "accent_color", label: "Accent highlight", hint: "Icons, indicators and feature highlights." },
-    { key: "sidebar_color", label: "Sidebar background", hint: "The slim navigation rail (and mobile drawer)." },
-    { key: "sidebar_active_color", label: "Sidebar active item", hint: "Background of the selected sidebar item." },
-    { key: "background_color", label: "Page background (canvas)", hint: "Background behind cards on every page and portal." },
-    { key: "card_color", label: "Card background", hint: "White rounded cards and panels." },
-    { key: "text_color", label: "Text colour", hint: "Main headings and body text." },
-    { key: "chart_pink", label: "Chart colour 1 (pink)", hint: "Dashboard charts and progress bars." },
-    { key: "chart_blue", label: "Chart colour 2 (blue)", hint: "Dashboard charts and progress bars." },
-    { key: "chart_green", label: "Chart colour 3 (green)", hint: "Dashboard charts and progress bars." },
-    { key: "chart_lavender", label: "Chart colour 4 (lavender)", hint: "Dashboard charts and progress bars." },
-    { key: "chart_amber", label: "Chart colour 5 (amber)", hint: "Dashboard charts and progress bars." },
-  ];
-  const contrastWarnings = themeContrastWarnings(previewTheme);
 
   const handleSave = async () => {
     if (Object.keys(validationErrors).length > 0) return;
@@ -90,10 +126,10 @@ export default function AppearanceSettingsPage() {
     <AppShell>
       <SettingsPageShell
         title="Appearance & Theme"
-        description="Control the whole website theme from here — buttons, sidebar, page background, cards, text and charts on every page and portal. Preview is live; Save stores it for your school."
+        description="Customise brand colours, primary button styles, sidebar accent, and secondary tones. Changes apply system-wide instantly and are persisted to the database."
         icon={<Palette size={24} color="#fff" />}
-        accentColor="#101114"
-        accentBg="#EEF0F3"
+        accentColor="#D97706"
+        accentBg="#FFFBEB"
         tag="Appearance"
         actions={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -122,7 +158,7 @@ export default function AppearanceSettingsPage() {
               onClick={handleSave}
               isLoading={isSaving}
               disabled={Object.keys(validationErrors).length > 0 || !hasUnsavedChanges}
-              style={{ background: "#fff", color: "#101114", fontWeight: 700 }}
+              style={{ background: "#fff", color: "#D97706", fontWeight: 700 }}
             >
               Save Changes
             </Button>
@@ -191,10 +227,10 @@ export default function AppearanceSettingsPage() {
                 subtitle="Choose a curated color scheme or customize individual tokens below"
               />
               <CardBody>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.75rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "0.75rem" }}>
                   {THEME_PRESETS.map((preset) => {
                     const isSelected =
-                      previewTheme.primary_color.toUpperCase() === preset.theme.primary_color.toUpperCase() && previewTheme.sidebar_color.toUpperCase() === preset.theme.sidebar_color.toUpperCase();
+                      previewTheme.primary_color.toUpperCase() === preset.primary.toUpperCase();
 
                     return (
                       <button
@@ -214,16 +250,16 @@ export default function AppearanceSettingsPage() {
                         }}
                       >
                         <div style={{ display: "flex", gap: "2px" }}>
-                          <span style={{ width: "16px", height: "24px", borderRadius: "3px 0 0 3px", backgroundColor: preset.theme.primary_color }} />
-                          <span style={{ width: "8px", height: "24px", backgroundColor: preset.theme.primary_hover_color }} />
-                          <span style={{ width: "8px", height: "24px", borderRadius: "0 3px 3px 0", backgroundColor: preset.theme.accent_color }} />
+                          <span style={{ width: "16px", height: "24px", borderRadius: "3px 0 0 3px", backgroundColor: preset.primary }} />
+                          <span style={{ width: "8px", height: "24px", backgroundColor: preset.hover }} />
+                          <span style={{ width: "8px", height: "24px", borderRadius: "0 3px 3px 0", backgroundColor: preset.accent }} />
                         </div>
                         <div style={{ overflow: "hidden" }}>
                           <div style={{ fontSize: "0.825rem", fontWeight: 600, color: "var(--color-text)", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" }}>
                             {preset.name}
                           </div>
                           <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>
-                            {preset.theme.primary_color}
+                            {preset.primary}
                           </div>
                         </div>
                       </button>
@@ -240,57 +276,109 @@ export default function AppearanceSettingsPage() {
                 subtitle="Fine-tune individual application colors"
               />
               <CardBody>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.1rem" }}>
-                  {TOKEN_FIELDS.map((f) => (
-                    <div key={f.key}>
-                      <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                        {f.label}
-                      </label>
-                      <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>{f.hint}</p>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                        <input
-                          type="color"
-                          value={isValidHexColor(String(previewTheme[f.key])) ? formatHexColor(String(previewTheme[f.key])) : "#101114"}
-                          onChange={(e) => handleColorChange(f.key, e.target.value)}
-                          aria-label={`Pick ${f.label}`}
-                        />
-                        <Input
-                          value={String(previewTheme[f.key])}
-                          onChange={(e) => handleColorChange(f.key, e.target.value)}
-                          error={validationErrors[f.key]}
-                          placeholder="#101114"
-                          maxLength={7}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                  
+                  {/* Primary Color */}
                   <div>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                      Corner rounding
+                      Primary Brand Color
                     </label>
                     <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
-                      Card and panel corner radius across the site.
+                      Used for primary buttons, active navigation pills, and important highlights.
                     </p>
-                    <select
-                      value={previewTheme.radius_px}
-                      onChange={(e) => setPreviewColor("radius_px", Number(e.target.value))}
-                      aria-label="Corner rounding"
-                    >
-                      <option value={12}>Soft (12px)</option>
-                      <option value={18}>Rounded (18px)</option>
-                      <option value={24}>Mono Pastel (24px)</option>
-                      <option value={32}>Extra round (32px)</option>
-                    </select>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <input
+                        type="color"
+                        value={isValidHexColor(previewTheme.primary_color) ? formatHexColor(previewTheme.primary_color) : "#2563EB"}
+                        onChange={(e) => handleColorChange("primary_color", e.target.value)}
+                        aria-label="Pick primary color"
+                      />
+                      <Input
+                        value={previewTheme.primary_color}
+                        onChange={(e) => handleColorChange("primary_color", e.target.value)}
+                        error={validationErrors.primary_color}
+                        placeholder="#2563EB"
+                        maxLength={7}
+                      />
+                    </div>
                   </div>
+
+                  {/* Primary Hover Color */}
+                  <div>
+                    <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
+                      Primary Hover Color
+                    </label>
+                    <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
+                      Used when hovering over primary buttons and active controls.
+                    </p>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <input
+                        type="color"
+                        value={isValidHexColor(previewTheme.primary_hover_color) ? formatHexColor(previewTheme.primary_hover_color) : "#1D4ED8"}
+                        onChange={(e) => handleColorChange("primary_hover_color", e.target.value)}
+                        aria-label="Pick primary hover color"
+                      />
+                      <Input
+                        value={previewTheme.primary_hover_color}
+                        onChange={(e) => handleColorChange("primary_hover_color", e.target.value)}
+                        error={validationErrors.primary_hover_color}
+                        placeholder="#1D4ED8"
+                        maxLength={7}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Secondary Color */}
+                  <div>
+                    <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
+                      Secondary Soft Tint
+                    </label>
+                    <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
+                      Used for secondary buttons, soft active backgrounds, and focus rings.
+                    </p>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <input
+                        type="color"
+                        value={isValidHexColor(previewTheme.secondary_color) ? formatHexColor(previewTheme.secondary_color) : "#EFF6FF"}
+                        onChange={(e) => handleColorChange("secondary_color", e.target.value)}
+                        aria-label="Pick secondary color"
+                      />
+                      <Input
+                        value={previewTheme.secondary_color}
+                        onChange={(e) => handleColorChange("secondary_color", e.target.value)}
+                        error={validationErrors.secondary_color}
+                        placeholder="#EFF6FF"
+                        maxLength={7}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Accent Color */}
+                  <div>
+                    <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
+                      Accent Highlight Color
+                    </label>
+                    <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
+                      Used for decorative icons, special indicators, and feature highlights.
+                    </p>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                      <input
+                        type="color"
+                        value={isValidHexColor(previewTheme.accent_color) ? formatHexColor(previewTheme.accent_color) : "#06B6D4"}
+                        onChange={(e) => handleColorChange("accent_color", e.target.value)}
+                        aria-label="Pick accent color"
+                      />
+                      <Input
+                        value={previewTheme.accent_color}
+                        onChange={(e) => handleColorChange("accent_color", e.target.value)}
+                        error={validationErrors.accent_color}
+                        placeholder="#06B6D4"
+                        maxLength={7}
+                      />
+                    </div>
+                  </div>
+
                 </div>
-                {contrastWarnings.length > 0 && (
-                  <div role="alert" style={{ marginTop: "1rem", padding: "0.85rem 1rem", borderRadius: "var(--radius-md)", background: "var(--color-warning-light)", color: "#92400E", fontSize: "0.82rem" }}>
-                    <strong>Contrast check:</strong>
-                    <ul style={{ margin: "0.35rem 0 0 1.1rem" }}>
-                      {contrastWarnings.map((w) => <li key={w}>{w}</li>)}
-                    </ul>
-                  </div>
-                )}
               </CardBody>
             </Card>
 
@@ -316,7 +404,7 @@ export default function AppearanceSettingsPage() {
                   )
                 }
               />
-              <CardBody style={{ backgroundColor: previewTheme.background_color }}>
+              <CardBody style={{ backgroundColor: "#F8FAFC" }}>
                 
                 {/* Sandbox Mock Components using previewTheme */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -367,7 +455,7 @@ export default function AppearanceSettingsPage() {
                   {/* Mock Nav Item Pill */}
                   <div
                     style={{
-                      backgroundColor: previewTheme.sidebar_color,
+                      backgroundColor: "#0F172A",
                       padding: "0.75rem",
                       borderRadius: "var(--radius-sm)",
                       display: "flex",
@@ -380,8 +468,8 @@ export default function AppearanceSettingsPage() {
                     </span>
                     <div
                       style={{
-                        backgroundColor: previewTheme.sidebar_active_color,
-                        color: previewTheme.primary_color,
+                        backgroundColor: previewTheme.primary_color,
+                        color: "#FFFFFF",
                         padding: "0.5rem 0.75rem",
                         borderRadius: "var(--radius-sm)",
                         display: "flex",

@@ -148,13 +148,50 @@ def pin_version(pin_hash: str) -> str:
 
 
 def token_pin_current(payload, pin_hash: str) -> bool:
-    """True if the token's ``pv`` matches the account's current PIN hash.
-    Tokens minted before ``pv`` existed carry no claim and are accepted
-    until their (<=8h) expiry; every new login/reset token carries it."""
+    """True only if the token's ``pv`` matches the current PIN hash.
+
+    A token with no ``pv`` claim is rejected (fail closed): accepting
+    claim-less tokens meant a PIN reset did not revoke them, defeating
+    session revocation. ``create_access_token`` stamps ``pv`` from the
+    account row when the caller did not, so legitimate minting paths
+    (including tests) keep working; pre-``pv`` sessions simply sign in
+    again."""
     pv = (payload or {}).get("pv")
     if pv is None:
-        return True
+        return False
     return secrets.compare_digest(str(pv), pin_version(pin_hash))
+
+
+def _stamp_pin_version(data: Dict[str, Any]) -> None:
+    """Fill ``pv`` from the account row when the caller omitted it."""
+    if data.get("pv") is not None or not data.get("sub"):
+        return
+    sub = str(data["sub"])
+    try:
+        from backend.app.db.session import SessionLocal
+        db = SessionLocal()
+        try:
+            account = None
+            if ":" in sub:
+                kind, _, raw_id = sub.partition(":")
+                model = None
+                if kind == "parent":
+                    from backend.app.models.parent_portal import ParentAccount as model
+                elif kind == "teacher":
+                    from backend.app.models.phase7a import TeacherAccount as model
+                elif kind == "student":
+                    from backend.app.models.phase7a import StudentAccount as model
+                if model is not None and raw_id.isdigit():
+                    account = db.query(model).filter(model.id == int(raw_id)).first()
+            else:
+                from backend.app.models.user import User
+                account = db.query(User).filter(User.username == sub).first()
+            if account is not None and getattr(account, "pin_hash", None):
+                data["pv"] = pin_version(account.pin_hash)
+        finally:
+            db.close()
+    except Exception:
+        logger.warning("Could not stamp pv on token", exc_info=True)
 
 
 _DUMMY_HASH = None
@@ -175,6 +212,7 @@ def create_access_token(payload: Dict[str, Any], expires_delta: Optional[timedel
     """
     secret_key = get_auth_secret_key()
     data = payload.copy()
+    _stamp_pin_version(data)
     now = datetime.now(timezone.utc)
     if expires_delta:
         expire = now + expires_delta

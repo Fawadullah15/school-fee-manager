@@ -1826,7 +1826,18 @@ def reminder_log(date_from: Optional[str] = Query(None, pattern=DATE_PATTERN),
 
 
 # ================= EXCEL EXPORTS =================
+def _sheet_safe(value):
+    """Neutralise spreadsheet formula injection in exported cells
+    (a student named '=2+5+cmd...' must stay text in Excel/CSV)."""
+    if isinstance(value, str):
+        stripped = value.lstrip(" \t\r\n")
+        if stripped[:1] in ("=", "+", "-", "@"):
+            return "'" + value
+    return value
+
+
 def _xlsx_response(filename_base, sheet_title, headers, rows):
+    rows = [[_sheet_safe(v) for v in row] for row in rows]
     """Real .xlsx via openpyxl (in requirements). If it is ever missing,
     fall back honestly to CSV with a .csv name - never fake an xlsx."""
     try:
@@ -2014,7 +2025,9 @@ def _owner_report(db, school, start, end):
     expense_total = _money(sum(float(e.amount or 0) for e in expenses))
     # Billed = vouchers whose due date falls in the period (fallback: the
     # billing month, when a voucher has no due date).
-    fees = db.query(MonthlyFee).filter(MonthlyFee.school_id == school).all()
+    fees = db.query(MonthlyFee).filter(
+        MonthlyFee.school_id == school,
+        MonthlyFee.status != "Cancelled").all()
     billed_fees = []
     for f in fees:
         if f.due_date:
@@ -2079,9 +2092,19 @@ def _owner_report(db, school, start, end):
               for b in buckets.values()]
     active_students = db.query(func.count(Student.id)).filter(
         Student.school_id == school, Student.status == "Active").scalar() or 0
-    defaulters = len({f.student_id for f in fees
-                      if float(f.total_due or 0) > float(f.paid_amount or 0)
-                      and f.due_date and f.due_date < _today().isoformat()})
+    # Pool-based: total_due re-includes arrears, so a fully-paid
+    # student can still have paid_amount < total_due on the newest
+    # voucher and must not count as a defaulter.
+    _defaulter_ids = set()
+    for _sid, _fees in _pool.items():
+        _pp = sum(float(f.paid_amount or 0) for f in _fees)
+        for f in _fees:
+            _ch = float(f.current_amount or 0) + float(f.late_fee or 0)
+            _cov = min(_pp, _ch); _pp -= _cov
+            if _ch - _cov > 0.01 and f.due_date \
+                    and f.due_date < _today().isoformat():
+                _defaulter_ids.add(_sid)
+    defaulters = len(_defaulter_ids)
     return {
         "date_from": start_s, "date_to": end_s,
         "income": income, "payments_count": len(payments),

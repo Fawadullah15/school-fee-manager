@@ -328,19 +328,36 @@ class SiblingService:
             student.discount = calculated_discount
 
             # Sync with StudentConcession system table for automated billing
+            # Exact standard head in the student's own school first:
+            # a renamed/legacy "%Tuition%" head must not capture the
+            # concession row away from the structure's tuition item.
             tuition_head = (
                 db.query(FeeHead)
                 .filter(
                     FeeHead.is_active == True,
                     FeeHead.fee_type == "Recurring",
-                    FeeHead.name.ilike("%Tuition%"),
+                    FeeHead.name == "Tuition Fee",
+                    FeeHead.school_id == student.school_id,
                 )
                 .first()
             )
             if not tuition_head:
                 tuition_head = (
                     db.query(FeeHead)
-                    .filter(FeeHead.is_active == True, FeeHead.fee_type == "Recurring")
+                    .filter(
+                        FeeHead.is_active == True,
+                        FeeHead.fee_type == "Recurring",
+                        FeeHead.name.ilike("%Tuition%"),
+                        FeeHead.school_id == student.school_id,
+                    )
+                    .first()
+                )
+            if not tuition_head:
+                tuition_head = (
+                    db.query(FeeHead)
+                    .filter(FeeHead.is_active == True,
+                            FeeHead.fee_type == "Recurring",
+                            FeeHead.school_id == student.school_id)
                     .first()
                 )
 

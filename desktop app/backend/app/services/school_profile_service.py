@@ -127,6 +127,26 @@ class SchoolProfileService:
         if len(logo_data) > 3 * 1024 * 1024:
             raise AppException("Logo image file size exceeds the 2MB limit.",
                                status_code=400)
+        # The declared type must match the actual bytes: a script/HTML
+        # payload wearing a PNG prefix must never be stored as a logo.
+        import base64 as _b64
+        try:
+            raw = _b64.b64decode(logo_data.split(",", 1)[1], validate=True)
+        except Exception:
+            raise AppException("Logo image data is not valid base64.",
+                               status_code=400)
+        magic_ok = (
+            (logo_data.startswith("data:image/png") and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+            or (logo_data.startswith(("data:image/jpeg", "data:image/jpg"))
+                and raw.startswith(b"\xff\xd8\xff"))
+            or (logo_data.startswith("data:image/gif")
+                and raw[:6] in (b"GIF87a", b"GIF89a"))
+            or (logo_data.startswith("data:image/webp")
+                and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"))
+        if not magic_ok:
+            raise AppException(
+                "Logo file content does not match its image type.",
+                status_code=400)
 
     @staticmethod
     def upload_logo(

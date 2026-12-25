@@ -7,7 +7,7 @@
  * Urdu switches the document to RTL; Noto Nastaliq Urdu is loaded in
  * app/layout.tsx. The choice persists in localStorage.
  */
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export type Language = "en" | "ur";
 
@@ -542,7 +542,7 @@ const dictionaries: Record<Language, Record<TranslationKey, string>> = { en, ur 
 interface LanguageContextType {
   language: Language;
   dir: "ltr" | "rtl";
-  setLanguage: (lang: Language) => void;
+  setLanguage: (lang: Language, persist?: boolean) => void;
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
 }
@@ -551,12 +551,18 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
+  // A transient change (e.g. parent portal's Urdu-first default) must
+  // not overwrite the saved choice other screens restore from.
+  const skipPersistRef = useRef<Language | null>(null);
+  const touchedRef = useRef(false);
 
   // Restore persisted choice after mount (static export: no SSR value).
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "ur" || saved === "en") setLanguageState(saved);
+      // A child screen may already have set a transient default
+      // (child effects run first); don't override it on restore.
+      if (!touchedRef.current && (saved === "ur" || saved === "en")) setLanguageState(saved);
     } catch {
       // storage unavailable; keep English
     }
@@ -566,6 +572,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const dir = language === "ur" ? "rtl" : "ltr";
     document.documentElement.lang = language;
     document.documentElement.dir = dir;
+    if (skipPersistRef.current === language) {
+      skipPersistRef.current = null;
+      return;
+    }
     try {
       window.localStorage.setItem(STORAGE_KEY, language);
     } catch {
@@ -573,11 +583,20 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
   }, [language]);
 
-  const setLanguage = useCallback((lang: Language) => setLanguageState(lang), []);
-  const toggleLanguage = useCallback(
-    () => setLanguageState((prev) => (prev === "ur" ? "en" : "ur")),
-    []
-  );
+  const setLanguage = useCallback((lang: Language, persist = true) => {
+    touchedRef.current = true;
+    if (!persist) skipPersistRef.current = lang;
+    setLanguageState(lang);
+  }, []);
+  const toggleLanguage = useCallback(() => {
+    touchedRef.current = true;
+    skipPersistRef.current = null;
+    try {
+      // Explicit choice: portal Urdu-first defaults no longer apply.
+      window.localStorage.setItem("sfm_parent_lang_set", "1");
+    } catch { /* ignore */ }
+    setLanguageState((prev) => (prev === "ur" ? "en" : "ur"));
+  }, []);
   const t = useCallback(
     (key: TranslationKey) => dictionaries[language][key] ?? en[key] ?? key,
     [language]

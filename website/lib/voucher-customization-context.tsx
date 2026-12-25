@@ -15,6 +15,12 @@ import {
 } from "@/types/voucher_template";
 import { SchoolProfile } from "@/types/auth";
 import { useToast } from "@/components/ui/Toast";
+import {
+  VoucherPreset,
+  applyPresetToTemplate,
+  buildPresetElements,
+  validatePresetDesign,
+} from "@/lib/voucher-presets";
 
 interface VoucherCustomizationContextType {
   template: VoucherTemplate | null;
@@ -42,6 +48,8 @@ interface VoucherCustomizationContextType {
   setSelectedIds: React.Dispatch<React.SetStateAction<string[]>>;
 
   // Actions
+  /** One-click apply a ready-made preset and persist it immediately. */
+  applyPreset: (preset: VoucherPreset) => Promise<boolean>;
   saveTemplate: () => Promise<boolean>;
   resetTemplate: () => Promise<boolean>;
   recalcFit: (targetTemplate?: VoucherTemplate) => Promise<LayoutFitResponse | null>;
@@ -474,6 +482,89 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
     }
   }, [template, templateType, elements, recalcFit, success, toastError]);
 
+  // One-click preset apply: merge preset design into the school's active
+  // template record and persist immediately, so single + bulk voucher
+  // printing (which read the active template) use it right away. The
+  // design remains fully editable in the Visual Designer afterwards.
+  const applyPreset = useCallback(
+    async (preset: VoucherPreset): Promise<boolean> => {
+      const cur = templateRef.current;
+      if (!cur) return false;
+      const rawElements = buildPresetElements(preset, templateType);
+      const problems = validatePresetDesign(preset, templateType, rawElements);
+      if (problems.length > 0) {
+        console.error("Preset design invalid:", problems);
+        toastError("Template Error", "This template could not be applied safely.");
+        return false;
+      }
+      const elementsWithFooter = ensureProtectedQuantumAiFooter(
+        rawElements,
+        preset.layout.voucher_width_mm,
+        preset.layout.voucher_height_mm
+      );
+      const merged = applyPresetToTemplate(preset, cur, templateType, elementsWithFooter);
+      try {
+        setIsSaving(true);
+        const updated = await updateVoucherTemplate(cur.id, {
+          name: merged.name,
+          paper_size: merged.paper_size,
+          orientation: merged.orientation,
+          custom_paper_width_mm: merged.custom_paper_width_mm,
+          custom_paper_height_mm: merged.custom_paper_height_mm,
+          margin_top_mm: Number(merged.margin_top_mm),
+          margin_bottom_mm: Number(merged.margin_bottom_mm),
+          margin_left_mm: Number(merged.margin_left_mm),
+          margin_right_mm: Number(merged.margin_right_mm),
+          voucher_width_mm: Number(merged.voucher_width_mm),
+          voucher_height_mm: Number(merged.voucher_height_mm),
+          gap_horizontal_mm: Number(merged.gap_horizontal_mm),
+          gap_vertical_mm: Number(merged.gap_vertical_mm),
+          vouchers_per_page: Number(merged.vouchers_per_page),
+          styling_config: merged.styling_config,
+          fields_config: merged.fields_config,
+          header_text: merged.header_text,
+          footer_text: merged.footer_text,
+          custom_notes: merged.custom_notes,
+        });
+        // Server is source of truth; fall back to merged styling if the
+        // response omits preset metadata.
+        const finalTemplate: VoucherTemplate = {
+          ...merged,
+          ...updated,
+          styling_config: {
+            ...(merged.styling_config as Record<string, any>),
+            ...((updated.styling_config as Record<string, any>) || {}),
+            preset_id: preset.id,
+            preset_name: preset.name.en,
+            preset_design_hash: (merged.styling_config as Record<string, any>).preset_design_hash,
+            canvas_elements: elementsWithFooter,
+          },
+        };
+        templateRef.current = finalTemplate;
+        setTemplate(finalTemplate);
+        elementsRef.current = elementsWithFooter;
+        setElements(elementsWithFooter);
+        setHistory((prev) => [...prev.slice(0, historyIdxRef.current + 1), elementsWithFooter]);
+        setHistoryIdx((prev) => prev + 1);
+        setSelectedIds([]);
+        await recalcFit(finalTemplate);
+        const typeLabel = templateType === "PAYMENT_RECEIPT" ? "receipt" : "voucher";
+        success(
+          `${preset.name.en} template applied`,
+          `Your ${typeLabel} now uses the ${preset.name.en} design. Customize it below any time.`
+        );
+        return true;
+      } catch (err: any) {
+        console.error("Failed to apply preset:", err);
+        toastError("Apply Failed", err?.message || "Could not apply this template.");
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [templateType, recalcFit, success, toastError]
+  );
+
   // Unified Reset Template Handler
   const resetTemplate = useCallback(async (): Promise<boolean> => {
     if (!template) return false;
@@ -523,6 +614,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
       setIsSnapEnabled,
       setGridSizeMm,
       setSelectedIds,
+      applyPreset,
       saveTemplate,
       resetTemplate,
       recalcFit,
@@ -549,6 +641,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
       updateTemplateField,
       updateTemplateFields,
       commitElementsChange,
+      applyPreset,
       saveTemplate,
       resetTemplate,
       recalcFit,

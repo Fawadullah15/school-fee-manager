@@ -39,6 +39,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         <main className="content-area" id="main-content" tabIndex={-1}>
           {isAuthenticated && isLicensed ? (
             children
+          ) : isLoading || isLoadingLicense ? (
+            <div className="card empty-state-card" role="status" aria-label="Loading">
+              <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
+                <Hourglass size={26} aria-hidden="true" />
+              </div>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
+                Loading…
+              </h2>
+              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>
+                Checking your sign-in and school records.
+              </p>
+            </div>
           ) : !isBackendConnected && !isLoadingLicense ? (
             <div className="card empty-state-card">
               <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>

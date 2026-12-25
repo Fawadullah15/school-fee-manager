@@ -291,6 +291,18 @@ def apply_leave(db: Session, parent: ParentAccount, payload) -> LeaveResponse:
             detail=f"Leave cannot be longer than {MAX_LEAVE_DAYS} days. "
             "Please contact the school office.",
         )
+    overlap = (
+        db.query(LeaveApplication)
+        .filter(LeaveApplication.school_id == parent.school_id,
+                LeaveApplication.student_id == payload.student_id,
+                LeaveApplication.status.in_(("Pending", "Approved")),
+                LeaveApplication.start_date <= end.isoformat(),
+                LeaveApplication.end_date >= start.isoformat())
+        .first())
+    if overlap is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A leave application already covers these dates.")
     reason = (payload.reason or "").strip()
     if not reason:
         raise HTTPException(

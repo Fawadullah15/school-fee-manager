@@ -33,11 +33,15 @@ def _get_setting(db, base_key):
     row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
     return row, key
 
+# Mono Pastel reference default (matches the frontend design layer:
+# website/lib/theme-utils.ts DEFAULT_THEME_COLORS and the appearance
+# page "Mono Pastel (Default)" preset). Reset returns to this, not to
+# the Classic Blue preset.
 DEFAULT_THEME = ThemeSettings(
-    primary_color="#2563EB",
-    primary_hover_color="#1D4ED8",
-    secondary_color="#EFF6FF",
-    accent_color="#06B6D4",
+    primary_color="#101114",
+    primary_hover_color="#26272C",
+    secondary_color="#EEF0F3",
+    accent_color="#93C5FD",
 )
 
 DEFAULT_RECEIPT_SETTINGS = ReceiptSettings(
@@ -208,6 +212,45 @@ class SettingsService:
 
             db.commit()
             db.refresh(setting)
+            # Keep school_profile branding synchronized (reverse of the
+            # profile -> receipt sync). Written directly to the profile
+            # setting row to avoid a service call loop; best-effort so a
+            # sync hiccup never fails the receipt save itself.
+            try:
+                from backend.app.db.tenancy import active_tenant
+                tenant = active_tenant(db)
+                profile_key = ("school_profile" if tenant is None
+                               or int(tenant) == 1
+                               else f"school_profile:{int(tenant)}")
+                prow = (db.query(SystemSetting)
+                        .filter(SystemSetting.key == profile_key).first())
+                profile = {}
+                if prow is not None and prow.value:
+                    try:
+                        profile = json.loads(prow.value) or {}
+                    except ValueError:
+                        profile = {}
+                profile.update({
+                    "school_name": new_settings.school_name,
+                    "address": new_settings.school_address,
+                    "phone": new_settings.school_phone,
+                    "email": new_settings.school_email or "",
+                    "website": new_settings.school_website or "",
+                    "logo_data": new_settings.logo_data_url,
+                    "receipt_footer": new_settings.receipt_footer,
+                })
+                if prow is None:
+                    db.add(SystemSetting(key=profile_key,
+                                         value=json.dumps(profile)))
+                else:
+                    prow.value = json.dumps(profile)
+                db.commit()
+                from backend.app.core.cache import cache
+                cache.invalidate_contains("profile")
+            except Exception:
+                db.rollback()
+                logger.warning("Receipt -> profile branding sync failed",
+                               exc_info=True)
             logger.info("Successfully updated school branding and receipt settings in SQLite.")
             return new_settings
         except AppException:

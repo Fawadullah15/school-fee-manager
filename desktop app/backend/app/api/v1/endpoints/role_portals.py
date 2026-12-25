@@ -16,7 +16,7 @@ from datetime import date, datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -219,18 +219,30 @@ def _notice_dict(db, notice, reader_type, reader_id):
                     NoticeRead.reader_id == reader_id).first())
     return {"id": notice.id, "title": notice.title, "body": notice.body,
             "audience": notice.audience, "class_name": notice.class_name,
+            "section": getattr(notice, "section", None),
             "published_at": (notice.published_at.isoformat()
                              if notice.published_at else None),
             "is_read": read is not None,
             "read_at": read.read_at.isoformat() if read else None}
 
 
-def _visible_notices(db, school_id, class_names):
+def _notice_visible(notice, class_scopes):
+    """class_scopes: {(class_name, section|None)}; section None in a
+    scope means the whole class, notice section None means whole class."""
+    if notice.audience != "class":
+        return True
+    return any(notice.class_name == cls
+               and (not getattr(notice, "section", None)
+                    or sec is None or notice.section == sec)
+               for cls, sec in class_scopes)
+
+
+def _visible_notices(db, school_id, class_scopes):
     rows = (db.query(Notice)
             .filter(Notice.school_id == school_id,
                     Notice.is_published.is_(True))
             .order_by(Notice.published_at.desc(), Notice.id.desc())
-            .limit(100).all())
+            .all())
     now = _now()
     out = []
     for n in rows:
@@ -240,19 +252,26 @@ def _visible_notices(db, school_id, class_names):
                 exp = exp.replace(tzinfo=timezone.utc)
             if exp < now:
                 continue
-        if n.audience == "class" and n.class_name not in class_names:
+        if not _notice_visible(n, class_scopes):
             continue
         out.append(n)
+        if len(out) >= 100:
+            break
     return out
 
 
 def _mark_notice_read(db, school_id, notice_id, reader_type, reader_id,
-                      class_names):
+                      class_scopes):
     notice = (db.query(Notice)
               .filter(Notice.id == notice_id, Notice.school_id == school_id,
                       Notice.is_published.is_(True)).first())
-    if notice is None or (notice.audience == "class"
-                          and notice.class_name not in class_names):
+    expired = False
+    if notice is not None and notice.expires_at is not None:
+        exp = notice.expires_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        expired = exp < _now()
+    if notice is None or expired or not _notice_visible(notice, class_scopes):
         raise HTTPException(404, "Notice not found.")
     row = (db.query(NoticeRead)
            .filter(NoticeRead.school_id == school_id,
@@ -410,9 +429,25 @@ def teacher_exam_subjects(exam_term_id: Optional[int] = None,
             if _teacher_subject_scope(db, account, s)]
 
 
+class TeacherMarkEntry(BaseModel):
+    student_id: int
+    marks_obtained: Optional[float] = None
+    is_absent: bool = False
+    remarks: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("marks_obtained", mode="before")
+    @classmethod
+    def _marks_must_be_number(cls, value):
+        # Reject bools/strings instead of crashing or silently coercing.
+        if value is not None and (isinstance(value, bool)
+                                  or not isinstance(value, (int, float))):
+            raise ValueError("marks_obtained must be a number")
+        return value
+
+
 class TeacherMarksIn(BaseModel):
     exam_subject_id: int
-    marks: List[dict] = Field(default_factory=list)  # {student_id, marks_obtained, is_absent?, remarks?}
+    marks: List[TeacherMarkEntry] = Field(default_factory=list)
 
 
 @teacher_router.get("/exams/marks")
@@ -459,18 +494,22 @@ def teacher_save_marks(payload: TeacherMarksIn,
         raise HTTPException(404, "Exam subject not found.")
     if not _teacher_subject_scope(db, account, subject):
         raise HTTPException(403, "This subject/class is not assigned to you.")
+    ids = [m.student_id for m in payload.marks]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(422, "Duplicate student entries in one marks submission.")
     saved, entries = 0, []
     for item in payload.marks:
-        student_id = item.get("student_id")
         student = (db.query(Student)
-                   .filter(Student.id == student_id,
+                   .filter(Student.id == item.student_id,
                            Student.school_id == account.school_id,
-                           Student.class_name == subject.class_name).first())
+                           Student.class_name == subject.class_name,
+                           Student.status == "Active").first())
         if student is None or (subject.section
                                and student.section != subject.section):
-            raise HTTPException(404, f"Student {student_id} is not in this class.")
-        marks = item.get("marks_obtained")
-        if marks is not None and not (0 <= float(marks) <= subject.total_marks):
+            raise HTTPException(
+                404, f"Student {item.student_id} is not in this class.")
+        marks = None if item.is_absent else item.marks_obtained
+        if marks is not None and not (0 <= marks <= subject.total_marks):
             raise HTTPException(422, "Marks must be between 0 and total marks.")
         row = (db.query(ExamMark)
                .filter(ExamMark.exam_subject_id == subject.id,
@@ -480,8 +519,8 @@ def teacher_save_marks(payload: TeacherMarksIn,
                            exam_subject_id=subject.id, student_id=student.id)
             db.add(row)
         row.marks_obtained = marks
-        row.is_absent = bool(item.get("is_absent", False))
-        row.remarks = item.get("remarks")
+        row.is_absent = item.is_absent
+        row.remarks = item.remarks
         saved += 1
         entries.append((student.id, marks))
     db.commit()
@@ -492,30 +531,45 @@ def teacher_save_marks(payload: TeacherMarksIn,
 @teacher_router.get("/notices")
 def teacher_notices(account: TeacherAccount = Depends(get_current_teacher),
                     db: Session = Depends(get_db)):
-    classes = {cls for (cls, _sec) in p7.teacher_scope(db, account)}
+    scopes = set(p7.teacher_scope(db, account))
     return [_notice_dict(db, n, "teacher", account.id)
-            for n in _visible_notices(db, account.school_id, classes)]
+            for n in _visible_notices(db, account.school_id, scopes)]
 
 
 class TeacherNoticeIn(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     body: str = Field(..., min_length=1)
     class_name: str = Field(..., min_length=1, max_length=50)
+    section: Optional[str] = Field(None, max_length=20)
 
 
 @teacher_router.post("/notices", status_code=201)
 def teacher_create_notice(payload: TeacherNoticeIn,
                           account: TeacherAccount = Depends(get_current_teacher),
                           db: Session = Depends(get_db)):
-    # Notices to my class only (never school-wide from a teacher).
-    p7._require_teacher_scope(db, account, payload.class_name, None) \
-        if any(sec is None for (cls, sec) in p7.teacher_scope(db, account)
-               if cls == payload.class_name) else None
-    if payload.class_name not in {c for (c, _s) in p7.teacher_scope(db, account)}:
+    # Notices to my class/section only (never school-wide, and a
+    # section teacher's notice must not reach other sections).
+    title, body = payload.title.strip(), payload.body.strip()
+    if not title or not body:
+        raise HTTPException(422, "Notice title and message are required.")
+    scope = p7.teacher_scope(db, account)
+    sections = {sec for (cls, sec) in scope if cls == payload.class_name}
+    if not sections:
         raise HTTPException(403, "This class is not assigned to you.")
-    notice = Notice(school_id=account.school_id, title=payload.title,
-                    body=payload.body, audience="class",
-                    class_name=payload.class_name, is_published=True)
+    section = (payload.section or "").strip() or None
+    if section is not None:
+        if section not in sections and None not in sections:
+            raise HTTPException(403, "This section is not assigned to you.")
+    elif None not in sections:
+        if len(sections) == 1:
+            section = next(iter(sections))
+        else:
+            raise HTTPException(
+                422, "Choose which of your sections this notice is for.")
+    notice = Notice(school_id=account.school_id, title=title,
+                    body=body, audience="class",
+                    class_name=payload.class_name, section=section,
+                    is_published=True)
     db.add(notice)
     db.commit()
     db.refresh(notice)
@@ -527,9 +581,9 @@ def teacher_create_notice(payload: TeacherNoticeIn,
 def teacher_notice_read(notice_id: int,
                         account: TeacherAccount = Depends(get_current_teacher),
                         db: Session = Depends(get_db)):
-    classes = {cls for (cls, _sec) in p7.teacher_scope(db, account)}
+    scopes = set(p7.teacher_scope(db, account))
     return _mark_notice_read(db, account.school_id, notice_id,
-                             "teacher", account.id, classes)
+                             "teacher", account.id, scopes)
 
 
 @teacher_router.get("/leave")
@@ -554,7 +608,8 @@ def teacher_payslips(account: TeacherAccount = Depends(get_current_teacher),
     rows = (db.query(Payslip, PayrollRun)
             .join(PayrollRun, Payslip.payroll_run_id == PayrollRun.id)
             .filter(Payslip.school_id == account.school_id,
-                    Payslip.staff_id == account.staff_member_id)
+                    Payslip.staff_id == account.staff_member_id,
+                    PayrollRun.status == "Finalized")
             .order_by(PayrollRun.payroll_year.desc(),
                       PayrollRun.payroll_month.desc()).all())
     return [{"id": p.id, "year": r.payroll_year, "month": r.payroll_month,
@@ -682,7 +737,8 @@ def student_notices(account: StudentAccount = Depends(get_current_student),
                     db: Session = Depends(get_db)):
     s = _me_student(db, account)
     return [_notice_dict(db, n, "student", s.id)
-            for n in _visible_notices(db, account.school_id, {s.class_name})]
+            for n in _visible_notices(db, account.school_id,
+                                      {(s.class_name, s.section)})]
 
 
 @student_router.post("/notices/{notice_id}/read")
@@ -691,7 +747,7 @@ def student_notice_read(notice_id: int,
                         db: Session = Depends(get_db)):
     s = _me_student(db, account)
     return _mark_notice_read(db, account.school_id, notice_id,
-                             "student", s.id, {s.class_name})
+                             "student", s.id, {(s.class_name, s.section)})
 
 
 @student_router.get("/study-material")
@@ -850,18 +906,20 @@ def parent_submissions(parent: ParentAccount = Depends(get_current_parent),
 @parent_router.get("/notices")
 def parent_notices(parent: ParentAccount = Depends(get_current_parent),
                    db: Session = Depends(get_db)):
-    classes = {s.class_name for s in parent_svc._linked_students(db, parent)}
+    scopes = {(s.class_name, s.section)
+              for s in parent_svc._linked_students(db, parent)}
     return [_notice_dict(db, n, "parent", parent.id)
-            for n in _visible_notices(db, parent.school_id, classes)]
+            for n in _visible_notices(db, parent.school_id, scopes)]
 
 
 @parent_router.post("/notices/{notice_id}/read")
 def parent_notice_read(notice_id: int,
                        parent: ParentAccount = Depends(get_current_parent),
                        db: Session = Depends(get_db)):
-    classes = {s.class_name for s in parent_svc._linked_students(db, parent)}
+    scopes = {(s.class_name, s.section)
+              for s in parent_svc._linked_students(db, parent)}
     return _mark_notice_read(db, parent.school_id, notice_id,
-                             "parent", parent.id, classes)
+                             "parent", parent.id, scopes)
 
 
 @parent_router.post("/leave", status_code=201)
@@ -960,6 +1018,8 @@ def _parent_unread_chat(db, parent):
 
 def _post_chat(db, school_id, thread, sender_type, sender_id, sender_name,
                body):
+    if not (body or "").strip():
+        raise HTTPException(422, "Message cannot be empty.")
     msg = OfficeChatMessage(
         school_id=school_id, thread_id=thread.id, sender_type=sender_type,
         sender_id=sender_id, sender_name=sender_name, body=body.strip())
@@ -1094,6 +1154,9 @@ def office_chat_reply(thread_id: int, payload: OfficeReplyIn,
                       OfficeChatThread.school_id == school).first())
     if thread is None:
         raise HTTPException(404, "Chat thread not found.")
+    if thread.status == "closed":
+        raise HTTPException(
+            409, "This chat is closed. The parent can start a new one.")
     msg = _post_chat(db, school, thread, "staff", user.id, user.name,
                      payload.body)
     flow.safe(flow.notify, db, school, audience="parent",

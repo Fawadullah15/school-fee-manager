@@ -66,7 +66,22 @@ class AuditService:
             new_str = _serialize_diff(new_value)
             meta_str = _serialize_diff(metadata)
 
+            # Stamp the owning school: the active tenant when set, else
+            # the actor's school (login events have no tenant context and
+            # previously landed in school 1 regardless of the account).
+            school_id = None
+            try:
+                from backend.app.db.tenancy import active_tenant
+                school_id = active_tenant(db)
+                if school_id is None and user_id is not None:
+                    from backend.app.models.user import User as _User
+                    _actor = (db.query(_User)
+                              .filter(_User.id == user_id).first())
+                    school_id = getattr(_actor, "school_id", None)
+            except Exception:
+                school_id = None
             entry = AuditLog(
+                school_id=int(school_id) if school_id else 1,
                 user_id=user_id,
                 username=username or "System",
                 action=action.upper(),
@@ -329,8 +344,10 @@ class AuditService:
         ])
 
         def _safe(v):
-            return "'" + v if isinstance(v, str) and v[:1] in (
-                "=", "+", "-", "@", "\t", "\r") else v
+            if isinstance(v, str) and v.lstrip(" \t\r\n")[:1] in (
+                    "=", "+", "-", "@"):
+                return "'" + v
+            return v
 
         for log in logs:
             writer.writerow([_safe(v) for v in [

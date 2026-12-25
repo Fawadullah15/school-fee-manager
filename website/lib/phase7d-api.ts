@@ -45,6 +45,16 @@ export const postMessage = (channelId: number, b: Rec) =>
   post(`/chat/channels/${channelId}/messages`, b);
 export const deleteMessage = (id: number) => del(`/chat/messages/${id}`);
 
+// Parent <-> office chat (role separation; staff side)
+export const getOfficeChatThreads = () =>
+  fetchFromApi<Rec[]>("/office-chat/threads");
+export const getOfficeChatMessages = (threadId: number) =>
+  fetchFromApi<Rec[]>(`/office-chat/threads/${threadId}/messages`);
+export const replyOfficeChat = (threadId: number, body: string) =>
+  post(`/office-chat/threads/${threadId}/messages`, { body });
+export const closeOfficeChat = (threadId: number) =>
+  post(`/office-chat/threads/${threadId}/close`);
+
 // Front office
 export const getFrontOfficeLogs = (p?: Rec) =>
   fetchFromApi<Rec[]>(`/front-office/logs${qs(p)}`);

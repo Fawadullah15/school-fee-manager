@@ -44,10 +44,10 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
       }}
     >
       {/* Search & Filters */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", flex: 1 }}>
-        
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", flex: "1 1 280px", minWidth: 0 }}>
+
         {/* Search Bar */}
-        <div style={{ minWidth: "260px", flex: "1 1 260px" }}>
+        <div style={{ minWidth: 0, flex: "1 1 220px" }}>
           <Input
             placeholder={t("searchStudentsPlaceholder")}
             value={search}
@@ -68,7 +68,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
         </div>
 
         {/* Class Filter */}
-        <div style={{ width: "160px" }}>
+        <div style={{ flex: "1 1 150px", maxWidth: "220px", minWidth: 0 }}>
           <Select
             value={selectedClass}
             onChange={(e) => onClassChange(e.target.value)}
@@ -88,6 +88,7 @@ export const StudentFilterBar: React.FC<StudentFilterBarProps> = ({
           size="md"
           icon={<UserPlus size={16} />}
           onClick={onAddStudent}
+          style={{ flexShrink: 0 }}
         >
           + {t("addStudent")}
         </Button>

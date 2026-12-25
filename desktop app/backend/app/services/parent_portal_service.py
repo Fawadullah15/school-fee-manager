@@ -49,7 +49,9 @@ def _generate_pin() -> str:
 
 
 def _child_summary(db: Session, student: Student) -> ParentChildSummary:
-    fees = db.query(MonthlyFee).filter(MonthlyFee.student_id == student.id).all()
+    fees = [f for f in db.query(MonthlyFee)
+            .filter(MonthlyFee.student_id == student.id).all()
+            if f.status != "Cancelled"]
     total_due = round(sum(f.total_due or 0 for f in fees), 2)
     total_paid = round(sum(f.paid_amount or 0 for f in fees), 2)
     balance = round(
@@ -240,6 +242,20 @@ def parent_login(db: Session, payload) -> dict:
         candidates = [
             c for c in candidates if school is not None and c.school_id == school.id
         ]
+    # Module toggle: anonymous login has no token for the middleware to
+    # resolve a school from, so enforce here once candidates are known.
+    if candidates:
+        from backend.app.models.phase7b import ModuleToggle
+        disabled = {
+            row.school_id for row in db.query(ModuleToggle).filter(
+                ModuleToggle.module_key == "parent_portal",
+                ModuleToggle.is_enabled.is_(False)).all()}
+        if all(c.school_id in disabled for c in candidates):
+            raise HTTPException(
+                status_code=403,
+                detail="The parent portal module is turned off for this "
+                       "school. An administrator can turn it on in "
+                       "Customization.")
     now = datetime.now(timezone.utc)
     matched = []
     for candidate in candidates:
@@ -322,7 +338,8 @@ def child_detail(db: Session, parent: ParentAccount, student_id: int) -> ParentC
     student = db.query(Student).filter(Student.id == student_id).first()
     fees = (
         db.query(MonthlyFee)
-        .filter(MonthlyFee.student_id == student_id)
+        .filter(MonthlyFee.student_id == student_id,
+                MonthlyFee.status != "Cancelled")
         .order_by(MonthlyFee.billing_year.desc(), MonthlyFee.billing_month.desc())
         .all()
     )
@@ -384,6 +401,7 @@ def notice_response(notice: Notice) -> NoticeResponse:
         body=notice.body,
         audience=notice.audience,
         class_name=notice.class_name,
+        section=getattr(notice, "section", None),
         is_published=notice.is_published,
         published_at=notice.published_at.isoformat() if notice.published_at else None,
         expires_at=notice.expires_at.isoformat() if notice.expires_at else None,
@@ -457,7 +475,8 @@ def delete_notice(db: Session, notice_id: int) -> dict:
 
 
 def notices_for_parent(db: Session, parent: ParentAccount) -> List[NoticeResponse]:
-    child_classes = {s.class_name for s in _linked_students(db, parent)}
+    child_scopes = {(s.class_name, s.section)
+                    for s in _linked_students(db, parent)}
     now = datetime.now(timezone.utc)
     visible = []
     for notice in (
@@ -472,6 +491,10 @@ def notices_for_parent(db: Session, parent: ParentAccount) -> List[NoticeRespons
                 expires = expires.replace(tzinfo=timezone.utc)
             if expires < now:
                 continue
-        if notice.audience == "school" or notice.class_name in child_classes:
+        if notice.audience == "school" or any(
+                notice.class_name == cls
+                and (not getattr(notice, "section", None)
+                     or notice.section == sec)
+                for cls, sec in child_scopes):
             visible.append(notice_response(notice))
     return visible

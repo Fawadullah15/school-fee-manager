@@ -320,6 +320,16 @@ class FeeGenerationService:
         )
 
     @staticmethod
+    def _plain_student_discount(student) -> float:
+        """Student.discount that is NOT the mirror of a sibling
+        concession (sibling apply sets both discount and a
+        StudentConcession record; applying both would double-count)."""
+        if (getattr(student, "sibling_concession_type", None)
+                not in (None, "", "None")):
+            return 0.0
+        return max(0.0, float(student.discount or 0.0))
+
+    @staticmethod
     def _calculate_previous_arrears(
         db: Session,
         student_id: int,
@@ -346,6 +356,7 @@ class FeeGenerationService:
             db.query(MonthlyFee)
             .filter(
                 MonthlyFee.student_id == student_id,
+                MonthlyFee.status != "Cancelled",
                 or_(
                     MonthlyFee.billing_year < year,
                     and_(
@@ -519,10 +530,24 @@ class FeeGenerationService:
                 student_current = max(0.0, base_amt - conc_amt)
                 total_conc = conc_amt
 
+            # Plain student discount also applies under a fee structure
+            # (previously silently ignored; net_fee already showed it).
+            if struct and struct.items:
+                _disc = FeeGenerationService._plain_student_discount(student)
+                if _disc > 0:
+                    _apply = min(_disc, student_current)
+                    student_current = round(student_current - _apply, 2)
+                    total_conc += _apply
             # Transport fee: preview must match execute_generation.
+            # Skip when the structure already charges a Transport Fee
+            # head, otherwise transport is billed twice.
+            _has_transport_head = bool(struct and struct.items) and any(
+                (getattr(it.fee_head, "name", "") or "").strip().lower()
+                == "transport fee" for it in struct.items)
             try:
                 from backend.app.services.phase4c_service import transport_fee_for_student
-                transport_fee = transport_fee_for_student(db, student.id, ref_date)
+                transport_fee = (None if _has_transport_head else
+                                 transport_fee_for_student(db, student.id, ref_date))
             except Exception:
                 transport_fee = None
             if transport_fee:
@@ -724,10 +749,32 @@ class FeeGenerationService:
                     )
                     fee_items.append(fee_item)
 
-                # Phase 4C: monthly transport fee for assigned students
+                # Plain student discount under a fee structure: apply
+                # to the tuition item (else first item), capped.
+                if struct and struct.items and fee_items:
+                    _disc = FeeGenerationService._plain_student_discount(student)
+                    if _disc > 0:
+                        _target = next(
+                            (fi for fi in fee_items
+                             if "tuition" in (fi.head_name or "").lower()),
+                            fee_items[0])
+                        _apply = min(_disc, float(_target.final_amount or 0.0))
+                        if _apply > 0:
+                            _target.concession_amount = round(
+                                float(_target.concession_amount or 0.0) + _apply, 2)
+                            _target.final_amount = round(
+                                float(_target.final_amount) - _apply, 2)
+                            student_current = round(student_current - _apply, 2)
+
+                # Phase 4C: monthly transport fee for assigned students.
+                # Skip when the structure already charges Transport Fee.
+                _has_transport_head = any(
+                    (fi.head_name or "").strip().lower() == "transport fee"
+                    for fi in fee_items)
                 try:
                     from backend.app.services.phase4c_service import transport_fee_for_student
-                    transport_fee = transport_fee_for_student(db, student.id, ref_date)
+                    transport_fee = (None if _has_transport_head else
+                                     transport_fee_for_student(db, student.id, ref_date))
                 except Exception:
                     transport_fee = None
                 if transport_fee:

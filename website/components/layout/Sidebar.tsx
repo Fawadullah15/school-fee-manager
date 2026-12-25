@@ -79,7 +79,7 @@ export interface SidebarProps { isOpen?: boolean; onClose?: () => void; }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const pathname = usePathname();
-  const { isViewer } = useAuth();
+  const { isViewer, isAuthenticated } = useAuth();
   const { t, language } = useLanguage();
   const ur = language === "ur";
   const [schoolName, setSchoolName] = useState("");
@@ -97,8 +97,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   useEffect(() => {
     setFavourites(readLS(LS.fav, [])); setRecent(readLS(LS.recent, []));
     setOpenGroups(readLS(LS.open, ["main", "fees", "people"])); setCompact(readLS(LS.density, false));
-    getModules().then((r) => setModules(r.modules || {})).catch(() => {});
   }, []);
+
+  // Only fetch school data once signed in: unauthenticated calls just
+  // 401 (console noise on the login screen).
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    getModules().then((r) => setModules(r.modules || {})).catch(() => {});
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const active = ALL.find((i) => isActive(i.href));
@@ -125,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     getSchoolProfile().then((p) => { setSchoolName(p?.school_name || ""); setSchoolLogo(p?.logo_data || null); }).catch(() => {});
   }, []);
   useEffect(() => {
-    fetchProfile();
+    if (isAuthenticated) fetchProfile();
     const h = (e?: any) => {
       if (e?.detail) {
         if (e.detail.school_name !== undefined) setSchoolName(e.detail.school_name || "");
@@ -134,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     };
     window.addEventListener("school-profile-updated", h);
     return () => window.removeEventListener("school-profile-updated", h);
-  }, [fetchProfile]);
+  }, [fetchProfile, isAuthenticated]);
 
   const visible = useCallback((i: Item) => {
     if (isViewer && ["/fee-submission", "/whatsapp", "/sms"].includes(i.href)) return false;

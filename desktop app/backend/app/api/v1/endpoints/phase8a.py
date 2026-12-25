@@ -503,20 +503,33 @@ def class_submission_report(
     raise HTTPException(422, "Give homework_entry_id or class_name")
 
 
+
+
+
 @homework_submissions_router.get("/teacher")
 def teacher_list_submissions(
         account: TeacherAccount = Depends(get_current_teacher),
         db: Session = Depends(get_db)):
     scope = teacher_scope(db, account)
-    rows = (db.query(HomeworkSubmission)
-            .filter(HomeworkSubmission.school_id == account.school_id)
-            .order_by(HomeworkSubmission.id.desc()).limit(500).all())
+    classes = {cls for cls, _sec in scope}
+    if not classes:
+        return []
+    rows = (db.query(HomeworkSubmission, HomeworkEntry, Student)
+            .join(HomeworkEntry,
+                  HomeworkSubmission.homework_entry_id == HomeworkEntry.id)
+            .join(Student, HomeworkSubmission.student_id == Student.id)
+            .filter(HomeworkSubmission.school_id == account.school_id,
+                    HomeworkEntry.class_name.in_(classes))
+            .order_by(HomeworkSubmission.id.desc()).all())
     out = []
-    for r in rows:
-        d = _sub_dict(db, r)
-        if _teacher_may_access(scope, d["class_name"], d["section"],
-                               allow_whole=True):
-            out.append(d)
+    for r, entry, student in rows:
+        # A whole-class entry still has per-student submissions: a
+        # section teacher must only see their own section's students.
+        if not _teacher_may_access(scope, entry.class_name, student.section):
+            continue
+        out.append(_sub_dict(db, r))
+        if len(out) >= 500:
+            break
     return out
 
 
@@ -532,8 +545,9 @@ def teacher_evaluate(submission_id: int, payload: EvaluateIn,
     student = db.query(Student).filter(Student.id == row.student_id).first()
     entry = (db.query(HomeworkEntry)
              .filter(HomeworkEntry.id == row.homework_entry_id).first())
+    scope = teacher_scope(db, account)
     if not student or not entry or not _teacher_may_access(
-            teacher_scope(db, account), entry.class_name, student.section):
+            scope, entry.class_name, student.section):
         raise HTTPException(403, "This class is not assigned to you")
     return _sub_dict(db, _evaluate(db, account.school_id, row, payload,
                                    teacher_id=account.id))

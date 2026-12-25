@@ -10,7 +10,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Bell, BookOpenCheck, CalendarCheck2, ClipboardCheck, Home,
+  Bell, BookOpenCheck, CalendarCheck2, ClipboardCheck, Home, Inbox,
   NotebookPen, School, Users,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
@@ -26,8 +26,9 @@ import {
   RoleComingSoon, RoleEmpty, RoleHero, RoleLogin, RoleShell,
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
+import { PortalNotificationsCard } from "@/components/roles/PortalInbox";
 
-const TABS = ["today", "attendance", "classes", "homework", "marks", "notices"];
+const TABS = ["today", "attendance", "classes", "homework", "marks", "notices", "notifications"];
 const classKey = (c: Rec) => `${c.class_name}||${c.section || ""}`;
 const classLabel = (c: Rec) => `${c.class_name}${c.section ? ` (${c.section})` : ""}`;
 
@@ -212,6 +213,7 @@ export default function TeacherPortalPage() {
         { id: "homework", label: t("homework"), icon: NotebookPen, badge: toCheck },
         { id: "marks", label: t("marks"), icon: ClipboardCheck },
         { id: "notices", label: t("notices"), icon: Bell },
+        { id: "notifications", label: t("notifications"), icon: Inbox },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -318,6 +320,8 @@ export default function TeacherPortalPage() {
         />
       ) : tab === "marks" ? (
         <MarksTab token={token} demo={demo} classes={classes} t={t} />
+      ) : tab === "notifications" ? (
+        <PortalNotificationsCard t={t} kind="teacher" token={token} demo={demo} />
       ) : (
         <NoticesTab token={token} demo={demo} classes={classes} t={t} />
       )}
@@ -874,7 +878,13 @@ function NoticesTab({ token, demo, classes, t }: { token: string; demo: boolean;
       async () => asList(await portalFetch("/teacher/notices", token)),
       null,
     )
-      .then(setNotices)
+      .then((rows) => {
+        setNotices(rows);
+        rows.filter((n: Rec) => n.id && !n.is_read).forEach((n: Rec) => {
+          portalFetch(`/teacher/notices/${n.id}/read`, token, postBody({}))
+            .catch(() => undefined);
+        });
+      })
       .catch(() => setNotices(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -884,13 +894,15 @@ function NoticesTab({ token, demo, classes, t }: { token: string; demo: boolean;
     setBusy(true); setErr(""); setMsg("");
     try {
       if (!demo) {
-        const { class_name } = splitKey(picked);
+        const { class_name, section } = splitKey(picked);
         await roleCall(
           () => portalFetch("/teacher/notices", token, postBody({
-            class_name, title: title.trim(), body: body.trim(),
+            class_name, section: section || undefined,
+            title: title.trim(), body: body.trim(),
           })),
           null,
         );
+        setNotices(asList(await portalFetch("/teacher/notices", token)));
       }
       setTitle(""); setBody("");
       setMsg(t("noticeSent"));

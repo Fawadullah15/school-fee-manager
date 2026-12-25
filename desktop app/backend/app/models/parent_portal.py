@@ -84,6 +84,9 @@ class Notice(TenantMixin, Base):
     # Audience: 'school' (everyone) or 'class' (one class_name)
     audience = Column(String(20), default="school", nullable=False, index=True)
     class_name = Column(String(50), nullable=True, index=True)
+    # Optional section within class_name (teacher section notices);
+    # None = whole class / school.
+    section = Column(String(20), nullable=True, index=True)
     is_published = Column(Boolean, default=True, nullable=False, index=True)
     published_at = Column(DateTime, default=_now, nullable=False)
     expires_at = Column(DateTime, nullable=True)

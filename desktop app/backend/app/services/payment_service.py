@@ -138,8 +138,9 @@ def _pool_outstanding(fees) -> float:
 
     Summing total_due-paid per voucher double-counts carried-forward
     arrears (each new voucher re-includes the previous balance)."""
-    return round(max(0.0, sum(_component_due(f) for f in fees)
-                     - sum(float(f.paid_amount or 0.0) for f in fees)), 2)
+    live = [f for f in fees if getattr(f, "status", None) != "Cancelled"]
+    return round(max(0.0, sum(_component_due(f) for f in live)
+                     - sum(float(f.paid_amount or 0.0) for f in live)), 2)
 
 
 def _refresh_fee_statuses(db: Session, student_id: int) -> None:
@@ -154,8 +155,11 @@ def _refresh_fee_statuses(db: Session, student_id: int) -> None:
             .order_by(MonthlyFee.billing_year.asc(),
                       MonthlyFee.billing_month.asc(), MonthlyFee.id.asc())
             .all())
-    pool = sum(float(f.paid_amount or 0.0) for f in fees)
+    pool = sum(float(f.paid_amount or 0.0) for f in fees
+               if f.status != "Cancelled")
     for fee in fees:
+        if fee.status == "Cancelled":
+            continue
         due = _component_due(fee)
         covered = min(pool, due)
         pool -= covered
@@ -239,7 +243,8 @@ class PaymentService:
 
         all_fees = (
             db.query(MonthlyFee)
-            .filter(MonthlyFee.student_id == student_id)
+            .filter(MonthlyFee.student_id == student_id,
+                    MonthlyFee.status != "Cancelled")
             .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
             .all()
         )
@@ -394,7 +399,7 @@ class PaymentService:
             db.query(MonthlyFee)
             .filter(
                 MonthlyFee.student_id == student.id,
-                MonthlyFee.status.in_(["Unpaid", "Partially Paid"]),
+                MonthlyFee.status.in_(["Unpaid", "Partial", "Partially Paid"]),
             )
             .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
             .all()
@@ -463,6 +468,10 @@ class PaymentService:
                 amount_for_this_fee = min(remaining_to_allocate, fee_remaining)
                 allocations_to_make.append((fee, amount_for_this_fee))
                 remaining_to_allocate -= amount_for_this_fee
+            if remaining_to_allocate > 0.01:
+                raise AppException(
+                    "Payment could not be fully allocated to outstanding "
+                    "vouchers; no payment was recorded.", status_code=400)
 
         if not allocations_to_make:
             raise AppException("This student has no outstanding fee vouchers to pay.", status_code=400)

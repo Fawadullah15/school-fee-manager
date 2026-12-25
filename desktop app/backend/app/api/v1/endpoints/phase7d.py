@@ -1355,7 +1355,8 @@ def _run_report(db, school, dataset, fields, filters, limit):
 
 def _csv_safe(value):
     """Neutralise spreadsheet formula injection (=, +, -, @, tab, CR)."""
-    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+    if isinstance(value, str) and value.lstrip(" \t\r\n")[:1] in (
+            "=", "+", "-", "@"):
         return "'" + value
     return value
 

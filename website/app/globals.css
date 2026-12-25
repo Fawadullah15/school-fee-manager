@@ -1264,3 +1264,15 @@ textarea.role-input { min-height: 88px; resize: vertical; }
   justify-content: flex-start; text-align: start;
 }
 .role-shell main.role-main button.role-child-btn:not(.btn) { justify-content: flex-start; }
+
+/* Worker D recheck (2026-12-25, additive only): child switcher chips
+   wrap instead of clipping off-screen in RTL; sidebar group heads get
+   a comfortable target height on desktop too. */
+.role-child-switch { flex-wrap: wrap; overflow-x: visible; }
+.sidebar-group-head { min-height: 36px; }
+
+@media (max-width: 767px) {
+  /* Permission checkboxes: one readable column on phones (the generic
+     inline-grid 2-column rescue squeezes labels into orphans). */
+  .content-area div.perm-grid[style] { grid-template-columns: minmax(0, 1fr) !important; }
+}

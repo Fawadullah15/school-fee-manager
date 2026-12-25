@@ -19,10 +19,10 @@ def test_get_default_theme():
     response = client.get("/api/v1/settings/theme")
     assert response.status_code == 200
     data = response.json()
-    assert data["primary_color"] == "#2563EB"
-    assert data["primary_hover_color"] == "#1D4ED8"
-    assert data["secondary_color"] == "#EFF6FF"
-    assert data["accent_color"] == "#06B6D4"
+    assert data["primary_color"] == "#101114"
+    assert data["primary_hover_color"] == "#26272C"
+    assert data["secondary_color"] == "#EEF0F3"
+    assert data["accent_color"] == "#93C5FD"
     assert data["is_custom"] is False
 
 
@@ -70,12 +70,12 @@ def test_reset_theme_to_default():
     response = client.post("/api/v1/settings/theme/reset")
     assert response.status_code == 200
     data = response.json()
-    assert data["primary_color"] == "#2563EB"
+    assert data["primary_color"] == "#101114"
     assert data["is_custom"] is False
 
     # Confirm it persisted default in GET
     get_res = client.get("/api/v1/settings/theme")
-    assert get_res.json()["primary_color"] == "#2563EB"
+    assert get_res.json()["primary_color"] == "#101114"
 
 
 def test_school_logo_lifecycle_and_validation():

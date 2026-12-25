@@ -14,7 +14,7 @@ import logging
 from datetime import date, datetime
 from typing import Any, Dict
 
-from sqlalchemy import Boolean, Date, DateTime, text
+from sqlalchemy import Boolean, Date, DateTime, Float, Integer, String, Text, text
 from sqlalchemy.orm import Session
 
 from backend.app.core.errors import AppException
@@ -41,7 +41,10 @@ REDACTED_COLUMNS = {
 # instead of exhausting memory (demo bundle is ~0.25 MB; 25 MB is ample).
 MAX_BUNDLE_BYTES = 25 * 1024 * 1024
 # system_settings keys that must never be overwritten/removed by a restore.
-SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin", "private_key", "totp")
+SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin",
+                             "private_key", "totp", "api_key", "apikey",
+                             "credential", "auth", "installation",
+                             "salt", "hash")
 
 
 def _is_sensitive_setting_key(key: Any) -> bool:
@@ -55,10 +58,30 @@ def _parse_value(column, value):
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     if isinstance(column.type, Date) and isinstance(value, str):
         return date.fromisoformat(value[:10])
-    if isinstance(column.type, Boolean) and isinstance(value, (int, str)):
-        if isinstance(value, str):
+    if isinstance(column.type, Boolean):
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int) and value in (0, 1):
+            return bool(value)
+        if isinstance(value, str) and value.strip().lower() in (
+                "0", "1", "true", "false", "yes", "no"):
             return value.strip().lower() in ("1", "true", "yes")
-        return bool(value)
+        raise ValueError(f"expected boolean, got {type(value).__name__}")
+    # Corrupt bundles must fail in dry-run too: a string in an integer /
+    # money column would otherwise be stored verbatim by SQLite type
+    # affinity and poison later calculations.
+    if isinstance(column.type, Integer):
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"expected integer, got {type(value).__name__}")
+        return value
+    if isinstance(column.type, Float):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"expected number, got {type(value).__name__}")
+        return float(value)
+    if isinstance(column.type, (String, Text)):
+        if not isinstance(value, str):
+            raise ValueError(f"expected text, got {type(value).__name__}")
+        return value
     return value
 
 
@@ -135,6 +158,7 @@ def restore_json_bundle(
             and not c.autoincrement
         ]
         cleaned_rows = []
+        seen_ids = set()
         for idx, row in enumerate(rows):
             if name == "system_settings" and _is_sensitive_setting_key(row.get("key")):
                 continue  # never import secrets from a bundle
@@ -155,6 +179,13 @@ def restore_json_bundle(
                 # school, else tenancy hides them (demo bundle school 1
                 # vs admin's own school).
                 cleaned["school_id"] = int(target_school_id)
+            if cleaned.get("id") is not None:
+                if cleaned["id"] in seen_ids:
+                    raise AppException(
+                        f"Backup table '{name}' has duplicate record id "
+                        f"{cleaned['id']}. Restore cancelled; no data changed.",
+                        status_code=400)
+                seen_ids.add(cleaned["id"])
             missing = [c for c in required if cleaned.get(c) is None]
             if missing:
                 raise AppException(
@@ -200,18 +231,27 @@ def restore_json_bundle(
                 existing_ids = set(db.execute(
                     text("SELECT id FROM schools")).scalars().all())
                 for row in rows:
-                    if target_school_id and int(target_school_id) in existing_ids:
-                        values = {k: v for k, v in row.items() if k != "id"}
-                        if values:
-                            db.execute(table.update().where(
-                                table.c.id == int(target_school_id)).values(**values))
-                    elif row.get("id") in existing_ids:
-                        values = {k: v for k, v in row.items() if k != "id"}
-                        if values:
-                            db.execute(table.update().where(
-                                table.c.id == row["id"]).values(**values))
+                    # Match by id first (multi-school round-trip). Only a
+                    # single-school bundle whose school is not present
+                    # maps onto the restoring admin's school (demo
+                    # bundle into an existing install); mapping every
+                    # row onto the target collided on slug and broke
+                    # round-trip restore of a multi-school export.
+                    if row.get("id") in existing_ids:
+                        dest_id = row["id"]
+                    elif (len(rows) == 1 and target_school_id
+                            and int(target_school_id) in existing_ids):
+                        dest_id = int(target_school_id)
                     else:
                         db.execute(table.insert(), [row])
+                        continue
+                    values = {k: v for k, v in row.items() if k != "id"}
+                    if dest_id != row.get("id"):
+                        # Keep the destination school's identity.
+                        values.pop("slug", None)
+                    if values:
+                        db.execute(table.update().where(
+                            table.c.id == dest_id).values(**values))
             else:
                 db.execute(table.insert(), rows)
         _reset_postgres_sequences(db, restorable)

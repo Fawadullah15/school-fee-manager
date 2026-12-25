@@ -19,7 +19,7 @@ school via apply_tenant_context.
 import ipaddress
 import re
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
@@ -442,12 +442,17 @@ def _homework_dict(h):
 def teacher_homework(account: TeacherAccount = Depends(get_current_teacher),
                      db: Session = Depends(get_db)):
     scope = teacher_scope(db, account)
+    classes = {cls for cls, _sec in scope}
+    if not classes:
+        return []
     rows = (db.query(HomeworkEntry)
-            .filter(HomeworkEntry.school_id == account.school_id)
+            .filter(HomeworkEntry.school_id == account.school_id,
+                    HomeworkEntry.class_name.in_(classes))
             .order_by(HomeworkEntry.homework_date.desc(), HomeworkEntry.id.desc())
-            .limit(200).all())
+            .all())
     return [_homework_dict(h) for h in rows
-            if _teacher_may_access(scope, h.class_name, h.section, allow_whole=True)]
+            if _teacher_may_access(scope, h.class_name, h.section,
+                                   allow_whole=True)][:200]
 
 
 class TeacherHomeworkCreate(BaseModel):
@@ -465,7 +470,21 @@ def teacher_create_homework(payload: TeacherHomeworkCreate,
                             account: TeacherAccount = Depends(get_current_teacher),
                             db: Session = Depends(get_db)):
     _require_teacher_scope(db, account, payload.class_name, payload.section)
-    row = HomeworkEntry(school_id=account.school_id, **payload.model_dump(),
+    data = payload.model_dump()
+    for field in ("class_name", "subject", "description"):
+        data[field] = (data[field] or "").strip()
+    data["section"] = (data["section"] or "").strip() or None
+    data["title"] = (data["title"] or "").strip() or None
+    if not data["subject"] or not data["description"]:
+        raise HTTPException(422, "Subject and homework text are required.")
+    try:
+        hw_date = date.fromisoformat(data["homework_date"])
+        due = date.fromisoformat(data["due_date"]) if data["due_date"] else None
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Dates must be valid (YYYY-MM-DD).")
+    if due is not None and due < hw_date:
+        raise HTTPException(422, "Due date cannot be before the homework date.")
+    row = HomeworkEntry(school_id=account.school_id, **data,
                         is_published=True)
     db.add(row)
     db.commit()
@@ -518,6 +537,15 @@ def teacher_mark_attendance(payload: TeacherAttendanceSubmit,
                             account: TeacherAccount = Depends(get_current_teacher),
                             db: Session = Depends(get_db)):
     _require_teacher_scope(db, account, payload.class_name, payload.section)
+    try:
+        mark_date = date.fromisoformat(payload.date)
+    except (TypeError, ValueError):
+        raise HTTPException(422, "Date must be valid (YYYY-MM-DD).")
+    if mark_date > date.today():
+        raise HTTPException(422, "Attendance cannot be marked for a future date.")
+    ids = [m.student_id for m in payload.marks]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(422, "Duplicate student entries in one attendance submission.")
     staff = _staff_of(db, account)
     saved = 0
     for mark in payload.marks:
@@ -527,7 +555,8 @@ def teacher_mark_attendance(payload: TeacherAttendanceSubmit,
         student = (db.query(Student).filter(
             Student.id == mark.student_id,
             Student.school_id == account.school_id,
-            Student.class_name == payload.class_name).first())
+            Student.class_name == payload.class_name,
+            Student.status == "Active").first())
         if student is None or (payload.section and student.section != payload.section):
             raise HTTPException(status_code=404, detail=(
                 f"Student {mark.student_id} is not in this class."))
@@ -593,7 +622,8 @@ def student_fees(account: StudentAccount = Depends(get_current_student),
     s = _student_of(db, account)
     fees = (db.query(MonthlyFee)
             .filter(MonthlyFee.school_id == account.school_id,
-                    MonthlyFee.student_id == s.id)
+                    MonthlyFee.student_id == s.id,
+                    MonthlyFee.status != "Cancelled")
             .order_by(MonthlyFee.billing_year.desc(), MonthlyFee.billing_month.desc())
             .all())
     payments = (db.query(Payment)
@@ -663,7 +693,9 @@ def student_notices(account: StudentAccount = Depends(get_current_student),
     for n in rows:
         if n.expires_at is not None and _aware(n.expires_at) < now:
             continue
-        if n.audience == "class" and n.class_name != s.class_name:
+        if n.audience == "class" and (
+                n.class_name != s.class_name
+                or (getattr(n, "section", None) and n.section != s.section)):
             continue
         out.append({"id": n.id, "title": n.title, "body": n.body,
                     "audience": n.audience, "class_name": n.class_name,
@@ -696,6 +728,7 @@ def _teacher_account_dict(db, a, staff=None, _bulk=False):
     return {"id": a.id, "username": a.username, "staff_member_id": a.staff_member_id,
             "name": staff.name if staff else None,
             "designation": staff.designation if staff else None,
+            "phone": staff.phone if staff else None,
             "is_active": a.is_active, "school_id": a.school_id,
             "last_login_at": a.last_login_at.isoformat() if a.last_login_at else None}
 
@@ -708,6 +741,8 @@ def _student_account_dict(db, a, s=None, _bulk=False):
             "student_code": s.student_id if s else None,
             "class_name": s.class_name if s else None,
             "section": s.section if s else None,
+            "father_name": s.father_name if s else None,
+            "guardian_phone": s.guardian_phone if s else None,
             "is_active": a.is_active, "school_id": a.school_id,
             "last_login_at": a.last_login_at.isoformat() if a.last_login_at else None}
 
@@ -1001,6 +1036,215 @@ def generate_credentials(payload: CredentialGenerateRequest,
                 "login_path": "/parent", "note": note}
     raise HTTPException(status_code=422, detail=(
         "kind must be staff, staff_user, student or parent."))
+
+
+# --------------------------------------------------------------------------
+# Admin: parent accounts (list / disable / enable) for Roles & Access
+# --------------------------------------------------------------------------
+def _parent_account_dict(db, a, children=None):
+    if children is None:
+        links = (db.query(ParentStudentLink)
+                 .filter(ParentStudentLink.parent_account_id == a.id).all())
+        kids = {}
+        if links:
+            kids = {s.id: s for s in db.query(Student).filter(
+                Student.school_id == a.school_id,
+                Student.id.in_({l.student_id for l in links})).all()}
+        children = [{"id": s.id, "name": s.full_name,
+                     "class_name": s.class_name, "section": s.section}
+                    for s in kids.values()]
+    return {"id": a.id, "name": a.name, "phone": a.phone,
+            "username": a.phone, "children": children,
+            "is_active": a.is_active, "school_id": a.school_id,
+            "last_login_at": a.last_login_at.isoformat()
+            if a.last_login_at else None}
+
+
+@router.get("/parent-accounts")
+def list_parent_accounts_admin(limit: int = Query(500, ge=1, le=500),
+                               offset: int = Query(0, ge=0),
+                               admin: User = Depends(require_admin),
+                               db: Session = Depends(get_db)):
+    sid = _admin_school_id(db, admin)
+    rows = (db.query(ParentAccount).filter(ParentAccount.school_id == sid)
+            .order_by(ParentAccount.name).offset(offset).limit(limit).all())
+    children = {a.id: [] for a in rows}
+    if rows:
+        links = (db.query(ParentStudentLink).filter(
+            ParentStudentLink.school_id == sid,
+            ParentStudentLink.parent_account_id.in_(
+                {a.id for a in rows})).all())
+        kids = {}
+        if links:
+            kids = {s.id: s for s in db.query(Student).filter(
+                Student.school_id == sid,
+                Student.id.in_({l.student_id for l in links})).all()}
+        for link in links:
+            s = kids.get(link.student_id)
+            if s is not None:
+                children[link.parent_account_id].append(
+                    {"id": s.id, "name": s.full_name,
+                     "class_name": s.class_name, "section": s.section})
+    return [_parent_account_dict(db, a, children=children[a.id])
+            for a in rows]
+
+
+@router.patch("/parent-accounts/{account_id}")
+def patch_parent_account(account_id: int, payload: AccountPatch,
+                         admin: User = Depends(require_admin),
+                         db: Session = Depends(get_db)):
+    row = _patch_account(db, ParentAccount, account_id,
+                         _admin_school_id(db, admin), payload.is_active)
+    return _parent_account_dict(db, row)
+
+
+# --------------------------------------------------------------------------
+# Admin: bulk class-wise credential issue (PINs shown exactly once)
+# --------------------------------------------------------------------------
+class CredentialBulkRequest(BaseModel):
+    kind: str = Field(..., max_length=20)  # student | parent
+    class_name: str = Field(..., min_length=1, max_length=50)
+    section: Optional[str] = Field(None, max_length=20)
+    # Safe default: only people WITHOUT a login get one. Setting this
+    # False resets the PIN of everyone in the class (old PINs stop
+    # working) — the UI must confirm that explicitly.
+    only_without_account: bool = True
+
+
+@router.post("/credentials/bulk")
+def generate_credentials_bulk(payload: CredentialBulkRequest,
+                              admin: User = Depends(require_admin),
+                              db: Session = Depends(get_db)):
+    """Issue student or parent logins for a whole class in one go.
+
+    Returns printable slips (PINs shown once, only hashes stored) plus
+    a skipped list with plain reasons. Parents are de-duplicated by
+    guardian phone, so siblings share one slip. Capped at 300 slips.
+    """
+    if payload.kind not in ("student", "parent"):
+        raise HTTPException(status_code=422, detail=(
+            "Bulk issue is for students or parents. "
+            "Issue teacher logins one by one."))
+    sid = _admin_school_id(db, admin)
+    q = (db.query(Student).filter(Student.school_id == sid,
+                                  Student.class_name == payload.class_name,
+                                  Student.status == "Active"))
+    if payload.section:
+        q = q.filter(Student.section == payload.section)
+    students = q.order_by(Student.first_name, Student.last_name).all()
+    if not students:
+        raise HTTPException(status_code=404, detail=(
+            "No active students found in that class. "
+            "Check the class and section, then try again."))
+    slips, skipped = [], []
+    if payload.kind == "student":
+        existing = {a.student_id: a for a in db.query(StudentAccount).filter(
+            StudentAccount.school_id == sid,
+            StudentAccount.student_id.in_({s.id for s in students})).all()}
+        for s in students:
+            if len(slips) >= 300:
+                skipped.append({"name": s.full_name,
+                                "reason": "Class too large — issue the rest separately."})
+                continue
+            account = existing.get(s.id)
+            if account is not None and payload.only_without_account:
+                skipped.append({"name": s.full_name,
+                                "reason": "Already has a login."})
+                continue
+            pin = _generate_pin()
+            if account is None:
+                account = StudentAccount(
+                    school_id=sid, student_id=s.id,
+                    username=_unique_username(
+                        db, StudentAccount, sid,
+                        _slugify_username(s.student_id, "s")),
+                    pin_hash=hash_pin(pin), is_active=True)
+                db.add(account)
+                db.flush()
+            else:
+                account.pin_hash = hash_pin(pin)
+                account.is_active = True
+                account.failed_attempts = 0
+                account.locked_until = None
+            slips.append({"kind": "student", "account_id": account.id,
+                          "name": s.full_name,
+                          "detail": f"{s.class_name}"
+                                    f"{' (' + s.section + ')' if s.section else ''}"
+                                    f" · {s.student_id}",
+                          "username": account.username, "pin": pin,
+                          "login_path": "/student"})
+    else:  # parent, one slip per guardian phone
+        by_phone = {}
+        for s in students:
+            phone = normalize_phone(s.guardian_phone)
+            if len(phone) < 10:
+                skipped.append({"name": s.full_name,
+                                "reason": "No valid guardian phone on record."})
+                continue
+            by_phone.setdefault(phone, []).append(s)
+        existing = {a.phone: a for a in db.query(ParentAccount).filter(
+            ParentAccount.school_id == sid,
+            ParentAccount.phone.in_(set(by_phone) or {""})).all()}
+        for phone, kids in by_phone.items():
+            label = ", ".join(k.full_name for k in kids)
+            if len(slips) >= 300:
+                skipped.append({"name": label,
+                                "reason": "Class too large — issue the rest separately."})
+                continue
+            parent = existing.get(phone)
+            if parent is not None and payload.only_without_account:
+                # Still link any unlinked children so the portal is right.
+                for k in kids:
+                    if not db.query(ParentStudentLink).filter(
+                            ParentStudentLink.parent_account_id == parent.id,
+                            ParentStudentLink.student_id == k.id).first():
+                        db.add(ParentStudentLink(
+                            school_id=sid, parent_account_id=parent.id,
+                            student_id=k.id))
+                skipped.append({"name": label,
+                                "reason": "Parent already has a login (children linked)."})
+                continue
+            pin = _generate_pin()
+            if parent is None:
+                parent = ParentAccount(
+                    school_id=sid, name=kids[0].father_name or "Parent",
+                    phone=phone, pin_hash=hash_pin(pin), is_active=True)
+                db.add(parent)
+                db.flush()
+            else:
+                parent.pin_hash = hash_pin(pin)
+                parent.is_active = True
+                parent.failed_attempts = 0
+                parent.locked_until = None
+            for k in kids:
+                if not db.query(ParentStudentLink).filter(
+                        ParentStudentLink.parent_account_id == parent.id,
+                        ParentStudentLink.student_id == k.id).first():
+                    db.add(ParentStudentLink(
+                        school_id=sid, parent_account_id=parent.id,
+                        student_id=k.id))
+            slips.append({"kind": "parent", "account_id": parent.id,
+                          "name": parent.name, "detail": label,
+                          "username": parent.phone, "pin": pin,
+                          "login_path": "/parent"})
+    db.commit()
+    try:
+        from backend.app.services.audit_service import audit_service
+        audit_service.log_event(
+            db=db, action="CREDENTIAL_BULK_GENERATED", module="AUTH",
+            username=admin.username, user_id=admin.id,
+            details=(f"Bulk-issued {len(slips)} {payload.kind} login(s) "
+                     f"for {payload.class_name}"
+                     f"{' (' + payload.section + ')' if payload.section else ''}; "
+                     f"{len(skipped)} skipped."),
+            status="SUCCESS", entity_type=payload.kind, entity_id=None)
+    except Exception:
+        pass
+    return {"kind": payload.kind, "class_name": payload.class_name,
+            "section": payload.section, "issued": len(slips),
+            "slips": slips, "skipped": skipped,
+            "note": "PINs are shown once — print or copy the slips now; "
+                    "they cannot be viewed again."}
 
 # --------------------------------------------------------------------------
 # Custom roles + assignments + permission check

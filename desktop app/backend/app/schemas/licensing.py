@@ -84,7 +84,11 @@ class HardwareDiagnosticResponse(BaseModel):
     """
     Diagnostic data for machine hardware fingerprinting and binding.
     """
-    hardware_fingerprint: str
-    os_name: str
-    hostname: str
-    mac_address: Optional[str] = None
+    machine_id: str
+    detected_count: int = 0
+    detected_components: list = []
+    missing_components: list = []
+    platform: str = ""
+    architecture: str = ""
+    is_stable: bool = True
+    status_summary: str = ""

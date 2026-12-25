@@ -684,13 +684,17 @@ export function VoucherTileRenderer({
               )}
               {elem.element_type === "footer" && (
                 <span style={{ whiteSpace: "pre-wrap", width: "100%" }}>
-                  {style.custom_content || template?.footer_text || "Please retain for fee records."}
+                  {resolveVariableContent(
+                    style.custom_content || template?.footer_text || "Please retain for fee records.",
+                    studentData,
+                    profile
+                  )}
                 </span>
               )}
               {elem.element_type === "custom_text" && (
                 <span style={{ whiteSpace: "pre-wrap", width: "100%" }}>
                   {style.custom_content !== undefined && style.custom_content !== ""
-                    ? style.custom_content
+                    ? resolveVariableContent(style.custom_content, studentData, profile)
                     : elem.label || "Custom Text"}
                 </span>
               )}

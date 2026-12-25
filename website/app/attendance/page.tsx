@@ -116,7 +116,7 @@ export default function AttendancePage() {
         </div>
 
         <div className="overflow-x-auto border rounded">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" style={{ minWidth: 0 }}>
             <thead><tr className="text-left border-b">
               <th className="p-3">Student</th><th className="p-3">ID</th>
               <th className="p-3">Status</th>
@@ -127,7 +127,7 @@ export default function AttendancePage() {
                   <td className="p-3">{s.full_name}</td>
                   <td className="p-3">{s.student_id}</td>
                   <td className="p-3">
-                    <div className="flex gap-2">
+                    <div className="flex gap-2" style={{ flexWrap: "wrap" }}>
                       {STATUSES.map((st) => {
                         const selected = marks[s.id] === st;
                         return (
@@ -135,7 +135,7 @@ export default function AttendancePage() {
                             data-status={st} data-selected={selected || undefined}
                             onClick={() => setMarks((prev) => ({ ...prev, [s.id]: st }))}
                             className="px-3 py-2 rounded border min-h-[44px]"
-                            style={selected ? STATUS_STYLE[st] : undefined}>
+                            style={{ paddingInline: "0.65rem", ...(selected ? STATUS_STYLE[st] : {}) }}>
                             {selected ? "✓ " : ""}{st}
                           </button>
                         );

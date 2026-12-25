@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { VoucherCustomizationManager } from "@/components/settings/VoucherCustomizationManager";
 import { VoucherVisualDesigner } from "@/components/settings/VoucherVisualDesigner";
+import { VoucherTemplateGallery } from "@/components/settings/VoucherTemplateGallery";
+import { useAuth } from "@/lib/auth-context";
 import {
   VoucherCustomizationProvider,
   useVoucherCustomization,
@@ -12,7 +14,9 @@ import {
 import { Receipt, Move, LayoutGrid, FileText, CheckCircle2 } from "lucide-react";
 
 function VoucherCustomizationContent() {
-  const { templateType, setTemplateType } = useVoucherCustomization();
+  const { template, templateType, setTemplateType, profile, elements, isSaving, applyPreset } =
+    useVoucherCustomization();
+  const { isViewer } = useAuth();
   const [activeMode, setActiveMode] = useState<"designer" | "settings">("designer");
 
   return (
@@ -154,6 +158,17 @@ function VoucherCustomizationContent() {
           </button>
         </div>
       </div>
+
+      {/* Ready-made templates: one-click apply + save, then customize below */}
+      <VoucherTemplateGallery
+        template={template}
+        templateType={templateType}
+        profile={profile}
+        elements={elements}
+        isSaving={isSaving}
+        isViewer={isViewer}
+        onApplyPreset={applyPreset}
+      />
 
       {/* Active View Component — both share the same live VoucherCustomizationContext */}
       {activeMode === "designer" ? (

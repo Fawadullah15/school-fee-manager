@@ -116,6 +116,7 @@ class NoticeResponse(BaseModel):
     body: str
     audience: str
     class_name: Optional[str] = None
+    section: Optional[str] = None
     is_published: bool
     published_at: Optional[str] = None
     expires_at: Optional[str] = None

@@ -132,7 +132,8 @@ export default function ExamsPage() {
           </label>
           <label className="text-sm">Exam term
             <select className={inputCls} value={termId ?? ""}
-              onChange={(e) => setTermId(Number(e.target.value))}>
+              onChange={(e) => setTermId(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">{terms.length ? "Select term" : "No terms yet"}</option>
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
@@ -147,7 +148,8 @@ export default function ExamsPage() {
         <div className="flex flex-wrap gap-3 items-end">
           <label className="text-sm">Subject
             <select className={inputCls} value={subjectId ?? ""}
-              onChange={(e) => setSubjectId(Number(e.target.value))}>
+              onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">{subjects.length ? "Select subject" : "No subjects yet"}</option>
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} (/{s.total_marks})

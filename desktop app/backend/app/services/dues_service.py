@@ -70,7 +70,8 @@ class DuesService:
 
         fees = (
             db.query(MonthlyFee)
-            .filter(MonthlyFee.student_id == student.id)
+            .filter(MonthlyFee.student_id == student.id,
+                    MonthlyFee.status != "Cancelled")
             .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
             .all()
         )
@@ -181,7 +182,8 @@ class DuesService:
         # 1. Bulk fetch all monthly fees for these students in 1 query
         all_fees = (
             db.query(MonthlyFee)
-            .filter(MonthlyFee.student_id.in_(student_ids))
+            .filter(MonthlyFee.student_id.in_(student_ids),
+                    MonthlyFee.status != "Cancelled")
             .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
             .all()
         )
@@ -503,7 +505,8 @@ class DuesService:
         class_of = {s.id: (s.class_name or "Unassigned") for s in students}
         if class_of:
             for f in db.query(MonthlyFee).filter(
-                    MonthlyFee.student_id.in_(list(class_of))).all():
+                    MonthlyFee.student_id.in_(list(class_of)),
+                    MonthlyFee.status != "Cancelled").all():
                 c_name = class_of.get(f.student_id)
                 if c_name in class_map:
                     class_map[c_name]["total_billed"] += (
