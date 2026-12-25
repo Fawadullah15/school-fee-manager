@@ -58,6 +58,7 @@ jobs:
           backend/tests/test_audit_academics_regressions.py
           backend/tests/test_money_postgres_audit.py
           backend/tests/test_audit_security_portals.py
+          backend/tests/test_attendance_daily_fix.py
           -q -p no:warnings
 
   frontend-check:
