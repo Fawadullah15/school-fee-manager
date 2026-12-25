@@ -1065,7 +1065,8 @@ def parent_chat_send(payload: ChatMessageIn,
     flow.safe(flow.notify_staff, db, parent.school_id,
               title=f"Parent message: {parent.name}", body=payload.body[:200],
               category="chat", dedupe_key=f"office-chat:{msg.id}",
-              link_url="/chat", related_type="office_chat_thread",
+              link_url=f"/chat?thread={thread.id}#office-chat",
+              related_type="office_chat_thread",
               related_id=thread.id)
     return {"thread": _thread_dict(db, thread, "parent"),
             "message": _message_dict(msg)}

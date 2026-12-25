@@ -134,11 +134,17 @@ function OfficeChatSection() {
     try {
       const rows = await getOfficeChatThreads();
       setThreads(rows);
-      setActive((prev) => prev ?? (rows[0]?.id ?? null));
+      const wanted = Number(new URLSearchParams(window.location.search).get("thread"));
+      setActive((prev) => (wanted && rows.some((r: any) => r.id === wanted)
+        ? wanted : prev ?? (rows[0]?.id ?? null)));
     } catch { /* role without chat permission: section stays empty */ }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { loadThreads(); }, [loadThreads]);
+  useEffect(() => {
+    loadThreads();
+    const t = setInterval(loadThreads, 20000);
+    return () => clearInterval(t);
+  }, [loadThreads]);
 
   const loadMessages = useCallback(async () => {
     if (!active) { setMessages([]); return; }
@@ -155,7 +161,7 @@ function OfficeChatSection() {
   };
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" id="office-chat">
       <h2 className="text-xl font-bold">Parent messages (office inbox)</h2>
       <div className="grid md:grid-cols-[280px_1fr] gap-4">
         <div className="border rounded bg-white p-4 space-y-2">

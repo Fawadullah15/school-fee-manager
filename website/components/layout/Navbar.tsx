@@ -14,6 +14,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { useLanguage } from "@/lib/i18n-context";
 import { Languages, Menu } from "lucide-react";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 
 export interface NavbarProps {
   /** Opens the mobile navigation drawer. */
@@ -83,6 +84,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
     }
     if (pathname.startsWith("/settings/license")) {
       return { title: "Licensing & Identity", subtitle: "Settings • Device binding & subscription" };
+    }
+    if (pathname.startsWith("/roles")) {
+      return { title: language === "ur" ? "کردار اور رسائی" : "Roles & Access", subtitle: language === "ur" ? "لاگ ان دیں، اساتذہ کو کلاسیں دیں" : "Give logins • Assign classes to teachers" };
+    }
+    if (pathname.startsWith("/chat")) {
+      return { title: language === "ur" ? "والدین کے پیغامات" : "Parent Messages", subtitle: language === "ur" ? "دفتر ان باکس" : "Office inbox • Chat with parents" };
+    }
+    if (pathname.startsWith("/notifications")) {
+      return { title: language === "ur" ? "اطلاعات" : "Notifications", subtitle: language === "ur" ? "تمام نئی خبریں ایک جگہ" : "Everything new, in one place" };
     }
     if (pathname.startsWith("/settings")) {
       return { title: "Settings", subtitle: "System Configuration & Preferences" };
@@ -167,6 +177,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
         </span>
 
         <div className="navbar-date">{todayFormatted}</div>
+
+        {isAuthenticated && user ? <NotificationBell /> : null}
 
         {isAuthenticated && user ? (
           <div className="navbar-user">

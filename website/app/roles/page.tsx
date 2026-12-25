@@ -35,7 +35,7 @@ import { ShieldCheck } from "lucide-react";
 const en = {
   title: "Roles & Portal Access",
   desc: "Give teachers, students and parents their portal logins, manage staff roles and permissions, and see who signed in.",
-  navIssue: "Give a login", navAccounts: "All accounts", navBulk: "Whole class",
+  navIssue: "1 · Give a login", navTeacherClasses: "2 · Teacher classes", navAccounts: "All accounts", navBulk: "Whole class",
   navRoles: "Custom roles", navStaff: "Staff users", navMore: "Report & IP",
   loading: "Loading roles and accounts…",
   loadError: "Could not load roles and portal access. Check your connection and try again.",
@@ -131,8 +131,11 @@ const en = {
   openStaffUsers: "Open Staff Accounts & Users",
   noStaffUsers: "No staff users found.",
   searchStaff: "Search staff users…",
-  assignClassTitle: "Teacher class assignments",
-  assignClassIntro: "Teachers also see classes where the timetable names them. Assignments here add to that.",
+  assignClassTitle: "Assign classes to teachers",
+  assignClassIntro: "A teacher only sees classes assigned here (or in the timetable). Pick the teacher, pick the class, press Assign — then the teacher can take attendance, give homework and enter marks for that class.",
+  assignSteps: "Step 1: choose teacher  →  Step 2: choose class & subject  →  Step 3: press Assign class.",
+  noClassYet: "has no class yet — assign one below so their portal is not empty.",
+  quickDemo: "Quick assign demo classes",
   noAssignments: "No extra class assignments yet.",
   teacherAccount: "Teacher account", classWord: "Class", sectionWord: "Section",
   subjectWord: "Subject", classTeacher: "Class teacher",
@@ -160,7 +163,7 @@ const en = {
 const ur: typeof en = {
   title: "کردار و رسائی",
   desc: "اساتذہ، طلبہ اور والدین کو پورٹل لاگ ان دیں، عملے کے کردار و اجازتیں سنبھالیں، اور دیکھیں کس نے سائن ان کیا۔",
-  navIssue: "لاگ ان دیں", navAccounts: "تمام اکاؤنٹس", navBulk: "پوری کلاس",
+  navIssue: "۱ · لاگ ان دیں", navTeacherClasses: "۲ · استاد کی کلاسیں", navAccounts: "تمام اکاؤنٹس", navBulk: "پوری کلاس",
   navRoles: "خصوصی کردار", navStaff: "عملے کے صارفین", navMore: "رپورٹ و IP",
   loading: "کردار اور اکاؤنٹس لوڈ ہو رہے ہیں…",
   loadError: "کردار اور رسائی لوڈ نہیں ہو سکی۔ کنکشن چیک کر کے دوبارہ کوشش کریں۔",
@@ -256,8 +259,11 @@ const ur: typeof en = {
   openStaffUsers: "عملے کے اکاؤنٹس کھولیں",
   noStaffUsers: "عملے کا کوئی صارف نہیں ملا۔",
   searchStaff: "عملے کے صارفین تلاش کریں…",
-  assignClassTitle: "استاد کی کلاس ذمہ داریاں",
-  assignClassIntro: "اساتذہ وہ کلاسیں بھی دیکھتے ہیں جہاں ٹائم ٹیبل میں ان کا نام ہو۔ یہاں کی ذمہ داریاں اس میں اضافہ کرتی ہیں۔",
+  assignClassTitle: "اساتذہ کو کلاسیں دیں",
+  assignClassIntro: "استاد صرف وہی کلاسیں دیکھتا ہے جو یہاں دی جائیں (یا ٹائم ٹیبل میں ہوں)۔ استاد چنیں، کلاس چنیں، بٹن دبائیں — پھر استاد حاضری، ہوم ورک اور نمبر لگا سکے گا۔",
+  assignSteps: "قدم ۱: استاد چنیں  ←  قدم ۲: کلاس اور مضمون چنیں  ←  قدم ۳: کلاس دیں دبائیں۔",
+  noClassYet: "کو ابھی کوئی کلاس نہیں ملی — نیچے سے کلاس دیں تاکہ ان کا پورٹل خالی نہ ہو۔",
+  quickDemo: "ڈیمو کلاسیں فوراً دیں",
   noAssignments: "ابھی اضافی کلاس ذمہ داریاں نہیں۔",
   teacherAccount: "استاد اکاؤنٹ", classWord: "کلاس", sectionWord: "سیکشن",
   subjectWord: "مضمون", classTeacher: "کلاس استاد",
@@ -702,7 +708,7 @@ export default function RolesPage() {
         </div>
 
         <nav className="flex gap-2 flex-wrap mb-6" aria-label={t.title}>
-          {[[t.navIssue, "#issue"], [t.navAccounts, "#accounts"],
+          {[[t.navIssue, "#issue"], [t.navTeacherClasses, "#teacher-classes"], [t.navAccounts, "#accounts"],
             [t.navBulk, "#bulk"], [t.navRoles, "#roles"],
             [t.navStaff, "#staff-users"], [t.navMore, "#report"]]
             .map(([label, href]) => (
@@ -788,6 +794,108 @@ export default function RolesPage() {
           )}
         </section>
 
+        {/* ---------- Teacher class assignments ---------- */}
+        <section id="teacher-classes" className={sectionCls}>
+          <h2 className="font-semibold text-lg mb-1">{t.assignClassTitle}</h2>
+          <p className="text-sm mb-2 text-gray-600">{t.assignClassIntro}</p>
+          <p className="text-sm mb-3 font-medium">{t.assignSteps}</p>
+          {teacherAccounts.filter((a) => !assignments.some(
+            (x) => x.teacher_account_id === a.id)).map((a) => (
+            <p key={a.id} className="text-sm mb-2 border border-amber-300 bg-amber-50 rounded-xl px-3 py-2">
+              ⚠ <strong>{a.name}</strong> {t.noClassYet}{" "}
+              <button type="button" className="underline font-semibold min-h-[44px]"
+                onClick={() => setTassign({ ...tassign, teacher_account_id: String(a.id) })}>
+                {t.selectTeacher}</button>{" "}
+              <button type="button" disabled={busy}
+                className="underline font-semibold min-h-[44px]"
+                onClick={() => {
+                  const classes = Array.from(new Set(students.map(
+                    (x) => x.class_name).filter(Boolean))).sort();
+                  const cls = classes.includes("Grade 3") ? "Grade 3" : classes[0];
+                  if (!cls) return;
+                  run(async () => {
+                    for (const subject of ["Maths", "English", "Urdu"]) {
+                      try {
+                        await createTeacherAssignment({
+                          teacher_account_id: a.id, class_name: cls,
+                          section: "A", subject,
+                          is_class_teacher: subject === "Maths",
+                        });
+                      } catch { /* already assigned */ }
+                    }
+                  }, t.classAssigned);
+                }}>{t.quickDemo} (Grade 3-A)</button>
+            </p>))}
+          {!loading && assignments.length === 0 && (
+            <p className="text-sm text-gray-600 mb-3">{t.noAssignments}</p>)}
+          {assignments.map((a) => {
+            const acct = teacherAccounts.find(
+              (x) => x.id === a.teacher_account_id);
+            return (
+              <p key={a.id} className="text-sm py-1">
+                {acct ? `${acct.name} (${acct.username})`
+                  : `${t.teacherAccount} #${a.teacher_account_id}`}
+                {" · "}{a.class_name}{a.section ? ` (${a.section})` : ""}
+                {a.subject ? ` · ${a.subject}` : ""}
+                {a.is_class_teacher ? ` · ${t.classTeacher}` : ""}{" "}
+                <button className="underline min-h-[44px] px-1" disabled={busy}
+                  onClick={() => run(() => deleteTeacherAssignment(a.id),
+                    t.assignmentRemoved)}>{t.remove}</button></p>
+            );
+          })}
+          <div className="flex gap-2 flex-wrap items-end mt-2">
+            <label className="text-sm">{t.teacher}
+              <select className={inputCls} value={tassign.teacher_account_id}
+                onChange={(e) => setTassign(
+                  { ...tassign, teacher_account_id: e.target.value })}>
+                <option value="">{t.selectTeacher}</option>
+                {teacherAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.username})</option>))}
+              </select></label>
+            <label className="text-sm">{t.classWord}
+              <select className={inputCls} value={tassign.class_name}
+                onChange={(e) => setTassign(
+                  { ...tassign, class_name: e.target.value })}>
+                <option value="">{t.pickClass}</option>
+                {Array.from(new Set(students.map((x) => x.class_name).filter(Boolean)))
+                  .sort().map((c) => <option key={c} value={c}>{c}</option>)}
+              </select></label>
+            <label className="text-sm">{t.sectionWord}
+              <select className={inputCls} value={tassign.section}
+                onChange={(e) => setTassign(
+                  { ...tassign, section: e.target.value })}>
+                <option value="">{t.allSections}</option>
+                {["A", "B", "C", "D"].map((x) =>
+                  <option key={x} value={x}>{x}</option>)}
+              </select></label>
+            <label className="text-sm">{t.subjectWord}
+              <input className={inputCls} list="sfm-subjects" value={tassign.subject}
+                placeholder="Maths / English / Urdu…"
+                onChange={(e) => setTassign(
+                  { ...tassign, subject: e.target.value })} /></label>
+            <label className="text-sm flex gap-2 items-center min-h-[44px]">
+              <input type="checkbox" checked={tassign.is_class_teacher}
+                onChange={(e) => setTassign(
+                  { ...tassign, is_class_teacher: e.target.checked })} />
+              {t.classTeacher}</label>
+            <Button disabled={busy || !tassign.teacher_account_id
+              || !tassign.class_name} className="min-h-[48px]"
+              onClick={() => run(() => createTeacherAssignment({
+                teacher_account_id: Number(tassign.teacher_account_id),
+                class_name: tassign.class_name,
+                section: tassign.section.trim() || null,
+                subject: tassign.subject.trim() || null,
+                is_class_teacher: tassign.is_class_teacher,
+              }), t.classAssigned)}>{t.assignClassBtn}</Button>
+          </div>
+          <datalist id="sfm-subjects">
+            {["Maths", "English", "Urdu", "Science", "Islamiat", "Computer", "Social Studies"]
+              .map((x) => <option key={x} value={x} />)}
+          </datalist>
+        </section>
+
+        
         {/* ---------- All accounts ---------- */}
         <section id="accounts" className={sectionCls}>
           <h2 className="font-semibold text-lg mb-1">{t.accountsTitle}</h2>
@@ -1116,66 +1224,6 @@ export default function RolesPage() {
                     }}>{t.resetPin}</Button>
                 </div>
               ))}
-          </div>
-        </section>
-
-        {/* ---------- Teacher class assignments ---------- */}
-        <section className={sectionCls}>
-          <h2 className="font-semibold text-lg mb-1">{t.assignClassTitle}</h2>
-          <p className="text-sm mb-3 text-gray-600">{t.assignClassIntro}</p>
-          {!loading && assignments.length === 0 && (
-            <p className="text-sm text-gray-600 mb-3">{t.noAssignments}</p>)}
-          {assignments.map((a) => {
-            const acct = teacherAccounts.find(
-              (x) => x.id === a.teacher_account_id);
-            return (
-              <p key={a.id} className="text-sm py-1">
-                {acct ? `${acct.name} (${acct.username})`
-                  : `${t.teacherAccount} #${a.teacher_account_id}`}
-                {" · "}{a.class_name}{a.section ? ` (${a.section})` : ""}
-                {a.subject ? ` · ${a.subject}` : ""}
-                {a.is_class_teacher ? ` · ${t.classTeacher}` : ""}{" "}
-                <button className="underline min-h-[44px] px-1" disabled={busy}
-                  onClick={() => run(() => deleteTeacherAssignment(a.id),
-                    t.assignmentRemoved)}>{t.remove}</button></p>
-            );
-          })}
-          <div className="flex gap-2 flex-wrap items-end mt-2">
-            <label className="text-sm">{t.teacher}
-              <select className={inputCls} value={tassign.teacher_account_id}
-                onChange={(e) => setTassign(
-                  { ...tassign, teacher_account_id: e.target.value })}>
-                <option value="">{t.selectTeacher}</option>
-                {teacherAccounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.username})</option>))}
-              </select></label>
-            <label className="text-sm">{t.classWord}
-              <input className={inputCls} value={tassign.class_name}
-                onChange={(e) => setTassign(
-                  { ...tassign, class_name: e.target.value })} /></label>
-            <label className="text-sm">{t.sectionWord}
-              <input className={inputCls} value={tassign.section}
-                onChange={(e) => setTassign(
-                  { ...tassign, section: e.target.value })} /></label>
-            <label className="text-sm">{t.subjectWord}
-              <input className={inputCls} value={tassign.subject}
-                onChange={(e) => setTassign(
-                  { ...tassign, subject: e.target.value })} /></label>
-            <label className="text-sm flex gap-2 items-center min-h-[44px]">
-              <input type="checkbox" checked={tassign.is_class_teacher}
-                onChange={(e) => setTassign(
-                  { ...tassign, is_class_teacher: e.target.checked })} />
-              {t.classTeacher}</label>
-            <Button disabled={busy || !tassign.teacher_account_id
-              || !tassign.class_name} className="min-h-[48px]"
-              onClick={() => run(() => createTeacherAssignment({
-                teacher_account_id: Number(tassign.teacher_account_id),
-                class_name: tassign.class_name,
-                section: tassign.section.trim() || null,
-                subject: tassign.subject.trim() || null,
-                is_class_teacher: tassign.is_class_teacher,
-              }), t.classAssigned)}>{t.assignClassBtn}</Button>
           </div>
         </section>
 

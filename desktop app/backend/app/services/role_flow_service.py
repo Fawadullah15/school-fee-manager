@@ -163,6 +163,13 @@ def on_payment_received(db, school_id, payment_id):
     student = _student(db, school_id, payment.student_id)
     if student is None:
         return 0
+    notify_staff(
+        db, school_id, title=f"Fee payment: {student.full_name}",
+        body=(f"Rs {payment.amount:,.0f} received on "
+              f"{payment.payment_date} ({payment.payment_method})."),
+        category="fee", dedupe_key=f"payment-staff:{payment.id}",
+        link_url="/payments", related_type="payment",
+        related_id=payment.id)
     return notify_family(
         db, school_id, student,
         title="Payment received",
@@ -219,8 +226,25 @@ def on_attendance_marked(db, school_id, attendance_date, entries):
                     dedupe_prefix=f"{base}:corrected:{was_absent}",
                     link_url="/parent", related_type="attendance",
                     related_id=student.id)
+    absent_names = []
+    for student_id, status in entries:
+        if status == "Absent":
+            st = _student(db, school_id, student_id)
+            if st is not None:
+                absent_names.append(st.full_name)
+    if absent_names:
+        import hashlib
+        digest = hashlib.sha1(
+            ",".join(sorted(absent_names)).encode()).hexdigest()[:12]
+        created += notify_staff(
+            db, school_id,
+            title=f"{len(absent_names)} student(s) absent on {attendance_date}",
+            body=", ".join(absent_names[:20]),
+            category="absence",
+            dedupe_key=f"absence-staff:{attendance_date}:{digest}",
+            link_url="/attendance", related_type="attendance",
+            related_id=None)
     return created
-
 
 def on_homework_assigned(db, school_id, entry):
     if not entry.is_published:
@@ -529,5 +553,35 @@ def on_admission_converted(db, school_id, student_id, admission_date=None):
                  "Fee voucher will be shared by the school office.")),
         category="notice", dedupe_prefix=f"admission-welcome:{student.id}",
         link_url="/parent", related_type="student", related_id=student.id)
+    notify_staff(
+        db, school_id, title=f"New admission: {student.full_name}",
+        body=f"Admitted in {student.class_name}"
+             + (f" ({student.section})" if student.section else "") + ".",
+        category="admission", dedupe_key=f"admission-staff:{student.id}",
+        link_url="/students", related_type="student",
+        related_id=student.id)
     return {"credentials": credentials, "first_voucher": voucher,
             "welcome_notice_id": notice.id}
+
+
+def on_public_admission(db, school_id, application):
+    name = (getattr(application, "child_first_name", None)
+            or getattr(application, "student_name", None) or "A student")
+    return notify_staff(
+        db, school_id, title=f"Online admission application: {name}",
+        body="A new online admission application is waiting for review.",
+        category="admission",
+        dedupe_key=f"online-admission:{application.id}",
+        link_url="/admissions", related_type="admission_application",
+        related_id=application.id)
+
+
+def on_enquiry_created(db, school_id, enquiry):
+    name = (getattr(enquiry, "parent_name", None)
+            or getattr(enquiry, "student_name", None) or "A parent")
+    return notify_staff(
+        db, school_id, title=f"New enquiry: {name}",
+        body="A new admission enquiry was added.",
+        category="enquiry", dedupe_key=f"enquiry:{enquiry.id}",
+        link_url="/enquiries", related_type="enquiry",
+        related_id=enquiry.id)

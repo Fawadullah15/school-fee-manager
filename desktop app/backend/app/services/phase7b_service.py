@@ -540,6 +540,8 @@ def public_submit_admission(db, slug: str, data: dict, ip=None) -> dict:
                                reference_code=_new_reference(db, school.id),
                                status="Submitted", source_ip=ip, **data)
     db.add(row); db.commit(); db.refresh(row)
+    from backend.app.services import role_flow_service as _rf
+    _rf.safe(_rf.on_public_admission, db, school.id, row)
     return {"received": True,
             "message": "Thank you. Your application has been received. "
                        "Please keep your reference code.",
@@ -723,6 +725,8 @@ def _get_enquiry(db, school_id, enquiry_id):
 def create_enquiry(db, school_id, data: dict):
     row = Enquiry(school_id=school_id, **data)
     db.add(row); db.commit(); db.refresh(row)
+    from backend.app.services import role_flow_service as _rf
+    _rf.safe(_rf.on_enquiry_created, db, school_id, row)
     return enquiry_dict(row)
 
 

@@ -71,6 +71,7 @@ from backend.app.models.phase8a import (AppNotification, HomeworkSubmission,
                                         StaffBirthday)
 from backend.app.models.student import Student
 from backend.app.models.user import User
+from backend.app.services import role_flow_service as _flow
 
 homework_submissions_router = APIRouter()
 birthdays_router = APIRouter()
@@ -345,6 +346,7 @@ def parent_submit(payload: SubmissionIn,
     entry = _entry_and_student(db, school, payload.homework_entry_id, student)
     row = _upsert_submission(db, school, entry, student, payload, "parent",
                              parent_id=parent.id)
+    _flow.safe(_flow.on_homework_submitted, db, school, row)
     return _sub_dict(db, row)
 
 
@@ -374,6 +376,7 @@ def student_submit(payload: SubmissionIn,
                                payload.homework_entry_id, student)
     row = _upsert_submission(db, account.school_id, entry, student, payload,
                              "student", student_account_id=account.id)
+    _flow.safe(_flow.on_homework_submitted, db, account.school_id, row)
     return _sub_dict(db, row)
 
 
