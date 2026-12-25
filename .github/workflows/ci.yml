@@ -51,6 +51,8 @@ jobs:
           backend/tests/test_phase8a_homework_notifications.py
           backend/tests/test_phase8b_partials.py
           backend/tests/test_backup_deep.py
+          backend/tests/test_hardening_core.py
+          backend/tests/test_hardening_backend.py
           -q -p no:warnings
 
   frontend-check:
