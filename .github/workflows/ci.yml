@@ -64,6 +64,7 @@ jobs:
           backend/tests/test_recheck_b_admin_money.py
           backend/tests/test_recheck_c_security.py
           backend/tests/test_roles_access_ux.py
+          backend/tests/test_admin_notification_bell.py
           -q -p no:warnings
 
   frontend-check:
