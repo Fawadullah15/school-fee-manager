@@ -595,10 +595,10 @@ export default function PaymentHistoryPage() {
                         borderRadius: "var(--radius-sm)",
                         fontSize: "0.78rem",
                         fontWeight: 600,
-                        backgroundColor: datePreset === preset.id ? "#0284C7" : "#F1F5F9",
+                        backgroundColor: datePreset === preset.id ? "#111827" : "#F1F5F9",
                         color: datePreset === preset.id ? "#FFFFFF" : "var(--color-text-secondary)",
                         border: "1px solid",
-                        borderColor: datePreset === preset.id ? "#0284C7" : "transparent",
+                        borderColor: datePreset === preset.id ? "#111827" : "transparent",
                         cursor: "pointer",
                         transition: "all 0.15s ease",
                       }}

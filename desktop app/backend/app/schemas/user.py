@@ -12,8 +12,9 @@ class UserBase(BaseModel):
     @classmethod
     def validate_username(cls, v: str) -> str:
         clean = v.strip().lower()
-        if not clean.isalnum() and "_" not in clean and "." not in clean:
-            raise ValueError("Username can only contain letters, numbers, dots, and underscores.")
+        import re
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_.\-]*", clean):
+            raise ValueError("Username can only contain letters, numbers, dots, dashes, and underscores.")
         return clean
 
 

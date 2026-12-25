@@ -118,7 +118,7 @@ class IdCardUpsertRequest(BaseModel):
     staff_id: Optional[int] = None
     card_number: Optional[str] = Field(None, min_length=1, max_length=50)
     photo_url: Optional[str] = Field(None, max_length=200000)
-    blood_group: Optional[str] = Field(None, max_length=10)
+    blood_group: Optional[str] = Field(None, pattern=r"^(A|B|AB|O)[+-]$")
     emergency_contact: Optional[str] = Field(None, max_length=30)
     valid_from: Optional[str] = Field(None, pattern=DATE_PATTERN)
     valid_until: Optional[str] = Field(None, pattern=DATE_PATTERN)
@@ -128,7 +128,7 @@ class IdCardUpsertRequest(BaseModel):
 class IdCardUpdateRequest(BaseModel):
     card_number: Optional[str] = Field(None, min_length=1, max_length=50)
     photo_url: Optional[str] = Field(None, max_length=200000)
-    blood_group: Optional[str] = Field(None, max_length=10)
+    blood_group: Optional[str] = Field(None, pattern=r"^(A|B|AB|O)[+-]$")
     emergency_contact: Optional[str] = Field(None, max_length=30)
     valid_from: Optional[str] = Field(None, pattern=DATE_PATTERN)
     valid_until: Optional[str] = Field(None, pattern=DATE_PATTERN)

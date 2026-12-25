@@ -13,6 +13,16 @@ logger = logging.getLogger(__name__)
 
 
 class UserService:
+    @staticmethod
+    def _guard_super_admin(target, actor):
+        """A school admin must not reset/demote/disable the platform
+        super-admin (that would be a full platform takeover)."""
+        if getattr(target, "is_super_admin", False) and not (
+                actor is not None and getattr(actor, "is_super_admin", False)):
+            raise AppException(
+                "Only the super administrator can change that account.",
+                status_code=403)
+
     """
     Staff management service handling user creation, username uniqueness, role assignments,
     account status toggling, and administrative PIN resets.
@@ -89,8 +99,10 @@ class UserService:
         user_id: int,
         data: UserUpdate,
         updated_by: str = "Administrator",
+        actor=None,
     ) -> UserResponse:
         user = UserService.get_user_by_id(db, user_id)
+        UserService._guard_super_admin(user, actor)
 
         changes = []
         if data.name is not None and data.name.strip() != user.name:
@@ -142,11 +154,13 @@ class UserService:
         new_pin: str,
         confirm_pin: str,
         reset_by: str = "Administrator",
+        actor=None,
     ) -> UserResponse:
         if new_pin != confirm_pin:
             raise AppException("PIN and Confirmation PIN do not match.", status_code=400)
 
         user = UserService.get_user_by_id(db, user_id)
+        UserService._guard_super_admin(user, actor)
         user.pin_hash = hash_pin(new_pin)
         user.failed_attempts = 0
         user.locked_until = None

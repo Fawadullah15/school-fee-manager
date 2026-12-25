@@ -127,6 +127,46 @@ def _invalidate_dashboard(school_id) -> None:
         pass
 
 
+def _component_due(fee) -> float:
+    """This voucher's own charge (arrears are other vouchers' charges)."""
+    return float(fee.current_amount or 0.0) + float(
+        getattr(fee, "late_fee", 0.0) or 0.0)
+
+
+def _pool_outstanding(fees) -> float:
+    """True amount owed across vouchers: charges minus payments.
+
+    Summing total_due-paid per voucher double-counts carried-forward
+    arrears (each new voucher re-includes the previous balance)."""
+    return round(max(0.0, sum(_component_due(f) for f in fees)
+                     - sum(float(f.paid_amount or 0.0) for f in fees)), 2)
+
+
+def _refresh_fee_statuses(db: Session, student_id: int) -> None:
+    """Re-derive voucher statuses from the payment pool.
+
+    Payments are allocated to specific vouchers, but a parent paying
+    the full true balance may leave the newest voucher's paid_amount
+    below its total_due (which includes arrears paid on older
+    vouchers). Pool coverage, oldest first, decides Paid/Partial."""
+    fees = (db.query(MonthlyFee)
+            .filter(MonthlyFee.student_id == student_id)
+            .order_by(MonthlyFee.billing_year.asc(),
+                      MonthlyFee.billing_month.asc(), MonthlyFee.id.asc())
+            .all())
+    pool = sum(float(f.paid_amount or 0.0) for f in fees)
+    for fee in fees:
+        due = _component_due(fee)
+        covered = min(pool, due)
+        pool -= covered
+        if due <= 0.01 or covered >= due - 0.01:
+            fee.status = "Paid"
+        elif covered > 0.01:
+            fee.status = "Partially Paid"
+        else:
+            fee.status = "Unpaid"
+
+
 class PaymentService:
     @staticmethod
     def _generate_receipt_number(db: Session, payment_date_str: str) -> str:
@@ -197,21 +237,29 @@ class PaymentService:
         if not student:
             raise AppException("Student record not found.", status_code=404)
 
-        unpaid_fees = (
+        all_fees = (
             db.query(MonthlyFee)
-            .filter(
-                MonthlyFee.student_id == student_id,
-                MonthlyFee.status.in_(["Unpaid", "Partially Paid"]),
-            )
+            .filter(MonthlyFee.student_id == student_id)
             .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
             .all()
         )
+        # Pool-allocate everything paid against each voucher's own
+        # charge (current+late), oldest first: total_due includes
+        # arrears, so per-voucher remainders double-count them.
+        pool = sum(float(f.paid_amount or 0.0) for f in all_fees)
+        unpaid_fees = []
+        for f in all_fees:
+            covered = min(pool, _component_due(f))
+            pool -= covered
+            f._pool_covered = covered
+            if _component_due(f) - covered > 0.01:
+                unpaid_fees.append(f)
 
         voucher_responses = []
         total_outstanding = 0.0
 
         for f in unpaid_fees:
-            outstanding = max(0.0, f.total_due - f.paid_amount)
+            outstanding = round(_component_due(f) - f._pool_covered, 2)
             late_fee_val = getattr(f, "late_fee", 0.0) or 0.0
             is_waived = getattr(f, "is_penalty_waived", False) or False
             if outstanding > 0:
@@ -352,7 +400,18 @@ class PaymentService:
             .all()
         )
 
-        total_available_outstanding = sum(max(0.0, f.total_due - f.paid_amount) for f in unpaid_fees)
+        all_fees = (
+            db.query(MonthlyFee)
+            .filter(MonthlyFee.student_id == student.id)
+            .order_by(MonthlyFee.billing_year.asc(), MonthlyFee.billing_month.asc())
+            .all()
+        )
+        total_available_outstanding = _pool_outstanding(all_fees)
+        if payment_in.amount > total_available_outstanding + 0.01:
+            raise AppException(
+                f"Payment amount ({format_pkr(payment_in.amount)}) exceeds the student's total outstanding balance ({format_pkr(total_available_outstanding)}). Maximum payable: {format_pkr(total_available_outstanding)}.",
+                status_code=400,
+            )
 
         # 3. Resolve allocations
         allocations_to_make: List[Tuple[MonthlyFee, float]] = []
@@ -364,6 +423,14 @@ class PaymentService:
                 raise AppException("The sum of fee voucher allocations must equal the total payment amount.", status_code=400)
 
             fee_map = {f.id: f for f in unpaid_fees}
+            # Aggregate duplicate voucher entries first: checking each
+            # entry alone let 600+600 through against a 1000 voucher.
+            merged = {}
+            for a in payment_in.allocations:
+                merged[a.monthly_fee_id] = merged.get(a.monthly_fee_id, 0.0) + a.amount
+            payment_in.allocations = [
+                type(payment_in.allocations[0])(monthly_fee_id=k, amount=round(v, 2))
+                for k, v in merged.items()]
             for alloc_req in payment_in.allocations:
                 if alloc_req.monthly_fee_id not in fee_map:
                     raise AppException("One or more selected fee vouchers are no longer outstanding or do not belong to this student.", status_code=400)
@@ -437,12 +504,8 @@ class PaymentService:
                 )
                 db.add(allocation)
 
-                # Update monthly fee paid_amount & status
-                fee.paid_amount += alloc_amt
-                if fee.paid_amount >= fee.total_due - 0.01:
-                    fee.status = "Paid"
-                else:
-                    fee.status = "Partially Paid"
+                fee.paid_amount = round(float(fee.paid_amount or 0.0) + alloc_amt, 2)
+            _refresh_fee_statuses(db, student.id)
 
             # Audit Trail Logging
             audit_service.log_event(
@@ -530,17 +593,14 @@ class PaymentService:
             payment.reversed_at = datetime.now(timezone.utc)
             payment.reversal_reason = reversal_req.reason.strip()
 
-            # Revert allocations on monthly fees
             for alloc in payment.allocations:
                 fee = alloc.monthly_fee
                 if fee:
-                    fee.paid_amount = max(0.0, fee.paid_amount - alloc.allocated_amount)
-                    if fee.paid_amount <= 0.01:
-                        fee.status = "Unpaid"
-                    elif fee.paid_amount >= fee.total_due - 0.01:
-                        fee.status = "Paid"
-                    else:
-                        fee.status = "Partially Paid"
+                    fee.paid_amount = round(max(
+                        0.0, float(fee.paid_amount or 0.0)
+                        - alloc.allocated_amount), 2)
+            db.flush()
+            _refresh_fee_statuses(db, student_id_val)
 
             # Audit Trail Logging
             audit_service.log_event(
@@ -610,7 +670,7 @@ class PaymentService:
                 "type": "charge",
                 "description": f"Fee Voucher: {f.billing_period}",
                 "reference": f.billing_period,
-                "debit": f.current_amount,
+                "debit": round(_component_due(f), 2),
                 "credit": None,
                 "is_reversed": False,
                 "voucher_id": f.id,
@@ -777,7 +837,9 @@ class PaymentService:
             )
             .all()
         )
-        total_remaining = sum(max(0.0, f.total_due - f.paid_amount) for f in unpaid_fees)
+        total_remaining = _pool_outstanding(
+            db.query(MonthlyFee)
+            .filter(MonthlyFee.student_id == student_id).all())
         allocated_vouchers_due = sum(a.monthly_fee.total_due for a in payment.allocations if a.monthly_fee)
         previous_balance = round(max(allocated_vouchers_due, payment.amount + total_remaining), 2)
         student_section = student.section if student and student.section else "—"
@@ -1095,9 +1157,9 @@ class PaymentService:
         )
 
         # 3. Calculate summary metrics
-        total_fees_billed = sum(f.total_due for f in fees)
+        total_fees_billed = sum(_component_due(f) for f in fees)
         total_amount_paid = sum(p.amount for p in payments if not p.is_reversed)
-        current_outstanding_balance = sum(max(0.0, f.total_due - f.paid_amount) for f in fees if f.status in ["Unpaid", "Partially Paid"])
+        current_outstanding_balance = _pool_outstanding(fees)
         total_penalties = sum(getattr(f, "late_fee", 0.0) or 0.0 for f in fees)
 
         total_concessions = 0.0

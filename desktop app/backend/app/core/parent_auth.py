@@ -11,7 +11,7 @@ from typing import Optional
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.app.core.security import decode_access_token
+from backend.app.core.security import decode_access_token, token_pin_current
 from backend.app.db.session import get_db
 from backend.app.db.tenancy import apply_tenant_context
 from backend.app.models.parent_portal import ParentAccount
@@ -57,6 +57,11 @@ def get_current_parent(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Parent account not found. Please sign in again.",
+        )
+    if not token_pin_current(payload, parent.pin_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your PIN was reset. Please sign in again with the new PIN.",
         )
     if not parent.is_active:
         raise HTTPException(

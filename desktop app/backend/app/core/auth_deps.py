@@ -3,7 +3,7 @@ from fastapi import Cookie, Depends, HTTPException, status, Header, Query
 from sqlalchemy.orm import Session
 from backend.app.db.session import get_db
 from backend.app.models.user import User
-from backend.app.core.security import decode_access_token
+from backend.app.core.security import decode_access_token, token_pin_current
 from backend.app.core.config import settings
 from backend.app.db.tenancy import apply_tenant_context
 
@@ -61,6 +61,12 @@ def get_current_user(
             detail="User account not found.",
         )
 
+    if not token_pin_current(payload, user.pin_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your PIN was reset. Please sign in again with the new PIN.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -90,6 +96,8 @@ def get_current_user_optional(
             return None
         user = db.query(User).filter(User.username == payload["sub"]).first()
         if not user or not user.is_active:
+            return None
+        if not token_pin_current(payload, user.pin_hash):
             return None
         apply_tenant_context(db, user, x_school_id)
         return user

@@ -41,14 +41,16 @@ class SchoolCreate(BaseModel):
 
 
 class SchoolUpdate(BaseModel):
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=2, max_length=200)
     is_active: Optional[bool] = None
     plan: Optional[str] = None
     plan_expires_at: Optional[datetime] = None
-    logo_url: Optional[str] = None
-    primary_color: Optional[str] = None
-    contact_phone: Optional[str] = None
-    address: Optional[str] = None
+    logo_url: Optional[str] = Field(
+        None, max_length=500,
+        pattern=r"^(https?://[^\s]*|/[^/\s][^\s]*|/)$|^data:image/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$")
+    primary_color: Optional[str] = Field(None, pattern=r"^#[0-9a-fA-F]{6}$")
+    contact_phone: Optional[str] = Field(None, max_length=30)
+    address: Optional[str] = Field(None, max_length=500)
 
 
 def _slugify(text):
@@ -169,8 +171,9 @@ def create_school(
                 status_code=422,
                 detail="School admin PIN must be at least 4 characters.",
             )
+        admin_username = payload.admin_username.strip().lower()
         if db.query(User).filter(
-            User.username == payload.admin_username
+            User.username == admin_username
         ).first():
             db.rollback()
             raise HTTPException(
@@ -179,14 +182,14 @@ def create_school(
             )
         admin = User(
             name=payload.admin_name or "School Administrator",
-            username=payload.admin_username,
+            username=admin_username,
             pin_hash=hash_pin(payload.admin_pin),
             role="Administrator",
             is_active=True,
             school_id=school.id,
         )
         db.add(admin)
-        admin_created = payload.admin_username
+        admin_created = admin_username
     db.commit()
     db.refresh(school)
     data = _serialize(db, school)

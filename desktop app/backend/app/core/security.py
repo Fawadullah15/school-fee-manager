@@ -138,6 +138,37 @@ def verify_pin(pin: str, stored_hash: str) -> bool:
         return False
 
 
+def pin_version(pin_hash: str) -> str:
+    """Short fingerprint of the current PIN hash, embedded in session
+    tokens as ``pv``. Resetting a PIN changes the hash, so every token
+    issued before the reset stops validating (session revocation on
+    credential reset) without a server-side session table. The
+    fingerprint is of the Argon2 hash, never of the PIN itself."""
+    return hashlib.sha256((pin_hash or "").encode("utf-8")).hexdigest()[:16]
+
+
+def token_pin_current(payload, pin_hash: str) -> bool:
+    """True if the token's ``pv`` matches the account's current PIN hash.
+    Tokens minted before ``pv`` existed carry no claim and are accepted
+    until their (<=8h) expiry; every new login/reset token carries it."""
+    pv = (payload or {}).get("pv")
+    if pv is None:
+        return True
+    return secrets.compare_digest(str(pv), pin_version(pin_hash))
+
+
+_DUMMY_HASH = None
+
+
+def verify_pin_dummy(pin: str) -> None:
+    """Run a real Argon2 verification against a throwaway hash so login
+    timing does not reveal whether an account exists."""
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_pin(secrets.token_hex(16))
+    verify_pin(pin or "", _DUMMY_HASH)
+
+
 def create_access_token(payload: Dict[str, Any], expires_delta: Optional[timedelta] = None) -> str:
     """
     Generates a cryptographically signed session token for desktop client sessions.

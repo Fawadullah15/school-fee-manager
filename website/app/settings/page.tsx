@@ -286,47 +286,47 @@ export default function SettingsIndexPage() {
         {/* ── Page Header ── */}
         <div
           style={{
-            background: "linear-gradient(135deg, var(--color-primary) 0%, #1e40af 100%)",
+            background: "#FFFFFF", border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-lg)",
             padding: "2rem 2.25rem",
             position: "relative",
             overflow: "hidden",
-            boxShadow: "0 4px 24px rgba(37,99,235,0.18)",
+            boxShadow: "0 1px 3px rgba(17,24,39,0.05)",
           }}
         >
           {/* decorative ring */}
           <div style={{
             position: "absolute", top: "-40px", right: "-40px",
             width: "180px", height: "180px", borderRadius: "50%",
-            border: "40px solid rgba(255,255,255,0.07)",
+            border: "40px solid #EEF2FF",
             pointerEvents: "none",
           }} />
           <div style={{
             position: "absolute", bottom: "-60px", right: "80px",
             width: "120px", height: "120px", borderRadius: "50%",
-            border: "28px solid rgba(255,255,255,0.05)",
+            border: "28px solid #F5F3FF",
             pointerEvents: "none",
           }} />
 
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", position: "relative" }}>
             <div style={{
               width: "48px", height: "48px", borderRadius: "var(--radius-md)",
-              background: "rgba(255,255,255,0.15)",
+              background: "#EEF2FF",
               display: "flex", alignItems: "center", justifyContent: "center",
               backdropFilter: "blur(6px)",
             }}>
-              <Settings2 size={24} color="#fff" />
+              <Settings2 size={24} color="#111827" />
             </div>
             <div>
               <h1 style={{
-                color: "#fff", fontWeight: 800,
+                color: "#111827", fontWeight: 800,
                 fontSize: "1.5rem", letterSpacing: "-0.03em",
                 lineHeight: 1.2, margin: 0,
               }}>
                 {t("systemSettings")}
               </h1>
               <p style={{
-                color: "rgba(255,255,255,0.72)", fontSize: "0.8125rem",
+                color: "var(--color-text-secondary)", fontSize: "0.8125rem",
                 marginTop: "0.25rem", fontWeight: 400,
               }}>
                 {t("settingsOverview")}

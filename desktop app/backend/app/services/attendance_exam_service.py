@@ -4,7 +4,9 @@ All queries run through the tenant-filtered session, so cross-school
 rows are invisible and detail lookups 404 (Phase 3 tenancy).
 """
 import io
+import re
 import urllib.parse
+from datetime import date
 from collections import defaultdict
 
 from fastapi import HTTPException
@@ -24,6 +26,13 @@ def grade_for(percentage: float) -> str:
     return "F"
 
 
+def _valid_date(value, label="date"):
+    try:
+        return date.fromisoformat(str(value))
+    except (ValueError, TypeError):
+        raise HTTPException(422, f"Invalid {label}: use YYYY-MM-DD.")
+
+
 def _class_students(db: Session, class_name, section=None):
     q = db.query(Student).filter(Student.class_name == class_name,
                                  Student.status == "Active")
@@ -40,6 +49,7 @@ def _student_dict(s):
 
 # ── Attendance ────────────────────────────────────────────────────────
 def day_roster(db, class_name, attendance_date, section=None):
+    _valid_date(attendance_date, "attendance_date")
     students = _class_students(db, class_name, section)
     records = {r.student_id: r for r in db.query(AttendanceRecord).filter(
         AttendanceRecord.class_name == class_name,
@@ -57,6 +67,11 @@ def day_roster(db, class_name, attendance_date, section=None):
 
 
 def mark_attendance(db, payload, marked_by=None):
+    if _valid_date(payload.attendance_date, "attendance_date") > date.today():
+        raise HTTPException(422, "Attendance cannot be marked for a future date.")
+    ids = [e.student_id for e in payload.entries]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(422, "Duplicate student entries in one attendance submission.")
     students = {s.id: s for s in _class_students(
         db, payload.class_name, payload.section)}
     saved = 0
@@ -85,6 +100,8 @@ def mark_attendance(db, payload, marked_by=None):
 
 def monthly_summary(db, class_name, month, section=None):
     """month = YYYY-MM. Per-student present/absent/leave + attendance %."""
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(month or "")):
+        raise HTTPException(422, "Invalid month: use YYYY-MM.")
     students = _class_students(db, class_name, section)
     records = db.query(AttendanceRecord).filter(
         AttendanceRecord.class_name == class_name,
@@ -107,6 +124,7 @@ def monthly_summary(db, class_name, month, section=None):
 
 
 def absent_list(db, attendance_date, class_name=None):
+    _valid_date(attendance_date, "attendance_date")
     q = db.query(AttendanceRecord).filter(
         AttendanceRecord.attendance_date == attendance_date,
         AttendanceRecord.status == "Absent")
@@ -134,6 +152,11 @@ def absent_list(db, attendance_date, class_name=None):
 
 # ── Exams ─────────────────────────────────────────────────────────────
 def create_exam_term(db, payload):
+    dup = db.query(ExamTerm).filter(
+        ExamTerm.name.ilike(payload.name.strip()),
+        ExamTerm.academic_year == payload.academic_year).first()
+    if dup:
+        raise HTTPException(409, "An exam term with this name already exists for this academic year.")
     term = ExamTerm(**payload.model_dump())
     db.add(term); db.commit(); db.refresh(term)
     return _term_dict(term)
@@ -157,6 +180,13 @@ def create_exam_subject(db, payload):
     if payload.total_marks <= 0 or payload.pass_marks < 0 \
             or payload.pass_marks > payload.total_marks:
         raise HTTPException(422, "Invalid total/pass marks")
+    dup = db.query(ExamSubject).filter(
+        ExamSubject.exam_term_id == payload.exam_term_id,
+        ExamSubject.class_name == payload.class_name,
+        ExamSubject.section == payload.section,
+        ExamSubject.name.ilike(payload.name.strip())).first()
+    if dup:
+        raise HTTPException(409, "This subject already exists for this class in this exam term.")
     subj = ExamSubject(**payload.model_dump())
     db.add(subj); db.commit(); db.refresh(subj)
     return _subject_dict(subj)
@@ -197,6 +227,9 @@ def save_marks(db, payload):
     if subj is None:
         raise HTTPException(404, "Exam subject not found")
     valid = {s.id for s in _class_students(db, subj.class_name, subj.section)}
+    ids = [e.student_id for e in payload.entries]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(422, "Duplicate student entries in one marks submission.")
     saved = 0
     for entry in payload.entries:
         if entry.student_id not in valid:

@@ -2023,12 +2023,22 @@ def _owner_report(db, school, start, end):
         elif start <= date(f.billing_year, f.billing_month, 1) <= end:
             billed_fees.append(f)
     billed = _money(sum(float(f.current_amount or 0) for f in billed_fees))
-    outstanding = _money(sum(
-        max(float(f.total_due or 0) - float(f.paid_amount or 0), 0)
-        for f in fees))
-    overdue = _money(sum(
-        max(float(f.total_due or 0) - float(f.paid_amount or 0), 0)
-        for f in fees if f.due_date and f.due_date < _today().isoformat()))
+    # Pool balance per student (total_due re-includes arrears).
+    _pool = {}
+    for f in sorted(fees, key=lambda x: (x.billing_year, x.billing_month)):
+        _pool.setdefault(f.student_id, []).append(f)
+    outstanding = overdue = 0.0
+    for _sid, _fees in _pool.items():
+        _paid_pool = sum(float(f.paid_amount or 0) for f in _fees)
+        for f in _fees:
+            _charge = float(f.current_amount or 0) + float(f.late_fee or 0)
+            _covered = min(_paid_pool, _charge)
+            _paid_pool -= _covered
+            _short = max(_charge - _covered, 0.0)
+            outstanding += _short
+            if f.due_date and f.due_date < _today().isoformat():
+                overdue += _short
+    outstanding, overdue = _money(outstanding), _money(overdue)
     by_method, by_class, by_category = {}, {}, {}
     students = {s.id: s for s in db.query(Student).filter(
         Student.school_id == school).all()}
@@ -2154,6 +2164,7 @@ def owner_class_collection(billing_year: Optional[int] = None,
                               - float(f.paid_amount or 0), 0)
     out = []
     for row in by_class.values():
+        row["balance"] = max(row["balance"], 0.0)
         row = {k: (_money(v) if isinstance(v, float) else v)
                for k, v in row.items()}
         row["collection_rate_percent"] = round(

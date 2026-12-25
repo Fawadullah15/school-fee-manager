@@ -96,6 +96,8 @@ def _clean_homework_fields(data: dict) -> dict:
 
 def create_homework(db: Session, staff, payload) -> HomeworkResponse:
     data = _clean_homework_fields(payload.model_dump())
+    if data.get("due_date") and data["due_date"] < data["homework_date"]:
+        raise HTTPException(422, "due_date cannot be before homework_date.")
     entry = HomeworkEntry(
         school_id=active_tenant(db) or getattr(staff, "school_id", None) or 1,
         created_by_user_id=getattr(staff, "id", None),
@@ -158,6 +160,10 @@ def _get_homework_or_404(db: Session, entry_id: int) -> HomeworkEntry:
 def update_homework(db: Session, entry_id: int, payload) -> HomeworkResponse:
     entry = _get_homework_or_404(db, entry_id)
     data = _clean_homework_fields(payload.model_dump(exclude_unset=True))
+    _hw = data.get("homework_date", entry.homework_date)
+    _due = data.get("due_date", entry.due_date)
+    if _due and _hw and _due < _hw:
+        raise HTTPException(422, "due_date cannot be before homework_date.")
     for field, value in data.items():
         setattr(entry, field, value)
     db.commit()

@@ -189,6 +189,9 @@ class FeeStructureService:
                     raise AppException("A fee structure must contain at least one fee head.", status_code=400)
                 
                 head_ids = [it["fee_head_id"] for it in items_data]
+                existing_heads = db.query(FeeHead).filter(FeeHead.id.in_(head_ids)).all()
+                if len(existing_heads) != len(set(head_ids)):
+                    raise AppException("One or more selected fee heads could not be found.", status_code=400)
                 if len(head_ids) != len(set(head_ids)):
                     raise AppException("A fee head cannot be added more than once in the same fee structure.", status_code=400)
 

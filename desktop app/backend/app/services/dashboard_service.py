@@ -163,8 +163,8 @@ class DashboardService:
                     func.coalesce(func.sum(case(
                         (MonthlyFee.status.in_(
                             ["Unpaid", "Partial", "Partially Paid"])
-                         & (MonthlyFee.total_due > MonthlyFee.paid_amount),
-                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                         & ((MonthlyFee.current_amount + MonthlyFee.late_fee) > MonthlyFee.paid_amount),
+                         (MonthlyFee.current_amount + MonthlyFee.late_fee - MonthlyFee.paid_amount)),
                         else_=0.0)), 0.0),
                 ).one())
             expected_fees_amount = float(expected_fees_amount or 0.0)
@@ -453,8 +453,9 @@ class DashboardService:
                 func.count(MonthlyFee.id),
                 func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
                 func.coalesce(func.sum(case(
-                    (MonthlyFee.total_due > MonthlyFee.paid_amount,
-                     MonthlyFee.total_due - MonthlyFee.paid_amount),
+                    (((MonthlyFee.current_amount + MonthlyFee.late_fee)
+                      > MonthlyFee.paid_amount),
+                     (MonthlyFee.current_amount + MonthlyFee.late_fee - MonthlyFee.paid_amount)),
                     else_=0.0)), 0.0),
                 func.coalesce(func.sum(MonthlyFee.late_fee), 0.0),
                 func.coalesce(func.sum(case(
@@ -464,7 +465,7 @@ class DashboardService:
                      1), else_=0)), 0),
                 func.coalesce(func.sum(case(
                     ((MonthlyFee.paid_amount > 0)
-                     & (MonthlyFee.total_due > MonthlyFee.paid_amount),
+                     & ((MonthlyFee.current_amount + MonthlyFee.late_fee) > MonthlyFee.paid_amount),
                      1), else_=0)), 0),
                 func.coalesce(func.sum(case(
                     ((MonthlyFee.paid_amount == 0)
@@ -861,9 +862,10 @@ class DashboardService:
                     MonthlyFee.student_id,
                     func.count(MonthlyFee.id),
                     func.coalesce(func.sum(case(
-                        (_unpaid & (MonthlyFee.total_due
+                        (_unpaid & ((MonthlyFee.current_amount
+                                     + MonthlyFee.late_fee)
                                     > MonthlyFee.paid_amount),
-                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                         (MonthlyFee.current_amount + MonthlyFee.late_fee - MonthlyFee.paid_amount)),
                         else_=0.0)), 0.0),
                     func.coalesce(func.sum(case(
                         (_unpaid & (MonthlyFee.paid_amount > 0), 1),
@@ -961,8 +963,8 @@ class DashboardService:
                     func.coalesce(func.sum(case(
                         (MonthlyFee.status.in_(
                             ["Unpaid", "Partial", "Partially Paid"])
-                         & (MonthlyFee.total_due > MonthlyFee.paid_amount),
-                         MonthlyFee.total_due - MonthlyFee.paid_amount),
+                         & ((MonthlyFee.current_amount + MonthlyFee.late_fee) > MonthlyFee.paid_amount),
+                         (MonthlyFee.current_amount + MonthlyFee.late_fee - MonthlyFee.paid_amount)),
                         else_=0.0)), 0.0),
             ).filter(MonthlyFee.class_name.in_(_class_names)).group_by(
                     MonthlyFee.class_name).all():

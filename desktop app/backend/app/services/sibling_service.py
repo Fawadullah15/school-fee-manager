@@ -360,13 +360,18 @@ class SiblingService:
                         conc_record.value = concession_value
                         conc_record.is_active = True
                         conc_record.reason = "Sibling Concession"
+                        conc_record.effective_from = datetime.now(
+                            timezone.utc).strftime("%Y-%m-01")
+                        conc_record.effective_to = None
                     else:
                         new_conc = StudentConcession(
                             student_id=student.id,
                             fee_head_id=tuition_head.id,
                             concession_type=concession_type,
                             value=concession_value,
-                            effective_from=datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                            # First of month: generation compares against the
+                            # 1st, so a mid-month date skipped this month.
+                            effective_from=datetime.now(timezone.utc).strftime("%Y-%m-01"),
                             reason="Sibling Concession",
                             is_active=True,
                         )

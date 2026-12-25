@@ -61,7 +61,7 @@ class BookIn(BaseModel):
     category: Optional[str] = Field(None, max_length=100)
     publisher: Optional[str] = Field(None, max_length=200)
     shelf_location: Optional[str] = Field(None, max_length=100)
-    total_copies: int = Field(1, ge=0, le=100000)
+    total_copies: int = Field(1, ge=1, le=100000)
     is_active: bool = True
 
 
@@ -72,7 +72,7 @@ class BookUpdate(BaseModel):
     category: Optional[str] = None
     publisher: Optional[str] = None
     shelf_location: Optional[str] = None
-    total_copies: Optional[int] = Field(None, ge=0)
+    total_copies: Optional[int] = Field(None, ge=1)
     is_active: Optional[bool] = None
 
 

@@ -23,8 +23,8 @@ from backend.app.api.v1.api import api_router
 from backend.app.api.v1.endpoints.pwa import router as pwa_router
 from backend.app.db.session import init_db
 from backend.app.core.middleware import (
-    CompressionMiddleware, ObservabilityMiddleware, RateLimitMiddleware,
-    latency_summary,
+    CompressionMiddleware, ModuleToggleMiddleware, ObservabilityMiddleware,
+    RateLimitMiddleware, latency_summary,
 )
 
 setup_logging()
@@ -84,6 +84,16 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
+    # CSP: Next.js static export needs inline script/style; everything
+    # else is locked to same-origin (logo data URIs + https images ok).
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+        "font-src 'self' data:; connect-src 'self'; media-src 'self' data:; "
+        "worker-src 'self'; manifest-src 'self'; object-src 'none'; "
+        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    )
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault(
         "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
@@ -119,6 +129,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+app.add_middleware(ModuleToggleMiddleware)
 app.add_middleware(CompressionMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(ObservabilityMiddleware)
@@ -197,7 +208,7 @@ if os.path.exists(static_dir):
             resolved_path = os.path.abspath(raw_path)
 
             # Strict boundary check: prevent escaping frontend/out
-            if not resolved_path.startswith(canonical_static):
+            if resolved_path != canonical_static and not resolved_path.startswith(canonical_static + os.sep):
                 from fastapi import HTTPException
                 raise HTTPException(status_code=404, detail="Resource not found.")
 
@@ -210,7 +221,7 @@ if os.path.exists(static_dir):
             # Next.js static page HTML lookup (e.g. /students -> /students.html)
             html_raw = os.path.join(canonical_static, f"{full_path}.html")
             html_resolved = os.path.abspath(html_raw)
-            if html_resolved.startswith(canonical_static) and os.path.isfile(html_resolved):
+            if html_resolved.startswith(canonical_static + os.sep) and os.path.isfile(html_resolved):
                 return FileResponse(html_resolved, headers=NO_CACHE_HEADERS)
 
             # If a specific static file with extension was requested but not found, 404 instead of SPA fallback

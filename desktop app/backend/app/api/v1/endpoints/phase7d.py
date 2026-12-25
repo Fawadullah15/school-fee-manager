@@ -243,6 +243,10 @@ def update_account(account_id: int, body: AccountUpdate, db: Session = Depends(g
     if data.get("code") and data["code"] != row.code and db.query(ChartAccount).filter(
             ChartAccount.school_id == school, ChartAccount.code == data["code"]).first():
         raise HTTPException(409, f"Account code {data['code']} already exists")
+    if data.get("parent_id"):
+        if data["parent_id"] == account_id:
+            raise HTTPException(422, "An account cannot be its own parent")
+        _get(db, ChartAccount, data["parent_id"], school, "Parent account")
     _apply(row, data, ACCOUNT_FIELDS)
     db.commit(); db.refresh(row)
     return _dump(row, ACCOUNT_FIELDS)
@@ -420,7 +424,7 @@ class TemplateIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     category: Optional[str] = Field(None, max_length=60)
     subject: str = Field(..., min_length=1, max_length=300)
-    body: str = Field(..., min_length=1)
+    body: str = Field(..., min_length=1, max_length=20000)
     is_active: bool = True
 
 
@@ -429,7 +433,7 @@ class QueueIn(BaseModel):
     to_email: str = Field(..., pattern=EMAIL_PATTERN, max_length=200)
     to_name: Optional[str] = Field(None, max_length=200)
     subject: Optional[str] = Field(None, max_length=300)
-    body: Optional[str] = None
+    body: Optional[str] = Field(None, max_length=20000)
     variables: Dict[str, Any] = {}
 
 
@@ -558,6 +562,12 @@ class MessageIn(BaseModel):
     file_name: Optional[str] = Field(None, max_length=300)
 
 
+def _require_channel_access(channel, user):
+    if (channel.is_private and channel.created_by_user_id != user.id
+            and user.role not in ("Administrator", "Admin")):
+        raise HTTPException(404, "Channel not found")
+
+
 @chat_router.get("/channels")
 def list_channels(limit: int = Query(500, ge=1, le=500),
                   offset: int = Query(0, ge=0),
@@ -567,6 +577,11 @@ def list_channels(limit: int = Query(500, ge=1, le=500),
     channels = (db.query(ChatChannel).filter(ChatChannel.school_id == school,
                                              ChatChannel.is_active == True)  # noqa: E712
                 .order_by(ChatChannel.name).offset(offset).limit(limit).all())
+    # Private channels are visible only to their creator and admins
+    # (there is no membership table; never expose them school-wide).
+    if user.role not in ("Administrator", "Admin"):
+        channels = [c for c in channels
+                    if not c.is_private or c.created_by_user_id == user.id]
     # Bulk message counts + last message (was 2 queries per channel).
     counts, last_by_channel = {}, {}
     if channels:
@@ -597,6 +612,9 @@ def list_channels(limit: int = Query(500, ge=1, le=500),
 def create_channel(body: ChannelIn, db: Session = Depends(get_db),
                    user: User = Depends(require_cashier_or_admin)):
     school = _school(db, user)
+    if not body.name.strip():
+        raise HTTPException(422, "Channel name cannot be blank.")
+    body.name = body.name.strip()
     if db.query(ChatChannel).filter(ChatChannel.school_id == school,
                                     func.lower(ChatChannel.name) == body.name.lower()).first():
         raise HTTPException(409, "Channel name already exists")
@@ -619,7 +637,8 @@ def list_messages(channel_id: int, since_id: Optional[int] = None,
                   db: Session = Depends(get_db),
                   user: User = Depends(get_current_active_user)):
     school = _school(db, user)
-    _get(db, ChatChannel, channel_id, school, "Channel")
+    channel = _get(db, ChatChannel, channel_id, school, "Channel")
+    _require_channel_access(channel, user)
     q = db.query(ChatMessage).filter(ChatMessage.channel_id == channel_id,
                                      ChatMessage.school_id == school)
     if since_id:
@@ -632,10 +651,13 @@ def list_messages(channel_id: int, since_id: Optional[int] = None,
 def post_message(channel_id: int, body: MessageIn, db: Session = Depends(get_db),
                  user: User = Depends(get_current_active_user)):
     school = _school(db, user)
-    _get(db, ChatChannel, channel_id, school, "Channel")
+    channel = _get(db, ChatChannel, channel_id, school, "Channel")
+    _require_channel_access(channel, user)
     if not (body.body and body.body.strip()) and not body.file_url:
         raise HTTPException(422, "Message needs text or a file_url")
-    if body.file_url and not (body.file_url.startswith(("http://", "https://", "/"))):
+    if body.file_url and not (body.file_url.startswith(("http://", "https://"))
+                              or (body.file_url.startswith("/")
+                                  and not body.file_url.startswith(("//", "/\\")))):
         raise HTTPException(422, "file_url must start with http://, https:// or /")
     msg = ChatMessage(school_id=school, channel_id=channel_id,
                       sender_user_id=user.id, sender_name=user.name,
@@ -902,11 +924,17 @@ def create_sale(body: SaleIn, db: Session = Depends(get_db),
                                      f"{p.stock_quantity} available, {qty} requested")
         products[pid] = p
         if p.inventory_item_id:
-            inv = _get(db, InventoryItem, p.inventory_item_id, school, "Inventory item")
-            if inv.stock_quantity < qty:
-                raise HTTPException(409, f"Insufficient inventory stock for {inv.name}: "
-                                         f"{inv.stock_quantity} available")
-            inv_items[pid] = inv
+            inv_items[pid] = _get(db, InventoryItem, p.inventory_item_id,
+                                  school, "Inventory item")
+    # Two products may share one inventory item: check combined demand.
+    _inv_demand = {}
+    for pid, qty in wanted.items():
+        if pid in inv_items:
+            _inv_demand[inv_items[pid].id] = _inv_demand.get(inv_items[pid].id, 0) + qty
+    for pid, inv in inv_items.items():
+        if inv.stock_quantity < _inv_demand[inv.id]:
+            raise HTTPException(409, f"Insufficient inventory stock for {inv.name}: "
+                                     f"{inv.stock_quantity} available")
     total = 0.0
     lines = []
     for i in body.items:
@@ -1063,7 +1091,11 @@ def update_dorm(dorm_id: int, body: DormIn, db: Session = Depends(get_db),
 @hostel_router.delete("/dorms/{dorm_id}")
 def delete_dorm(dorm_id: int, db: Session = Depends(get_db),
                 user: User = Depends(require_admin)):
-    row = _get(db, HostelDorm, dorm_id, _school(db, user), "Dorm")
+    school = _school(db, user)
+    row = _get(db, HostelDorm, dorm_id, school, "Dorm")
+    if db.query(HostelRoom).filter(HostelRoom.dorm_id == dorm_id,
+                                   HostelRoom.school_id == school).first():
+        raise HTTPException(409, "This dorm still has rooms. Delete its rooms first.")
     db.delete(row); db.commit()
     return {"deleted": dorm_id}
 
@@ -1119,7 +1151,13 @@ def update_room(room_id: int, body: RoomIn, db: Session = Depends(get_db),
 @hostel_router.delete("/rooms/{room_id}")
 def delete_room(room_id: int, db: Session = Depends(get_db),
                 user: User = Depends(require_admin)):
-    row = _get(db, HostelRoom, room_id, _school(db, user), "Room")
+    school = _school(db, user)
+    row = _get(db, HostelRoom, room_id, school, "Room")
+    if db.query(HostelAllocation).filter(
+            HostelAllocation.room_id == room_id,
+            HostelAllocation.school_id == school,
+            HostelAllocation.status == "active").first():
+        raise HTTPException(409, "Students are allocated to this room. Check them out first.")
     db.delete(row); db.commit()
     return {"deleted": room_id}
 
@@ -1161,6 +1199,12 @@ def create_allocation(body: AllocationIn, db: Session = Depends(get_db),
     occupied = db.query(HostelAllocation).filter(
         HostelAllocation.room_id == room.id, HostelAllocation.school_id == school,
         HostelAllocation.status == "active").count()
+    if body.bed_number and db.query(HostelAllocation).filter(
+            HostelAllocation.room_id == room.id,
+            HostelAllocation.school_id == school,
+            HostelAllocation.status == "active",
+            HostelAllocation.bed_number == body.bed_number).first():
+        raise HTTPException(409, f"Bed {body.bed_number} in room {room.room_number} is already occupied.")
     if occupied >= room.capacity:
         raise HTTPException(409, f"Room {room.room_number} is full "
                                  f"({occupied}/{room.capacity} beds)")
@@ -1259,8 +1303,19 @@ def _run_report(db, school, dataset, fields, filters, limit):
             post_filters.append((op, value))
             continue
         col = getattr(model, field)
+        # Postgres rejects e.g. integer >= 'abc' with a 500; SQLite
+        # silently compares across types. Validate against the
+        # column type so both behave the same (422).
+        _t = col.type.python_type if hasattr(col, "type") else str
+        if value is not None and op != "contains":
+            if _t is bool and not isinstance(value, bool):
+                raise HTTPException(422, f"Filter {field} needs a boolean value")
+            if _t in (int, float) and (isinstance(value, bool)
+                                       or not isinstance(value, (int, float))):
+                raise HTTPException(422, f"Filter {field} needs a numeric value")
+        _esc = str(value).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         q = q.filter({"eq": col == value, "ne": col != value,
-                      "contains": cast(col, String).ilike(f"%{value}%"),
+                      "contains": cast(col, String).ilike(f"%{_esc}%", escape="\\"),
                       "gte": col >= value, "lte": col <= value,
                       "gt": col > value, "lt": col < value}[op])
     rows = q.order_by(model.id).limit(limit).all()
@@ -1278,13 +1333,31 @@ def _run_report(db, school, dataset, fields, filters, limit):
         keep = True
         for op, value in post_filters:
             actual = names.get(r.student_id) or ""
-            if op == "contains" and str(value).lower() not in actual.lower():
+            _v = "" if value is None else str(value)
+            if op == "contains" and _v.lower() not in actual.lower():
                 keep = False
-            elif op == "eq" and actual != value:
+            elif op == "eq" and actual != _v:
+                keep = False
+            elif op == "ne" and actual == _v:
+                keep = False
+            elif op == "gte" and actual < _v:
+                keep = False
+            elif op == "lte" and actual > _v:
+                keep = False
+            elif op == "gt" and actual <= _v:
+                keep = False
+            elif op == "lt" and actual >= _v:
                 keep = False
         if keep:
             out.append(rec)
     return {"dataset": dataset, "columns": chosen, "rows": out, "row_count": len(out)}
+
+
+def _csv_safe(value):
+    """Neutralise spreadsheet formula injection (=, +, -, @, tab, CR)."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
 
 
 @report_builder_router.get("/datasets")
@@ -1311,7 +1384,8 @@ def export_report(body: ReportRunIn, db: Session = Depends(get_db),
     buf = io.StringIO()
     writer = csv.DictWriter(buf, fieldnames=result["columns"], extrasaction="ignore")
     writer.writeheader()
-    writer.writerows(result["rows"])
+    writer.writerows({k: _csv_safe(v) for k, v in row.items()}
+                     for row in result["rows"])
     return {"filename": f"{body.dataset}-report-{_today()}.csv",
             "csv": buf.getvalue(), "row_count": result["row_count"]}
 
@@ -1532,15 +1606,15 @@ API_DOCS = {
             "only its SHA-256 hash is stored). Keys are school-scoped.",
     "scopes": API_SCOPES,
     "endpoints": [
-        {"method": "GET", "path": "/api/v1/public/docs", "scope": None,
+        {"method": "GET", "path": "/api/v1/public-api/docs", "scope": None,
          "description": "This documentation (no key needed)."},
-        {"method": "GET", "path": "/api/v1/public/students?limit=100&class_name=5",
+        {"method": "GET", "path": "/api/v1/public-api/students?limit=100&class_name=5",
          "scope": "students:read", "description": "Students of the key's school."},
-        {"method": "GET", "path": "/api/v1/public/fees?limit=100&billing_year=2026&billing_month=1",
+        {"method": "GET", "path": "/api/v1/public-api/fees?limit=100&billing_year=2026&billing_month=1",
          "scope": "fees:read", "description": "Monthly fee records."},
-        {"method": "GET", "path": "/api/v1/public/payments?limit=100",
+        {"method": "GET", "path": "/api/v1/public-api/payments?limit=100",
          "scope": "payments:read", "description": "Payments (non-reversed)."},
-        {"method": "GET", "path": "/api/v1/public/attendance?limit=100&attendance_date=2026-01-05",
+        {"method": "GET", "path": "/api/v1/public-api/attendance?limit=100&attendance_date=2026-01-05",
          "scope": "attendance:read", "description": "Attendance records."},
     ],
     "errors": {"401": "missing/invalid/revoked/expired key",
@@ -1617,8 +1691,13 @@ def _require_api_key(scope):
             raise HTTPException(401, "API key expired")
         if scope not in (key.scopes or "").split(","):
             raise HTTPException(403, f"API key lacks scope {scope}")
-        key.last_used_at = datetime.now(timezone.utc)
-        db.commit()
+        now = datetime.now(timezone.utc)
+        last = key.last_used_at
+        if last is not None and last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        if last is None or (now - last).total_seconds() > 300:
+            key.last_used_at = now
+            db.commit()
         return key
     return dep
 
@@ -1723,7 +1802,7 @@ SEEDED_FAQS = [
 class HelpIn(BaseModel):
     title: str = Field(..., min_length=1, max_length=300)
     category: str = Field("General", max_length=80)
-    body: str = Field(..., min_length=1)
+    body: str = Field(..., min_length=1, max_length=50000)
     is_published: bool = True
     sort_order: int = 0
 

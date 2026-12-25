@@ -67,24 +67,25 @@ export function SettingsPageShell({
       {/* ── Page Header Banner ── */}
       <div
         style={{
-          background: "linear-gradient(135deg, var(--color-sidebar) 0%, color-mix(in srgb, var(--color-primary) 72%, var(--color-sidebar)) 100%)",
+          background: "#FFFFFF",
+          border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-lg)",
-          padding: "1.75rem 2rem",
+          padding: "1.5rem 1.75rem",
           position: "relative",
           overflow: "hidden",
-          boxShadow: "var(--shadow-md)",
+          boxShadow: "0 1px 3px rgba(17,24,39,0.05)",
         }}
       >
         {/* Decorative rings */}
         <div style={{
           position: "absolute", top: "-50px", right: "-50px",
           width: "200px", height: "200px", borderRadius: "50%",
-          border: "44px solid rgba(255,255,255,0.07)", pointerEvents: "none",
+          border: `44px solid ${accentBg}`, pointerEvents: "none",
         }} />
         <div style={{
           position: "absolute", bottom: "-70px", right: "100px",
           width: "130px", height: "130px", borderRadius: "50%",
-          border: "30px solid rgba(255,255,255,0.05)", pointerEvents: "none",
+          border: `30px solid ${accentBg}`, pointerEvents: "none",
         }} />
 
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", position: "relative" }}>
@@ -95,12 +96,12 @@ export function SettingsPageShell({
                 href="/settings"
                 style={{
                   display: "inline-flex", alignItems: "center", gap: "0.375rem",
-                  fontSize: "0.75rem", fontWeight: 600, color: "rgba(255,255,255,0.7)",
+                  fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)", minHeight: 32, padding: "0.35rem 0",
                   textDecoration: "none", letterSpacing: "0.01em",
                   transition: "color 0.15s",
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#fff")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.7)")}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "#111827")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
               >
                 <ArrowLeft size={13} />
                 Back to Settings
@@ -108,33 +109,33 @@ export function SettingsPageShell({
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
                 {/* Icon */}
-                <div style={{
+                <div className="settings-hero-icon" style={{
                   width: "48px", height: "48px", borderRadius: "var(--radius-md)",
-                  background: "rgba(255,255,255,0.18)",
+                  background: accentBg, color: accentColor,
                   display: "flex", alignItems: "center", justifyContent: "center",
-                  backdropFilter: "blur(6px)", flexShrink: 0,
+                  flexShrink: 0,
                 }}>
                   {icon}
                 </div>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", marginBottom: "0.25rem" }}>
                     <h1 style={{
-                      color: "#fff", fontWeight: 800, fontSize: "1.375rem",
+                      color: "#111827", fontWeight: 800, fontSize: "1.375rem",
                       letterSpacing: "-0.025em", lineHeight: 1.2, margin: 0,
                     }}>
                       {title}
                     </h1>
                     <span style={{
                       fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: "var(--color-primary)",
-                      background: "#fff", padding: "2px 8px",
+                      textTransform: "uppercase", color: "#111827",
+                      background: accentBg, padding: "2px 8px",
                       borderRadius: "var(--radius-full)", whiteSpace: "nowrap",
                     }}>
                       {tag}
                     </span>
                   </div>
                   <p style={{
-                    color: "rgba(255,255,255,0.75)", fontSize: "0.8125rem",
+                    color: "var(--color-text-secondary)", fontSize: "0.8125rem",
                     margin: 0, fontWeight: 400, maxWidth: "520px",
                   }}>
                     {description}

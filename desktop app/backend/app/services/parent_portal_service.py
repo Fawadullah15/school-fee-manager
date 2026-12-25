@@ -15,7 +15,8 @@ from typing import List, Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from backend.app.core.security import create_access_token, hash_pin, verify_pin
+from backend.app.core.security import (
+    create_access_token, hash_pin, pin_version, verify_pin, verify_pin_dummy)
 from backend.app.db.tenancy import active_tenant
 from backend.app.models.monthly_fee import MonthlyFee
 from backend.app.models.parent_portal import Notice, ParentAccount, ParentStudentLink
@@ -256,13 +257,24 @@ def parent_login(db: Session, payload) -> dict:
             detail="This phone and PIN match more than one school. Please enter your school code.",
         )
     if not matched:
-        for candidate in candidates:
-            candidate.failed_attempts = (candidate.failed_attempts or 0) + 1
-            if candidate.failed_attempts >= MAX_FAILED_ATTEMPTS:
-                candidate.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
-                candidate.failed_attempts = 0
-        if candidates:
-            db.commit()
+        if not candidates:
+            verify_pin_dummy(payload.pin)  # timing: hide phone existence
+        # Only count failures against an unambiguous account. With the
+        # same phone in several schools and no school code, incrementing
+        # every candidate lets one attacker lock parents out of schools
+        # they never tried; IP rate limiting covers that case.
+        if len(candidates) == 1:
+            candidate = candidates[0]
+            locked = (candidate.locked_until is not None and
+                      (candidate.locked_until.replace(tzinfo=timezone.utc)
+                       if candidate.locked_until.tzinfo is None
+                       else candidate.locked_until) > now)
+            if not locked:
+                candidate.failed_attempts = (candidate.failed_attempts or 0) + 1
+                if candidate.failed_attempts >= MAX_FAILED_ATTEMPTS:
+                    candidate.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
+                    candidate.failed_attempts = 0
+                db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Phone or PIN is incorrect. Please check and try again, or ask the school office to reset your PIN.",
@@ -283,6 +295,7 @@ def parent_login(db: Session, payload) -> dict:
             "sub": f"parent:{parent.id}",
             "typ": "parent",
             "school_id": parent.school_id,
+            "pv": pin_version(parent.pin_hash),
         }
     )
     return {

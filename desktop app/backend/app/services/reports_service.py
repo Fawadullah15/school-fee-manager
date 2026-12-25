@@ -127,7 +127,15 @@ class ReportsService:
 
         fees = f_query.all()
         total_fees_generated = sum(f.current_amount for f in fees)
-        total_outstanding = sum(f.remaining_balance for f in fees)
+        # Pool balance per student: total_due re-includes arrears, so
+        # summing voucher remainders double-counts them.
+        _by_student = {}
+        for f in fees:
+            _by_student[f.student_id] = _by_student.get(f.student_id, 0.0) + (
+                float(f.current_amount or 0.0)
+                + float(getattr(f, "late_fee", 0.0) or 0.0)
+                - float(f.paid_amount or 0.0))
+        total_outstanding = sum(max(0.0, v) for v in _by_student.values())
         collection_rate_pct = (
             (total_collected / total_fees_generated * 100) if total_fees_generated > 0 else 0.0
         )
@@ -216,7 +224,16 @@ class ReportsService:
             c_name = f.class_name or "Unassigned"
             if c_name in class_stats:
                 class_stats[c_name]["generated"] += f.current_amount
-                class_stats[c_name]["outstanding"] += f.remaining_balance
+        _cls_student = {}
+        for f in fees:
+            key = (f.class_name or "Unassigned", f.student_id)
+            _cls_student[key] = _cls_student.get(key, 0.0) + (
+                float(f.current_amount or 0.0)
+                + float(getattr(f, "late_fee", 0.0) or 0.0)
+                - float(f.paid_amount or 0.0))
+        for (c_name, _sid), bal in _cls_student.items():
+            if c_name in class_stats:
+                class_stats[c_name]["outstanding"] += max(0.0, bal)
 
         for p in payments:
             c_name = p.student.class_name if p.student else "Unassigned"
@@ -293,9 +310,16 @@ class ReportsService:
         for f in fees:
             st = f.status if f.status in status_map else "Unpaid"
             status_map[st]["count"] += 1
-            status_map[st]["total_due"] += f.total_due
+            # Own charge only (current+late): total_due includes
+            # arrears already counted on earlier vouchers.
+            status_map[st]["total_due"] += (
+                float(f.current_amount or 0.0)
+                + float(getattr(f, "late_fee", 0.0) or 0.0))
             status_map[st]["paid"] += f.paid_amount
-            status_map[st]["outstanding"] += f.remaining_balance
+            status_map[st]["outstanding"] += max(
+                0.0, float(f.current_amount or 0.0)
+                + float(getattr(f, "late_fee", 0.0) or 0.0)
+                - float(f.paid_amount or 0.0))
 
         fee_statuses_list: List[FeeStatusSummaryItem] = []
         for st in ["Paid", "Partially Paid", "Unpaid"]:
@@ -486,7 +510,7 @@ class ReportsService:
         for y, m in periods:
             row = (
                 db.query(
-                    func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                    func.coalesce(func.sum(MonthlyFee.current_amount + MonthlyFee.late_fee), 0.0),
                     func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
                     func.count(MonthlyFee.id),
                 )
@@ -517,7 +541,7 @@ class ReportsService:
         rows = (
             db.query(
                 MonthlyFee.class_name,
-                func.coalesce(func.sum(MonthlyFee.total_due), 0.0),
+                func.coalesce(func.sum(MonthlyFee.current_amount + MonthlyFee.late_fee), 0.0),
                 func.coalesce(func.sum(MonthlyFee.paid_amount), 0.0),
                 func.count(func.distinct(MonthlyFee.student_id)),
             )

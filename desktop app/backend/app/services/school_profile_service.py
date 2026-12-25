@@ -20,6 +20,15 @@ PROFILE_KEY = "school_profile"
 SECURITY_KEY = "security_settings"
 
 
+def _profile_key(db):
+    """Per-school profile/branding key; legacy row = default school."""
+    from backend.app.db.tenancy import active_tenant
+    tenant = active_tenant(db)
+    if tenant is None or int(tenant) == 1:
+        return PROFILE_KEY
+    return f"{PROFILE_KEY}:{int(tenant)}"
+
+
 class SchoolProfileService:
     """
     Centralized service for institutional metadata, branding, logo storage, and security policies.
@@ -40,10 +49,10 @@ class SchoolProfileService:
         cached = cache.get(key)
         if cached is not None:
             return cached.model_copy(deep=True)
-        setting = db.query(SystemSetting).filter(SystemSetting.key == PROFILE_KEY).first()
+        setting = db.query(SystemSetting).filter(SystemSetting.key == _profile_key(db)).first()
         if not setting or not setting.value:
             default_profile = SchoolProfile()
-            SchoolProfileService._save_setting(db, PROFILE_KEY, default_profile.model_dump())
+            SchoolProfileService._save_setting(db, _profile_key(db), default_profile.model_dump())
             cache.set(key, default_profile.model_copy(deep=True), ttl=60.0)
             return default_profile
 
@@ -69,11 +78,12 @@ class SchoolProfileService:
             if v is not None:
                 updated_dict[k] = v
         if updated_dict.get("logo_data"):
+            SchoolProfileService._validate_logo(updated_dict["logo_data"])
             from backend.app.core.images import convert_data_uri_to_webp
             updated_dict["logo_data"] = convert_data_uri_to_webp(
                 updated_dict["logo_data"])
 
-        SchoolProfileService._save_setting(db, PROFILE_KEY, updated_dict)
+        SchoolProfileService._save_setting(db, _profile_key(db), updated_dict)
 
         # Keep receipt_settings branding synchronized
         try:
@@ -105,6 +115,20 @@ class SchoolProfileService:
 
 
     @staticmethod
+    def _validate_logo(logo_data: str):
+        """Raster data URIs only, max ~2MB. SVG is rejected: a stored
+        SVG can carry script and must never be served as a logo."""
+        prefixes = ("data:image/png;base64,", "data:image/jpeg;base64,",
+                    "data:image/jpg;base64,", "data:image/webp;base64,",
+                    "data:image/gif;base64,")
+        if not isinstance(logo_data, str) or not logo_data.startswith(prefixes):
+            raise AppException(
+                "Logo must be a PNG, JPG, WebP or GIF image.", status_code=400)
+        if len(logo_data) > 3 * 1024 * 1024:
+            raise AppException("Logo image file size exceeds the 2MB limit.",
+                               status_code=400)
+
+    @staticmethod
     def upload_logo(
         db: Session,
         logo_data: str,
@@ -116,8 +140,7 @@ class SchoolProfileService:
             "data:image/jpeg;base64,",
             "data:image/jpg;base64,",
             "data:image/webp;base64,",
-            "data:image/svg+xml;base64,",
-            "data:image/svg+xml;utf8,",
+            "data:image/gif;base64,",
         )
         if not any(logo_data.startswith(prefix) for prefix in valid_prefixes) or len(logo_data) < 30:
             raise AppException("Invalid image data format. Please upload a PNG, JPG, or WebP image.", status_code=400)
@@ -133,7 +156,7 @@ class SchoolProfileService:
         # original stored unchanged otherwise. SVG kept as-is.
         profile_dict["logo_data"] = convert_data_uri_to_webp(logo_data)
 
-        SchoolProfileService._save_setting(db, PROFILE_KEY, profile_dict)
+        SchoolProfileService._save_setting(db, _profile_key(db), profile_dict)
 
         audit_service.log_event(
             db=db,
@@ -155,7 +178,7 @@ class SchoolProfileService:
         profile_dict = profile.model_dump()
         profile_dict["logo_data"] = None
 
-        SchoolProfileService._save_setting(db, PROFILE_KEY, profile_dict)
+        SchoolProfileService._save_setting(db, _profile_key(db), profile_dict)
 
         audit_service.log_event(
             db=db,
@@ -214,7 +237,7 @@ class SchoolProfileService:
 
     @staticmethod
     def _save_setting(db: Session, key: str, value_dict: Dict[str, Any]):
-        if key == PROFILE_KEY:
+        if key.startswith(PROFILE_KEY):
             from backend.app.core.cache import cache
             cache.invalidate_contains(":profile")
         setting = db.query(SystemSetting).filter(SystemSetting.key == key).first()

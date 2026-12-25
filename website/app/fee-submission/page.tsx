@@ -359,7 +359,7 @@ export default function FeeSubmissionPage() {
                   width: "36px",
                   height: "36px",
                   borderRadius: "var(--radius-sm)",
-                  backgroundColor: "#0284C7",
+                  backgroundColor: "#111827",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

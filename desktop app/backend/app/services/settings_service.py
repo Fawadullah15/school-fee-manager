@@ -15,6 +15,24 @@ logger = logging.getLogger(__name__)
 THEME_SETTINGS_KEY = "theme_settings"
 RECEIPT_SETTINGS_KEY = "receipt_settings"
 
+
+def _scoped_key(db, base_key):
+    """Per-school settings key. Legacy unscoped rows belong to the
+    default school (id 1) and are read as its fallback, so the original
+    school keeps its branding; other schools get isolated rows and can
+    never overwrite another school's theme/branding."""
+    from backend.app.db.tenancy import active_tenant
+    tenant = active_tenant(db)
+    if tenant is None or int(tenant) == 1:
+        return base_key
+    return f"{base_key}:{int(tenant)}"
+
+
+def _get_setting(db, base_key):
+    key = _scoped_key(db, base_key)
+    row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+    return row, key
+
 DEFAULT_THEME = ThemeSettings(
     primary_color="#2563EB",
     primary_hover_color="#1D4ED8",
@@ -42,7 +60,7 @@ class SettingsService:
     @staticmethod
     def get_theme_settings(db: Session) -> ThemeSettings:
         try:
-            setting = db.query(SystemSetting).filter(SystemSetting.key == THEME_SETTINGS_KEY).first()
+            setting, _key = _get_setting(db, THEME_SETTINGS_KEY)
             if not setting or not setting.value:
                 return DEFAULT_THEME.model_copy()
 
@@ -82,10 +100,10 @@ class SettingsService:
 
             new_theme = ThemeSettings(**updated_dict)
 
-            setting = db.query(SystemSetting).filter(SystemSetting.key == THEME_SETTINGS_KEY).first()
+            setting, _key = _get_setting(db, THEME_SETTINGS_KEY)
             if not setting:
                 setting = SystemSetting(
-                    key=THEME_SETTINGS_KEY,
+                    key=_key,
                     value=json.dumps(new_theme.model_dump()),
                 )
                 db.add(setting)
@@ -109,7 +127,7 @@ class SettingsService:
     @staticmethod
     def reset_theme_settings(db: Session) -> ThemeSettings:
         try:
-            setting = db.query(SystemSetting).filter(SystemSetting.key == THEME_SETTINGS_KEY).first()
+            setting, _key = _get_setting(db, THEME_SETTINGS_KEY)
             if setting:
                 db.delete(setting)
                 db.commit()
@@ -128,7 +146,7 @@ class SettingsService:
     @staticmethod
     def get_receipt_settings(db: Session) -> ReceiptSettings:
         try:
-            setting = db.query(SystemSetting).filter(SystemSetting.key == RECEIPT_SETTINGS_KEY).first()
+            setting, _key = _get_setting(db, RECEIPT_SETTINGS_KEY)
             if not setting or not setting.value:
                 return DEFAULT_RECEIPT_SETTINGS.model_copy()
 
@@ -164,6 +182,10 @@ class SettingsService:
             if update_data.school_website is not None:
                 updated_dict["school_website"] = update_data.school_website.strip() if update_data.school_website else None
             if update_data.logo_data_url is not None:
+                if update_data.logo_data_url:
+                    from backend.app.services.school_profile_service import (
+                        SchoolProfileService)
+                    SchoolProfileService._validate_logo(update_data.logo_data_url)
                 from backend.app.core.images import convert_data_uri_to_webp
                 updated_dict["logo_data_url"] = convert_data_uri_to_webp(
                     update_data.logo_data_url)
@@ -174,10 +196,10 @@ class SettingsService:
 
             new_settings = ReceiptSettings(**updated_dict)
 
-            setting = db.query(SystemSetting).filter(SystemSetting.key == RECEIPT_SETTINGS_KEY).first()
+            setting, _key = _get_setting(db, RECEIPT_SETTINGS_KEY)
             if not setting:
                 setting = SystemSetting(
-                    key=RECEIPT_SETTINGS_KEY,
+                    key=_key,
                     value=json.dumps(new_settings.model_dump()),
                 )
                 db.add(setting)

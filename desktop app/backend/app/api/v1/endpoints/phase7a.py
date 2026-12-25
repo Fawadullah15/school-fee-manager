@@ -28,7 +28,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.core.auth_deps import get_current_active_user, require_admin
-from backend.app.core.security import create_access_token, decode_access_token, hash_pin, verify_pin
+from backend.app.core.security import (
+    create_access_token, decode_access_token, hash_pin, pin_version,
+    token_pin_current, verify_pin, verify_pin_dummy)
 from backend.app.db.session import get_db
 from backend.app.db.tenancy import active_tenant, apply_tenant_context
 from backend.app.models.attendance_exams import AttendanceRecord, ExamMark, ExamSubject, ExamTerm
@@ -178,7 +180,8 @@ def check_ip_allowed(db: Session, school_id: Optional[int],
 
 
 def enforce_ip_for_school(db, school_id, request: Optional[Request]):
-    ip = request.client.host if request is not None and request.client else None
+    from backend.app.core.middleware import client_ip
+    ip = client_ip(request) if request is not None else None
     allowed, reason = check_ip_allowed(db, school_id, ip)
     return allowed, reason, ip
 
@@ -217,7 +220,8 @@ def _admin_school_id(db, admin) -> int:
 
 
 def _client_meta(request):
-    ip = request.client.host if request is not None and request.client else None
+    from backend.app.core.middleware import client_ip
+    ip = client_ip(request) if request is not None else None
     ua = request.headers.get("user-agent") if request is not None else None
     return ip, ua
 
@@ -269,14 +273,19 @@ def _portal_login(db, request, *, model, actor_type, payload, name_of):
     if not matched:
         locked = any(_aware(c.locked_until) and _aware(c.locked_until) > now
                      for c in candidates)
-        for cand in candidates:
-            if _aware(cand.locked_until) and _aware(cand.locked_until) > now:
-                continue
-            cand.failed_attempts = (cand.failed_attempts or 0) + 1
-            if cand.failed_attempts >= MAX_FAILED_ATTEMPTS:
-                cand.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
-                cand.failed_attempts = 0
-        db.commit()
+        if not candidates:
+            verify_pin_dummy(payload.pin)  # timing: hide username existence
+        # Count failures only for an unambiguous account: the same
+        # username in several schools must not let one attacker lock
+        # every school's account (IP rate limiting covers that case).
+        if len(candidates) == 1:
+            cand = candidates[0]
+            if not (_aware(cand.locked_until) and _aware(cand.locked_until) > now):
+                cand.failed_attempts = (cand.failed_attempts or 0) + 1
+                if cand.failed_attempts >= MAX_FAILED_ATTEMPTS:
+                    cand.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
+                    cand.failed_attempts = 0
+                db.commit()
         record_login_attempt(
             db, actor_type=actor_type, identifier=username, success=False,
             reason="locked" if locked and candidates else "bad_credentials",
@@ -304,7 +313,7 @@ def _portal_login(db, request, *, model, actor_type, payload, name_of):
     school = db.query(School).filter(School.id == account.school_id).first()
     token = create_access_token({
         "sub": f"{actor_type}:{account.id}", "typ": actor_type,
-        "school_id": account.school_id})
+        "school_id": account.school_id, "pv": pin_version(account.pin_hash)})
     return {"access_token": token, "token_type": "bearer",
             "name": name_of(db, account), "school_id": account.school_id,
             "school_name": school.name if school else "School"}
@@ -331,6 +340,9 @@ def _portal_dep(model, actor_type, label):
         account = db.query(model).filter(model.id == account_id).first()
         if account is None or payload.get("school_id") != account.school_id:
             raise HTTPException(status_code=401, detail=f"{label} account not found. Please sign in again.")
+        if not token_pin_current(payload, account.pin_hash):
+            raise HTTPException(status_code=401, detail=(
+                "Your PIN was reset. Please sign in again with the new PIN."))
         if not account.is_active:
             raise HTTPException(status_code=403, detail=(
                 "This account has been disabled. Please contact the school office."))
@@ -891,6 +903,17 @@ def generate_credentials(payload: CredentialGenerateRequest,
     PBKDF2 hash is stored; re-generating issues a fresh PIN and unlocks."""
     sid = _admin_school_id(db, admin)
     pin = _generate_pin()
+
+    def _audit(kind, account_id, username):
+        try:
+            from backend.app.services.audit_service import audit_service
+            audit_service.log_event(
+                db=db, action="CREDENTIAL_GENERATED", module="AUTH",
+                username=admin.username, user_id=admin.id,
+                details=f"Generated/reset {kind} login PIN for '{username}'.",
+                status="SUCCESS", entity_type=kind, entity_id=account_id)
+        except Exception:
+            pass
     note = "Shown once — give it to the person now; it cannot be viewed again."
     if payload.kind in ("staff", "teacher"):
         staff = (db.query(StaffMember).filter(StaffMember.id == payload.target_id,
@@ -915,6 +938,7 @@ def generate_credentials(payload: CredentialGenerateRequest,
             account.locked_until = None
         db.commit()
         db.refresh(account)
+        _audit("teacher", account.id, account.username)
         return {"kind": "staff", "account_id": account.id, "name": staff.name,
                 "username": account.username, "pin": pin,
                 "login_path": "/teacher", "note": note}
@@ -923,10 +947,15 @@ def generate_credentials(payload: CredentialGenerateRequest,
                                       User.school_id == sid).first())
         if user is None:
             raise HTTPException(status_code=404, detail="Staff user not found in this school.")
+        if getattr(user, "is_super_admin", False) and not getattr(
+                admin, "is_super_admin", False):
+            raise HTTPException(status_code=403, detail=(
+                "Only the super administrator can reset that account's PIN."))
         user.pin_hash = hash_pin(pin)
         user.failed_attempts = 0
         user.locked_until = None
         db.commit()
+        _audit("staff_user", user.id, user.username)
         return {"kind": "staff_user", "account_id": user.id, "name": user.name,
                 "username": user.username, "pin": pin,
                 "login_path": "/", "note": note}
@@ -953,6 +982,7 @@ def generate_credentials(payload: CredentialGenerateRequest,
             account.locked_until = None
         db.commit()
         db.refresh(account)
+        _audit("student", account.id, account.username)
         return {"kind": "student", "account_id": account.id,
                 "name": student.full_name, "username": account.username,
                 "pin": pin, "login_path": "/student", "note": note}
@@ -995,6 +1025,7 @@ def generate_credentials(payload: CredentialGenerateRequest,
         parent.locked_until = None
         db.commit()
         db.refresh(parent)
+        _audit("parent", parent.id, parent.phone)
         return {"kind": "parent", "account_id": parent.id, "name": parent.name,
                 "username": parent.phone, "pin": pin,
                 "login_path": "/parent", "note": note}

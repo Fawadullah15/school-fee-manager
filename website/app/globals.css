@@ -1009,3 +1009,47 @@ a.border.rounded.bg-white:hover, button.border.rounded.bg-white:hover {
 .main-wrapper,.content-area{overflow-x:clip}
 .content-area .table-wrap{max-width:100%}
 @media (max-width:767px){.content-area div{max-width:100%}}
+
+/* ============================================================
+   Frontend audit layer (2026-12-25) — appended, nothing above changed.
+   Mono Pastel polish + raw-control fixes found in the 71-route audit.
+   ============================================================ */
+/* Native checkboxes/radios were unstyled browser defaults */
+input[type="checkbox"], input[type="radio"] {
+  width: 20px; height: 20px; min-height: 20px; flex-shrink: 0;
+  accent-color: #111827; cursor: pointer; vertical-align: middle;
+}
+label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 32px; cursor: pointer;
+}
+/* File inputs (backup restore) as a proper drop-zone style control */
+input[type="file"] {
+  width: 100%; padding: .9rem 1rem; background: #F9FAFB;
+  border: 1.5px dashed #D1D5DB; border-radius: var(--radius-md);
+  font-size: .875rem; color: var(--color-text-secondary); cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  background: #111827; color: #fff; border: none; border-radius: 999px;
+  padding: .5rem 1.1rem; margin-inline-end: .9rem; font-weight: 600; cursor: pointer; min-height: 40px;
+}
+/* Settings hero icon: callers pass white icons; pastel badge needs ink */
+.settings-hero-icon svg { color: #111827 !important; }
+/* Phase pages: plain bordered sections become white cards like the rest */
+.content-area section.border.rounded, .content-area div.border.rounded:not(.overflow-x-auto) {
+  background: #fff; border-color: var(--color-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
+}
+/* Narrow utility pages (customization/exams/report-builder/…) use the width */
+@media (min-width: 1100px) {
+  .content-area .max-w-4xl { max-width: 72rem; }
+  .content-area .max-w-5xl { max-width: 80rem; }
+}
+/* Keyboard focus is always visible */
+:focus-visible { outline: 2px solid #111827; outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 767px) {
+  /* Toolbar rows (search + class filter + Add) stack instead of overlapping */
+  .content-area .flex.items-center.gap-3, .content-area .flex.items-center.gap-2 { flex-wrap: wrap; }
+  .content-area input[type="search"], .content-area input[placeholder*="Search"] { min-width: 0; flex: 1 1 100%; }
+  /* Print/report sections never push past the phone viewport */
+  .content-area section { max-width: 100%; overflow-x: auto; }
+}

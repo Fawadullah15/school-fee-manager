@@ -25,18 +25,23 @@ EXPECTED_APP = "School Fee Management System"
 EXPECTED_FORMAT = "json-bundle-v1"
 
 SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records", "audit_logs",
-               # Phase 4: parent credentials/links preserved on restore,
-               # exactly like staff users (PIN hashes are never exported).
-               "parent_accounts", "parent_student_links"}
+               # Credential-bearing tables are preserved on restore,
+               # exactly like staff users (their hashes/secrets are
+               # redacted in exports, so re-inserting them would both
+               # fail NOT NULL and destroy working logins/keys).
+               "parent_accounts", "parent_student_links",
+               "teacher_accounts", "student_accounts",
+               "api_keys", "push_subscriptions"}
 REDACTED_COLUMNS = {
     "pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret",
-    "key_hash", "endpoint_hash",
+    "key_hash", "endpoint_hash", "endpoint", "p256dh", "auth",
+    "signed_license_data",
 }
 # Hard ceiling so a huge/corrupt file fails fast with an easy message
 # instead of exhausting memory (demo bundle is ~0.25 MB; 25 MB is ample).
 MAX_BUNDLE_BYTES = 25 * 1024 * 1024
 # system_settings keys that must never be overwritten/removed by a restore.
-SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin", "private_key")
+SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin", "private_key", "totp")
 
 
 def _is_sensitive_setting_key(key: Any) -> bool:

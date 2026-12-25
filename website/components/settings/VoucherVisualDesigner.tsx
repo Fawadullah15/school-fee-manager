@@ -267,6 +267,8 @@ export function VoucherVisualDesigner() {
     gridSizeMm,
     fitData,
     isLoading,
+    loadError,
+    reloadAll,
     isSaving,
     isResetting,
     selectedIds,
@@ -1346,10 +1348,19 @@ export function VoucherVisualDesigner() {
     );
   };
 
+  if (!isLoading && (loadError || !template)) {
+    return (
+      <div role="alert" style={{ padding: "3rem 1.5rem", textAlign: "center", background: "#fff", border: "1px solid var(--color-border)", borderRadius: "var(--radius-lg)" }}>
+        <p style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>Could not load the voucher designer</p>
+        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem" }}>{loadError || "The active template could not be loaded."}</p>
+        <button type="button" onClick={() => reloadAll()} style={{ background: "#111827", color: "#fff", border: "none", borderRadius: "999px", padding: "0.65rem 1.5rem", fontWeight: 600, cursor: "pointer", minHeight: 44 }}>Try again</button>
+      </div>
+    );
+  }
   if (isLoading || !template) {
     return (
       <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-        <div style={{ display: "inline-block", width: "32px", height: "32px", border: "3px solid #E2E8F0", borderTopColor: "#0284C7", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+        <div style={{ display: "inline-block", width: "32px", height: "32px", border: "3px solid #E2E8F0", borderTopColor: "#111827", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
         <p style={{ marginTop: "1rem", fontSize: "0.875rem" }}>Loading visual voucher designer & paper layout...</p>
       </div>
     );

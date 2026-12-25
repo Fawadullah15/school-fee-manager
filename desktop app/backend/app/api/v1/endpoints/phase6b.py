@@ -215,6 +215,8 @@ def create_study_material(
     data["file_url"] = _clean_file_url(data.get("file_url"))
     for key in ("class_name", "subject", "title"):
         data[key] = data[key].strip()
+        if not data[key]:
+            raise HTTPException(422, f"{key} cannot be blank.")
     for key in ("section", "chapter"):
         if data.get(key):
             data[key] = data[key].strip() or None

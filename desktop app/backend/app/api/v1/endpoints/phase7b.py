@@ -62,7 +62,8 @@ def public_school_page(slug: str, db: Session = Depends(get_db)):
                     summary="Submit an online admission application")
 def public_submit_admission(slug: str, payload: AdmissionPublicSubmit,
                             request: Request, db: Session = Depends(get_db)):
-    ip = request.client.host if request.client else None
+    from backend.app.core.middleware import client_ip
+    ip = client_ip(request)
     return svc.public_submit_admission(db, slug, payload.model_dump(), ip=ip)
 
 

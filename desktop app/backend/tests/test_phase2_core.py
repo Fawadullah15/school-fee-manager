@@ -260,8 +260,13 @@ def test_totp_setup_enable_login_disable(client, db):
                                "totp_code": totp_service.current_code(secret)})
         assert ok.status_code == 200, ok.text
     finally:
-        disable = client.post("/api/v1/auth/totp/disable", headers=headers,
-                              json={"code": totp_service.current_code(secret)})
+        # Replay protection: the login code is burned, so disable with
+        # the next window's code (accepted within the +/-1 step window).
+        import time as _time
+        disable = client.post(
+            "/api/v1/auth/totp/disable", headers=headers,
+            json={"code": totp_service.current_code(
+                secret, for_time=_time.time() + 30)})
         assert disable.status_code == 200, disable.text
         assert disable.json()["enabled"] is False
 

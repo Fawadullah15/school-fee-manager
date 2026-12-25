@@ -326,13 +326,22 @@ class FeeGenerationService:
         month: int,
         late_fee_settings: Optional[LateFeeSettings] = None,
         ref_date: Optional[date] = None,
+        mutate: bool = True,
     ) -> Tuple[float, float]:
         """
-        Calculate unpaid balance from the most recent prior billing record for this student.
-        Also refreshes the prior record's late fee if overdue.
+        True unpaid balance from ALL prior billing records.
+
+        Each voucher's total_due already carries the previous voucher's
+        arrears forward, so summing (or taking the latest voucher's)
+        total_due-paid double-counts whenever a parent pays an older
+        voucher separately. The arrears owed are therefore the pool
+        balance: sum(current_amount + late_fee) - sum(paid_amount)
+        over every prior voucher, clamped at zero.
         Returns: (prior_arrears_amount, prior_late_fee_amount)
+        With mutate=False (preview) late fees are computed
+        hypothetically and nothing is written to the session.
         """
-        prior_fee = (
+        prior_fees = (
             db.query(MonthlyFee)
             .filter(
                 MonthlyFee.student_id == student_id,
@@ -345,25 +354,33 @@ class FeeGenerationService:
                 ),
             )
             .order_by(
-                MonthlyFee.billing_year.desc(),
-                MonthlyFee.billing_month.desc(),
+                MonthlyFee.billing_year.asc(),
+                MonthlyFee.billing_month.asc(),
             )
-            .first()
+            .all()
         )
-
-        if not prior_fee:
+        if not prior_fees:
             return 0.0, 0.0
-
-        # If late fee is enabled and prior fee is unpaid/partially paid, recalculate its late fee
-        if late_fee_settings and late_fee_settings.is_enabled and not prior_fee.is_penalty_waived and prior_fee.status != "Paid":
-            calc_late = FeeGenerationService.calculate_voucher_penalty(prior_fee, late_fee_settings, ref_date)
-            if calc_late != prior_fee.late_fee:
-                prior_fee.late_fee = calc_late
-                prior_fee.total_due = round(prior_fee.current_amount + prior_fee.previous_arrears + calc_late, 2)
-
-        # Unpaid balance = total_due - paid_amount
-        prior_unpaid = max(0.0, float(prior_fee.total_due - prior_fee.paid_amount))
-        return prior_unpaid, getattr(prior_fee, "late_fee", 0.0) or 0.0
+        charges = 0.0
+        paid = 0.0
+        late_total = 0.0
+        for prior_fee in prior_fees:
+            late = getattr(prior_fee, "late_fee", 0.0) or 0.0
+            if (late_fee_settings and late_fee_settings.is_enabled
+                    and not prior_fee.is_penalty_waived
+                    and prior_fee.status != "Paid"):
+                calc_late = FeeGenerationService.calculate_voucher_penalty(
+                    prior_fee, late_fee_settings, ref_date)
+                if mutate and calc_late != late:
+                    prior_fee.late_fee = calc_late
+                    prior_fee.total_due = round(
+                        prior_fee.current_amount
+                        + prior_fee.previous_arrears + calc_late, 2)
+                late = calc_late
+            charges += float(prior_fee.current_amount or 0.0) + float(late)
+            paid += float(prior_fee.paid_amount or 0.0)
+            late_total += float(late)
+        return round(max(0.0, charges - paid), 2), round(late_total, 2)
 
     @staticmethod
     def preview_generation(
@@ -476,6 +493,7 @@ class FeeGenerationService:
                             StudentConcession.effective_to >= billing_date_str,
                         ),
                     )
+                    .order_by(StudentConcession.id.asc())
                     .all()
                 )
                 concession_map = {c.fee_head_id: c for c in concessions}
@@ -500,8 +518,18 @@ class FeeGenerationService:
                 student_current = max(0.0, base_amt - conc_amt)
                 total_conc = conc_amt
 
+            # Transport fee: preview must match execute_generation.
+            try:
+                from backend.app.services.phase4c_service import transport_fee_for_student
+                transport_fee = transport_fee_for_student(db, student.id, ref_date)
+            except Exception:
+                transport_fee = None
+            if transport_fee:
+                student_current += transport_fee
+
             student_arrears, prior_late = FeeGenerationService._calculate_previous_arrears(
-                db, student.id, year, month, late_fee_settings, ref_date
+                db, student.id, year, month, late_fee_settings, ref_date,
+                mutate=False,
             )
 
             student_total = round(student_current + student_arrears, 2)
@@ -524,7 +552,7 @@ class FeeGenerationService:
                 "father_name": father_name,
                 "class_name": student.class_name,
                 "section": section_str,
-                "monthly_fee": float(student.monthly_fee or student_current),
+                "monthly_fee": float(student_current),
                 "previous_dues": student_arrears,
                 "penalty": prior_late,
                 "concession": total_conc,

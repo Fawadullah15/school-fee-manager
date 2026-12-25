@@ -31,7 +31,10 @@ def update_vehicle(db, vid, p):
     for k, val in p.model_dump(exclude_unset=True).items(): setattr(v, k, val)
     db.commit(); db.refresh(v); return v
 def delete_vehicle(db, vid):
-    v = _get(db, TransportVehicle, vid, "Vehicle"); db.delete(v); db.commit(); return True
+    v = _get(db, TransportVehicle, vid, "Vehicle")
+    if db.query(TransportRoute).filter(TransportRoute.vehicle_id == vid).first():
+        raise HTTPException(409, "This vehicle is assigned to a route. Remove it from the route first.")
+    db.delete(v); db.commit(); return True
 
 def _route_resp(db, r):
     from backend.app.schemas.phase4c import RouteResponse
@@ -54,7 +57,11 @@ def update_route(db, rid, p):
     for k, val in p.model_dump(exclude_unset=True).items(): setattr(r, k, val)
     db.commit(); db.refresh(r); return _route_resp(db, r)
 def delete_route(db, rid):
-    r = _get(db, TransportRoute, rid, "Route"); db.delete(r); db.commit(); return True
+    r = _get(db, TransportRoute, rid, "Route")
+    if db.query(StudentTransportAssignment).filter(
+            StudentTransportAssignment.route_id == rid).first():
+        raise HTTPException(409, "Students are assigned to this route. Remove their assignments first.")
+    db.delete(r); db.commit(); return True
 
 def _assign_resp(a):
     from backend.app.schemas.phase4c import AssignmentResponse
@@ -72,7 +79,23 @@ def list_assignments(db, route_id=None):
 
 def assign_student(db, p):
     _get(db, Student, p.student_id, "Student")
-    _get(db, TransportRoute, p.route_id, "Route")
+    route = _get(db, TransportRoute, p.route_id, "Route")
+    # Vehicle capacity (0 = not recorded): active assignments across all
+    # routes served by this vehicle must not exceed its seats.
+    if route.vehicle_id and p.is_active:
+        vehicle = db.query(TransportVehicle).filter(
+            TransportVehicle.id == route.vehicle_id).first()
+        if vehicle and vehicle.capacity and vehicle.capacity > 0:
+            route_ids = [r.id for r in db.query(TransportRoute).filter(
+                TransportRoute.vehicle_id == vehicle.id).all()]
+            taken = db.query(StudentTransportAssignment).filter(
+                StudentTransportAssignment.route_id.in_(route_ids),
+                StudentTransportAssignment.is_active == True,  # noqa: E712
+                StudentTransportAssignment.student_id != p.student_id).count()
+            if taken >= vehicle.capacity:
+                raise HTTPException(
+                    409, f"Vehicle {vehicle.registration_number} is full "
+                         f"({vehicle.capacity} seats).")
     existing = db.query(StudentTransportAssignment).filter(
         StudentTransportAssignment.student_id == p.student_id).first()
     data = p.model_dump()
@@ -143,6 +166,8 @@ def create_payroll_run(db, p, user):
     total = 0.0
     for s in staff:
         net = s.net_salary
+        if net < 0:
+            raise HTTPException(400, f"Deductions exceed salary for {s.name}; fix the staff record before payroll.")
         db.add(Payslip(payroll_run_id=run.id, staff_id=s.id, basic_salary=s.basic_salary,
                        allowances=s.allowances, deductions=s.deductions, net_pay=net))
         total += net
@@ -156,6 +181,9 @@ def update_payslip(db, pid, p):
     for k, val in p.model_dump(exclude_unset=True).items():
         if val is not None: setattr(slip, k, val)
     slip.net_pay = round(slip.basic_salary + slip.allowances + slip.bonus - slip.deductions, 2)
+    if slip.net_pay < 0:
+        db.rollback()
+        raise HTTPException(400, "Deductions cannot exceed basic salary + allowances + bonus.")
     if slip.run:
         slip.run.total_amount = round(sum(x.net_pay for x in slip.run.payslips), 2)
     db.commit(); db.refresh(slip); return _payslip_resp(slip)
@@ -210,6 +238,17 @@ def list_timetable(db, class_name=None, section=None):
 def create_timetable_entry(db, p):
     if p.day_of_week not in DAYS:
         raise HTTPException(400, f"day_of_week must be one of {', '.join(DAYS)}.")
+    for label, value in (("start_time", p.start_time), ("end_time", p.end_time)):
+        if value:
+            parts = str(value).strip().split(":")
+            ok = len(parts) == 2 and all(x.isdigit() for x in parts) \
+                and 0 <= int(parts[0]) <= 23 and 0 <= int(parts[1]) <= 59
+            if not ok:
+                raise HTTPException(422, f"{label} must be a valid HH:MM time.")
+    if p.start_time and p.end_time and \
+            (int(p.end_time.split(":")[0]) * 60 + int(p.end_time.split(":")[1])) <= \
+            (int(p.start_time.split(":")[0]) * 60 + int(p.start_time.split(":")[1])):
+        raise HTTPException(422, "end_time must be after start_time.")
     clash = db.query(TimetableEntry).filter(
         TimetableEntry.class_name == p.class_name, TimetableEntry.section == p.section,
         TimetableEntry.day_of_week == p.day_of_week,

@@ -99,6 +99,11 @@ def generate(payload: GenerateIn, db: Session = Depends(get_db),
              u: User = Depends(require_cashier_or_admin)):
     if not payload.classes and not payload.requirements:
         raise HTTPException(422, "Provide classes (with subjects) or requirements")
+    _days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    if payload.days:
+        bad = [d for d in payload.days if d not in _days]
+        if bad:
+            raise HTTPException(422, f"Invalid day(s): {', '.join(map(str, bad))}. Use Monday-Sunday.")
     result = generate_schedule(payload.model_dump())
     if not result["entries"] and not result["unplaced"]:
         raise HTTPException(422, "No lessons to schedule (check periods_per_week)")
@@ -372,6 +377,15 @@ def _validate_question(qtype, options, correct):
             raise HTTPException(422, "MCQ needs at least 2 options")
         if not correct:
             raise HTTPException(422, "MCQ needs a correct_answer (letter, index or option text)")
+        opts = [str(o).strip() for o in options if str(o).strip()]
+        if len({o.lower() for o in opts}) != len(opts):
+            raise HTTPException(422, "MCQ options must be different from each other.")
+        ans = str(correct).strip()
+        letter_ok = len(ans) == 1 and ans.isalpha() and 0 <= ord(ans.upper()) - 65 < len(opts)
+        index_ok = ans.isdigit() and 0 <= int(ans) < len(opts)
+        text_ok = ans.lower() in {o.lower() for o in opts}
+        if not (letter_ok or index_ok or text_ok):
+            raise HTTPException(422, "correct_answer must be an option letter, index, or exact option text.")
 
 
 def _q_out(q):
@@ -680,6 +694,8 @@ def create_exam(payload: OnlineExamIn, db: Session = Depends(get_db),
     start, end = _parse_dt(payload.starts_at), _parse_dt(payload.ends_at)
     if start and end and end <= start:
         raise HTTPException(422, "ends_at must be after starts_at")
+    if len(payload.question_ids) != len(set(payload.question_ids)):
+        raise HTTPException(422, "Duplicate question_ids in online exam.")
     snapshot = []
     for qid in payload.question_ids:
         q = _get(db, QuestionBankItem, qid, school, "Question")

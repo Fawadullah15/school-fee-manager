@@ -11,8 +11,10 @@ from backend.app.schemas.user import (
 )
 from backend.app.core.security import (
     verify_pin,
+    verify_pin_dummy,
     hash_pin,
     pin_needs_rehash,
+    pin_version,
     create_access_token,
 )
 from backend.app.services.audit_service import audit_service
@@ -30,10 +32,7 @@ class AuthService:
     def get_setup_status(db: Session) -> SetupStatusResponse:
         admin_count = (
             db.query(User)
-            .filter(
-                User.role.in_(["Administrator", "Admin"]),
-                User.is_active == True,
-            )
+            .filter(User.role.in_(["Administrator", "Admin"]))
             .count()
         )
         total = db.query(User).count()
@@ -53,15 +52,11 @@ class AuthService:
         """
         Creates the very first Administrator account on initial system launch.
         """
-        admin_count = (
-            db.query(User)
-            .filter(
-                User.role.in_(["Administrator", "Admin"]),
-                User.is_active == True,
-            )
-            .count()
-        )
-        if admin_count > 0:
+        # Bootstrap is first-run only: if ANY account exists (including a
+        # disabled administrator) an unauthenticated caller must never be
+        # able to mint a fresh admin. Recovery is via an existing admin
+        # or direct database access by the owner.
+        if db.query(User).count() > 0:
             raise AppException("System is already initialized with an administrator account.", status_code=400)
 
 
@@ -91,7 +86,7 @@ class AuthService:
             ip_address=ip_address,
         )
 
-        token = create_access_token({"sub": admin_user.username, "role": admin_user.role, "uid": admin_user.id})
+        token = create_access_token({"sub": admin_user.username, "role": admin_user.role, "uid": admin_user.id, "pv": pin_version(admin_user.pin_hash)})
         return AuthTokenResponse(
             access_token=token,
             token_type="bearer",
@@ -119,6 +114,7 @@ class AuthService:
         auth_failed_msg = "Incorrect username or PIN."
 
         if not user:
+            verify_pin_dummy(pin)  # timing: don't reveal username exists
             audit_service.log_event(
                 db=db,
                 action="LOGIN_FAILED",
@@ -188,7 +184,7 @@ class AuthService:
         # TOTP two-factor (Phase 2): required only when enabled for this user.
         if getattr(user, "totp_enabled", False):
             from backend.app.services import totp_service
-            if not totp_service.verify_code(user.totp_secret, totp_code):
+            if not totp_service.verify_and_consume(db, user, totp_code):
                 user.failed_attempts += 1
                 if user.failed_attempts >= 5:
                     user.locked_until = now + timedelta(minutes=5)
@@ -230,7 +226,7 @@ class AuthService:
             ip_address=ip_address,
         )
 
-        token = create_access_token({"sub": user.username, "role": user.role, "uid": user.id})
+        token = create_access_token({"sub": user.username, "role": user.role, "uid": user.id, "pv": pin_version(user.pin_hash)})
         return AuthTokenResponse(
             access_token=token,
             token_type="bearer",

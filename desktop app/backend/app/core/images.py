@@ -60,7 +60,14 @@ def convert_data_uri_to_webp(
         return value
     try:
         raw = base64.b64decode(match.group(2), validate=False)
+        if len(raw) > 8 * 1024 * 1024:
+            return value
         with Image.open(io.BytesIO(raw)) as img:
+            # Decompression-bomb guard: reject absurd pixel counts
+            # before decoding the full bitmap.
+            if img.size[0] * img.size[1] > 40_000_000:
+                logger.warning("Image rejected: too many pixels %s", img.size)
+                return value
             img.load()
             # Animated GIFs: keep only the first frame (logo/photo use).
             if getattr(img, "is_animated", False):

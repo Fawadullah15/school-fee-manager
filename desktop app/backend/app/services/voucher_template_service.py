@@ -5,6 +5,7 @@ Manages customizable voucher templates, paper layout calculations,
 default template generation, field configurations, and school-specific styling.
 """
 
+import json
 import math
 import logging
 from typing import List, Dict, Any, Optional
@@ -25,6 +26,27 @@ logger = logging.getLogger(__name__)
 
 
 QUANTUMAI_FOOTER_TEXT = "Powered by QuantumAi | +92 314 1976210"
+
+def _as_dict(value):
+    """Restored/legacy rows may store JSON columns as strings or lists;
+    dict(value) on those raises ValueError (the voucher-customization 500)."""
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except (ValueError, TypeError):
+            return {}
+        return dict(parsed) if isinstance(parsed, dict) else {}
+    return {}
+
+
+def _as_float(value, default):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return float(default)
+
 
 
 class VoucherTemplateService:
@@ -213,8 +235,8 @@ class VoucherTemplateService:
         if not canvas_elements or not isinstance(canvas_elements, list):
             canvas_elements = cls.get_default_canvas_elements(t_type)
 
-        vch_w = float(voucher_width_mm or 190.0)
-        vch_h = float(voucher_height_mm or 277.0)
+        vch_w = _as_float(voucher_width_mm, 190.0) or 190.0
+        vch_h = _as_float(voucher_height_mm, 277.0) or 277.0
 
         cleaned_elements = []
         found_quantumai_footer = False
@@ -228,15 +250,15 @@ class VoucherTemplateService:
 
             if el_type == "quantumai_footer" or el_id == "el_quantumai_footer":
                 found_quantumai_footer = True
-                cur_style = dict(el.get("style", {}) or {})
+                cur_style = _as_dict(el.get("style"))
                 cur_style["custom_content"] = QUANTUMAI_FOOTER_TEXT
 
-                raw_w = float(el.get("width", 170.0))
-                raw_h = float(el.get("height", 6.0))
+                raw_w = _as_float(el.get("width"), 170.0)
+                raw_h = _as_float(el.get("height"), 6.0)
                 bounded_w = max(20.0, min(vch_w, raw_w))
                 bounded_h = max(4.0, min(vch_h, raw_h))
 
-                raw_x = float(el.get("x", 10.0))
+                raw_x = _as_float(el.get("x"), 10.0)
                 raw_y = float(el.get("y", vch_h - 8.0))
                 bounded_x = max(0.0, min(vch_w - bounded_w, raw_x))
                 bounded_y = max(0.0, min(vch_h - bounded_h, raw_y))
@@ -259,15 +281,15 @@ class VoucherTemplateService:
 
             elif t_type == "PAYMENT_RECEIPT" and (el_type == "receipt_number" or el_id == "el_receipt_number"):
                 found_receipt_number = True
-                cur_style = dict(el.get("style", {}) or {})
+                cur_style = _as_dict(el.get("style"))
 
-                raw_w = float(el.get("width", 82.0))
-                raw_h = float(el.get("height", 8.0))
+                raw_w = _as_float(el.get("width"), 82.0)
+                raw_h = _as_float(el.get("height"), 8.0)
                 bounded_w = max(20.0, min(vch_w, raw_w))
                 bounded_h = max(4.0, min(vch_h, raw_h))
 
-                raw_x = float(el.get("x", 10.0))
-                raw_y = float(el.get("y", 54.0))
+                raw_x = _as_float(el.get("x"), 10.0)
+                raw_y = _as_float(el.get("y"), 54.0)
                 bounded_x = max(0.0, min(vch_w - bounded_w, raw_x))
                 bounded_y = max(0.0, min(vch_h - bounded_h, raw_y))
 
@@ -538,7 +560,7 @@ class VoucherTemplateService:
     def _hydrate_and_sanitize_template(cls, template: Optional[VoucherTemplate]) -> Optional[VoucherTemplate]:
         if not template:
             return template
-        st = dict(template.styling_config or {})
+        st = _as_dict(template.styling_config)
         raw_elems = st.get("canvas_elements")
         sanitized = cls.sanitize_canvas_elements(
             raw_elems,
@@ -635,10 +657,10 @@ class VoucherTemplateService:
             ).update({"is_default": False})
 
         fields_dict = [
-            f.model_dump() if hasattr(f, "model_dump") else dict(f)
+            f.model_dump() if hasattr(f, "model_dump") else _as_dict(f)
             for f in (data.fields_config or VoucherTemplateService.get_default_fields_config(t_type))
         ]
-        styling_dict = dict(
+        styling_dict = _as_dict(
             data.styling_config if data.styling_config else VoucherTemplateService.get_default_styling_config(t_type)
         )
         styling_dict["canvas_elements"] = VoucherTemplateService.sanitize_canvas_elements(
@@ -720,11 +742,11 @@ class VoucherTemplateService:
         if "fields_config" in update_dict and update_dict["fields_config"] is not None:
             raw_fields = update_dict["fields_config"]
             update_dict["fields_config"] = [
-                f.model_dump() if hasattr(f, "model_dump") else dict(f) for f in raw_fields
+                f.model_dump() if hasattr(f, "model_dump") else _as_dict(f) for f in raw_fields
             ]
 
         if "styling_config" in update_dict and update_dict["styling_config"] is not None:
-            st = dict(update_dict["styling_config"])
+            st = _as_dict(update_dict["styling_config"])
             v_w = update_dict.get("voucher_width_mm") or template.voucher_width_mm
             v_h = update_dict.get("voucher_height_mm") or template.voucher_height_mm
             st["canvas_elements"] = VoucherTemplateService.sanitize_canvas_elements(

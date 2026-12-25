@@ -772,7 +772,40 @@ export async function searchGlobal(q: string): Promise<GlobalSearchResponse> {
 
 // Student Management API
 
+const MAX_PAGE_SIZE = 200; // backend caps page_size at 200 (422 above)
+
+/** Fetch every page when a caller asks for more than the backend cap,
+ *  so pickers that want "all students" keep working for large schools. */
+async function fetchAllPages<T extends { items: any[]; total?: number }>(
+  buildUrl: (page: number, pageSize: number) => string,
+  wanted: number,
+  startPage = 1,
+): Promise<T> {
+  const first = await fetchFromApi<T>(buildUrl(startPage, MAX_PAGE_SIZE));
+  const items = [...(first.items || [])];
+  const total = typeof first.total === "number" ? first.total : items.length;
+  let page = startPage;
+  while (items.length < Math.min(wanted, total) && (first.items || []).length > 0) {
+    page += 1;
+    const next = await fetchFromApi<T>(buildUrl(page, MAX_PAGE_SIZE));
+    if (!next.items?.length) break;
+    items.push(...next.items);
+  }
+  return { ...first, items: items.slice(0, wanted) };
+}
+
 export async function getStudents(params: StudentFilterParams = {}): Promise<StudentListResponse> {
+  if ((params.page_size || 0) > MAX_PAGE_SIZE) {
+    return fetchAllPages<StudentListResponse>((page, pageSize) => {
+      const q = new URLSearchParams();
+      if (params.search) q.append("search", params.search);
+      if (params.class_name && params.class_name !== "All") q.append("class_name", params.class_name);
+      if (params.status && params.status !== "All") q.append("status", params.status);
+      q.append("page", String(page));
+      q.append("page_size", String(pageSize));
+      return `/students?${q.toString()}`;
+    }, params.page_size as number, params.page || 1);
+  }
 
   const query = new URLSearchParams();
 
@@ -1385,6 +1418,19 @@ export async function getDuesSummary(): Promise<DuesSummaryData> {
 
 
 export async function getStudentDues(params: DuesFilterParams = {}): Promise<StudentDuesListResponse> {
+  if ((params.page_size || 0) > MAX_PAGE_SIZE) {
+    return fetchAllPages<StudentDuesListResponse>((page, pageSize) => {
+      const q = new URLSearchParams();
+      if (params.search) q.append("search", params.search);
+      if (params.class_name && params.class_name !== "All") q.append("class_name", params.class_name);
+      if (params.aging_bracket && params.aging_bracket !== "All") q.append("aging_bracket", params.aging_bracket);
+      if (params.status && params.status !== "All") q.append("status", params.status);
+      if (params.sort_by) q.append("sort_by", params.sort_by);
+      q.append("page", String(page));
+      q.append("page_size", String(pageSize));
+      return `/dues/students?${q.toString()}`;
+    }, params.page_size as number, params.page || 1);
+  }
 
   const query = new URLSearchParams();
 

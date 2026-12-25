@@ -25,6 +25,7 @@ interface VoucherCustomizationContextType {
   gridSizeMm: number;
   fitData: LayoutFitResponse | null;
   isLoading: boolean;
+  loadError: string | null;
   isSaving: boolean;
   isResetting: boolean;
   selectedIds: string[];
@@ -232,6 +233,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
   const [fitData, setFitData] = useState<LayoutFitResponse | null>(null);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
 
@@ -273,6 +275,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
     const curType = targetType || templateType;
     try {
       setIsLoading(true);
+      setLoadError(null);
       const [tmplData, profData] = await Promise.all([
         getActiveVoucherTemplate("default", curType),
         getSchoolProfile(),
@@ -304,6 +307,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
       await recalcFit(tmplData);
     } catch (err: any) {
       console.error("Failed to load template customization:", err);
+      setLoadError(err?.message || "Could not load active customization.");
       toastError("Load Error", err?.message || "Could not load active customization.");
     } finally {
       setIsLoading(false);
@@ -506,6 +510,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
       gridSizeMm,
       fitData,
       isLoading,
+      loadError,
       isSaving,
       isResetting,
       selectedIds,
@@ -536,6 +541,7 @@ export function VoucherCustomizationProvider({ children }: { children: React.Rea
       gridSizeMm,
       fitData,
       isLoading,
+      loadError,
       isSaving,
       isResetting,
       selectedIds,

@@ -17,7 +17,7 @@ const input: React.CSSProperties = {
 };
 const button: React.CSSProperties = {
   minHeight: 44, padding: "8px 16px", borderRadius: 8, border: "none",
-  background: "#2563EB", color: "#fff", cursor: "pointer", fontWeight: 600,
+  background: "#111827", color: "#fff", cursor: "pointer", fontWeight: 600,
 };
 const rs = (n: number) => `Rs ${(n || 0).toLocaleString("en-PK")}`;
 

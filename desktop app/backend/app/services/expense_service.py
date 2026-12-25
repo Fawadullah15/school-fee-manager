@@ -238,9 +238,9 @@ class ExpenseService:
         # Revenue query (non-reversed payments)
         rev_query = db.query(func.sum(Payment.amount)).filter(Payment.is_reversed == False)
         if start_date:
-            rev_query = rev_query.filter(Payment.payment_date >= start_date)
+            rev_query = rev_query.filter(Payment.payment_date >= start_date.isoformat())
         if end_date:
-            rev_query = rev_query.filter(Payment.payment_date <= end_date)
+            rev_query = rev_query.filter(Payment.payment_date <= end_date.isoformat())
 
         total_revenue = float(rev_query.scalar() or 0.0)
         net_revenue = total_revenue - total_amount
@@ -404,6 +404,12 @@ class ExpenseService:
                 detail="Expense record not found.",
             )
 
+        from backend.app.models.phase4c import PayrollRun
+        if db.query(PayrollRun).filter(
+                PayrollRun.expense_id == expense_id).first():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This expense is the finalized staff payroll entry and cannot be deleted.")
         saved_title = expense.title
         saved_amount = expense.amount
         saved_cat_id = expense.category_id
@@ -466,15 +472,15 @@ class ExpenseService:
         # Revenue
         rev_query = db.query(func.sum(Payment.amount)).filter(Payment.is_reversed == False)
         if start_date:
-            rev_query = rev_query.filter(Payment.payment_date >= start_date)
+            rev_query = rev_query.filter(Payment.payment_date >= start_date.isoformat())
         if end_date:
-            rev_query = rev_query.filter(Payment.payment_date <= end_date)
+            rev_query = rev_query.filter(Payment.payment_date <= end_date.isoformat())
 
         total_revenue = float(rev_query.scalar() or 0.0)
         net_revenue = total_revenue - total_expenses
 
         # Category Breakdown
-        categories = db.query(ExpenseCategory).filter(ExpenseCategory.is_active == True).all()
+        categories = db.query(ExpenseCategory).all()  # incl. deactivated: their expenses still count
         breakdown: List[CategoryBreakdownItem] = []
         for c in categories:
             cat_q = query.filter(Expense.category_id == c.id)

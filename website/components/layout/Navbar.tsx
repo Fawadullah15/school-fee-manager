@@ -108,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
     if (pathname.startsWith("/whatsapp")) {
       return { title: "WhatsApp", subtitle: "Fee dues communication & message preparation" };
     }
-    return { title: "School Fee Manager", subtitle: "Dashboard & System Overview" };
+    return { title: "School Fee Manager", subtitle: language === "ur" ? "ڈیش بورڈ اور نظام کا جائزہ" : "Dashboard & System Overview" };
   };
 
   const meta = getPageMeta();
@@ -157,11 +157,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
               onClick={checkBackendHealth}
               title="Click to retry connection"
             >
-              Backend Offline (Retry)
+              {language === "ur" ? "سرور آف لائن (دوبارہ کوشش)" : "Backend Offline (Retry)"}
             </Badge>
           ) : (
             <Badge variant="success" icon={<CheckCircle2 size={12} />}>
-              System Online
+              {language === "ur" ? "نظام آن لائن ہے" : "System Online"}
             </Badge>
           )}
         </span>

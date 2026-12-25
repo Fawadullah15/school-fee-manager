@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 class VehicleCreate(BaseModel):
     registration_number: str
     vehicle_type: str = "Van"
-    capacity: int = 0
+    capacity: int = Field(default=0, ge=0)
     driver_name: Optional[str] = None
     driver_phone: Optional[str] = None
     is_active: bool = True

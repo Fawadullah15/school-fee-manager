@@ -14,8 +14,12 @@ class ThemeUpdate(BaseModel):
     accent_color: Optional[str] = Field(None, pattern=HEX)
     background_color: Optional[str] = Field(None, pattern=HEX)
     text_color: Optional[str] = Field(None, pattern=HEX)
-    font_family: Optional[str] = Field(None, min_length=1, max_length=80)
-    logo_url: Optional[str] = Field(None, max_length=500)
+    font_family: Optional[str] = Field(
+        None, min_length=1, max_length=80,
+        pattern=r"^[A-Za-z0-9 ,\-']+$")
+    logo_url: Optional[str] = Field(
+        None, max_length=500,
+        pattern=r"^(https?://[^\s]*|/[^/\s][^\s]*|/)$|^data:image/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$")
     dark_mode_default: Optional[bool] = None
     tokens: Optional[Dict[str, Any]] = None
 
@@ -78,7 +82,7 @@ class SectionCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     subtitle: Optional[str] = Field(None, max_length=300)
     body: Optional[str] = Field(None, max_length=20000)
-    image_url: Optional[str] = Field(None, max_length=500)
+    image_url: Optional[str] = Field(None, max_length=500, pattern=r"^(https?://[^\s]*|/[^/\s][^\s]*|/)$")
     sort_order: int = 0
     is_published: bool = False
 
@@ -88,7 +92,7 @@ class SectionUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=200)
     subtitle: Optional[str] = Field(None, max_length=300)
     body: Optional[str] = Field(None, max_length=20000)
-    image_url: Optional[str] = Field(None, max_length=500)
+    image_url: Optional[str] = Field(None, max_length=500, pattern=r"^(https?://[^\s]*|/[^/\s][^\s]*|/)$")
     sort_order: Optional[int] = None
     is_published: Optional[bool] = None
 

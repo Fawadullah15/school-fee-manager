@@ -86,6 +86,7 @@ def update_staff_user(
         user_id=user_id,
         data=payload,
         updated_by=updater_name,
+        actor=current_user,
     )
 
 
@@ -107,4 +108,5 @@ def reset_staff_pin(
         new_pin=payload.pin,
         confirm_pin=payload.confirm_pin,
         reset_by=updater_name,
+        actor=current_user,
     )

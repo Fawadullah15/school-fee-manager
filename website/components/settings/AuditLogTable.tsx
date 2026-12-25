@@ -212,7 +212,7 @@ export function AuditLogTable() {
       {/* Top Banner / Today's Count Badge */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0284C7 0%, #0369A1 100%)",
+          background: "#FFFFFF", border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-lg)",
           padding: "1.25rem 1.5rem",
           display: "flex",
@@ -220,8 +220,8 @@ export function AuditLogTable() {
           justifyContent: "space-between",
           flexWrap: "wrap",
           gap: "1rem",
-          color: "#FFFFFF",
-          boxShadow: "0 4px 16px rgba(2, 132, 199, 0.15)",
+          color: "#111827",
+          boxShadow: "0 1px 3px rgba(17,24,39,0.05)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
@@ -230,20 +230,20 @@ export function AuditLogTable() {
               width: "42px",
               height: "42px",
               borderRadius: "var(--radius-md)",
-              background: "rgba(255, 255, 255, 0.2)",
+              background: "#E0F2FE",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               backdropFilter: "blur(4px)",
             }}
           >
-            <Activity size={22} color="#FFFFFF" />
+            <Activity size={22} color="#111827" />
           </div>
           <div>
             <h2 style={{ fontSize: "1.125rem", fontWeight: 700, margin: 0, letterSpacing: "-0.01em" }}>
               System Activity History
             </h2>
-            <p style={{ fontSize: "0.8125rem", margin: "0.15rem 0 0", color: "rgba(255, 255, 255, 0.85)" }}>
+            <p style={{ fontSize: "0.8125rem", margin: "0.15rem 0 0", color: "var(--color-text-secondary)" }}>
               Read-only chronological trail of student records, financial vouchers, payments, and settings changes.
             </p>
           </div>
@@ -253,8 +253,8 @@ export function AuditLogTable() {
           {/* Live Today's Activity Badge */}
           <div
             style={{
-              background: "rgba(255, 255, 255, 0.18)",
-              border: "1px solid rgba(255, 255, 255, 0.3)",
+              background: "#ECFDF5",
+              border: "1px solid #A7F3D0",
               borderRadius: "var(--radius-full)",
               padding: "0.45rem 1rem",
               display: "flex",
@@ -272,7 +272,7 @@ export function AuditLogTable() {
                 boxShadow: "0 0 0 2px rgba(52, 211, 153, 0.35)",
               }}
             />
-            <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#FFFFFF" }}>
+            <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#065F46" }}>
               Today&apos;s Activity: {data.today_count} actions
             </span>
           </div>

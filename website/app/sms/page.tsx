@@ -1184,7 +1184,7 @@ export default function SMSManagementPage() {
                           style={{
                             width: `${sendingProgress.percent}%`,
                             height: "100%",
-                            backgroundColor: "#0284C7",
+                            backgroundColor: "#111827",
                             transition: "width 0.15s ease-out",
                           }}
                         />

@@ -22,6 +22,11 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
 }) => {
   const { t } = useLanguage();
   const paidPct = feeStatus?.paid_percentage || 0;
+  // Collected = fully-paid + partial collections; centre shows collection %.
+  const collectedAmount = (feeStatus?.paid_amount || 0) + (feeStatus?.partial_amount || 0);
+  const totalBilled = feeStatus?.total_billed_amount || 0;
+  const collectedPct = totalBilled > 0 ? Math.round((collectedAmount / totalBilled) * 1000) / 10 : 0;
+  const remainingAmount = Math.max(0, totalBilled - collectedAmount);
   const partialPct = feeStatus?.partial_percentage || 0;
   const unpaidPct = feeStatus?.unpaid_percentage || 0;
   const hasData = (feeStatus?.total_billed_amount || 0) > 0;
@@ -104,7 +109,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
             <div className="donut-wrap">
               <svg
                 width="132" height="132" viewBox="0 0 132 132" role="img"
-                aria-label={`${t("paid")} ${paidPct}%, ${t("partial")} ${partialPct}%, ${t("unpaid")} ${unpaidPct}%`}
+                aria-label={`${t("collected")} ${collectedPct}%, ${t("partial")} ${partialPct}%, ${t("unpaid")} ${unpaidPct}%`}
                 style={{ flexShrink: 0, transform: "rotate(-90deg)" }}
               >
                 <circle cx="66" cy="66" r={R} fill="none" stroke="var(--chart-track)" strokeWidth="17" />
@@ -125,11 +130,11 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 })}
                 <text x="66" y="63" textAnchor="middle" className="donut-center-label"
                   style={{ transform: "rotate(90deg)", transformOrigin: "66px 66px" }}>
-                  {paidPct}%
+                  {collectedPct}%
                 </text>
                 <text x="66" y="80" textAnchor="middle" className="donut-center-sub"
                   style={{ transform: "rotate(90deg)", transformOrigin: "66px 66px" }}>
-                  {t("paid")}
+                  {t("collected")}
                 </text>
               </svg>
 
@@ -152,8 +157,8 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                   )}
                 </div>
                 <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)" }}>
-                  {t("collected")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency(feeStatus?.paid_amount || 0)}</strong>
-                  {" · "}{t("remaining")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency((feeStatus?.partial_amount || 0) + (feeStatus?.unpaid_amount || 0))}</strong>
+                  {t("collected")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency(collectedAmount)}</strong>
+                  {" · "}{t("remaining")}: <strong style={{ color: "var(--color-text)" }}>{formatCurrency(remainingAmount)}</strong>
                 </p>
               </div>
             </div>

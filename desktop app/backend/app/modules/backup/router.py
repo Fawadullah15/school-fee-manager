@@ -309,9 +309,13 @@ def export_backup_bundle(
             detail="Full backup download needs the super administrator "
                    "when multiple schools exist.",
         )
+    # Push subscriptions: endpoint + auth key together let anyone send
+    # notifications to that device, so they never leave in a backup.
     redacted_columns = {"pin_hash", "license_key", "activation_key", "secret",
-                        "token", "totp_secret", "key_hash", "endpoint_hash"}
-    sensitive_markers = ("secret", "token", "password", "pin", "private_key")
+                        "token", "totp_secret", "key_hash", "endpoint_hash",
+                        "endpoint", "p256dh", "auth", "signed_license_data"}
+    sensitive_markers = ("secret", "token", "password", "pin", "private_key",
+                         "totp")
 
     def _clean(value):
         if isinstance(value, (datetime, date)):

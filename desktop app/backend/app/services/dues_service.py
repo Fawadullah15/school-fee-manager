@@ -84,7 +84,7 @@ class DuesService:
             .all()
         )
 
-        total_charges = sum(f.current_amount for f in fees)
+        total_charges = sum(f.current_amount + (getattr(f, 'late_fee', 0.0) or 0.0) for f in fees)
         total_paid = sum(p.amount for p in payments)
         net_outstanding = max(0.0, total_charges - total_paid)
 
@@ -103,10 +103,10 @@ class DuesService:
             fee_due_date = parse_date(f.due_date, f.billing_year, f.billing_month)
             age_days, bracket_label, _ = calculate_age_and_bracket(fee_due_date, ref_date)
 
-            # Amount of this month's charge satisfied
-            covered = min(rem_paid_pool, f.current_amount)
+            charge = f.current_amount + (getattr(f, 'late_fee', 0.0) or 0.0)
+            covered = min(rem_paid_pool, charge)
             rem_paid_pool -= covered
-            voucher_unpaid = max(0.0, f.current_amount - covered)
+            voucher_unpaid = max(0.0, charge - covered)
 
             if voucher_unpaid > 0.01:
                 if oldest_due_date_str is None:
@@ -209,7 +209,7 @@ class DuesService:
                 continue
             payments = payments_by_student.get(s.id, [])
 
-            total_charges = sum(f.current_amount for f in fees)
+            total_charges = sum(f.current_amount + (getattr(f, 'late_fee', 0.0) or 0.0) for f in fees)
             total_paid = sum(p.amount for p in payments)
             net_outstanding = max(0.0, total_charges - total_paid)
 
@@ -227,9 +227,10 @@ class DuesService:
                 fee_due_date = parse_date(f.due_date, f.billing_year, f.billing_month)
                 age_days, bracket_label, _ = calculate_age_and_bracket(fee_due_date, ref_date)
 
-                covered = min(rem_paid_pool, f.current_amount)
+                charge = f.current_amount + (getattr(f, 'late_fee', 0.0) or 0.0)
+                covered = min(rem_paid_pool, charge)
                 rem_paid_pool -= covered
-                voucher_unpaid = max(0.0, f.current_amount - covered)
+                voucher_unpaid = max(0.0, charge - covered)
 
                 if voucher_unpaid > 0.01:
                     if oldest_due_date_str is None:
@@ -497,12 +498,28 @@ class DuesService:
 
         states = DuesService._compute_students_financial_states_batch(db, students, ref_date)
 
+        # Billed/paid totals cover every active student; the states
+        # list only holds students who still owe money.
+        class_of = {s.id: (s.class_name or "Unassigned") for s in students}
+        if class_of:
+            for f in db.query(MonthlyFee).filter(
+                    MonthlyFee.student_id.in_(list(class_of))).all():
+                c_name = class_of.get(f.student_id)
+                if c_name in class_map:
+                    class_map[c_name]["total_billed"] += (
+                        float(f.current_amount or 0.0)
+                        + float(getattr(f, "late_fee", 0.0) or 0.0))
+            for pay in db.query(Payment).filter(
+                    Payment.student_id.in_(list(class_of)),
+                    Payment.is_reversed == False).all():  # noqa: E712
+                c_name = class_of.get(pay.student_id)
+                if c_name in class_map:
+                    class_map[c_name]["total_paid"] += float(pay.amount or 0.0)
+
         for state in states:
             c_name = state["class_name"] or "Unassigned"
             if c_name in class_map:
                 class_map[c_name]["students_with_dues"] += 1
-                class_map[c_name]["total_billed"] += state["total_charges"]
-                class_map[c_name]["total_paid"] += state["total_paid"]
                 class_map[c_name]["total_outstanding"] += state["outstanding_balance"]
 
                 for v in state["unpaid_vouchers"]:

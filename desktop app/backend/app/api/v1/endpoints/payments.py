@@ -223,6 +223,7 @@ def generate_bulk_receipts_pdf(
 )
 def download_bulk_receipts_pdf(
     file_id: str = Path(..., min_length=5, max_length=100, description="Receipt PDF file ID"),
+    current_user: Optional[User] = Depends(get_current_user),
 ):
     from fastapi.responses import FileResponse
     from backend.app.core.config import get_temp_vouchers_dir

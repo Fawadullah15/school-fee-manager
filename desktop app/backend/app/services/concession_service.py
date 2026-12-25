@@ -83,6 +83,13 @@ class ConcessionService:
         if not head:
             raise AppException("Selected fee head was not found.", status_code=404)
 
+        if conc_in.is_active and db.query(StudentConcession).filter(
+                StudentConcession.student_id == conc_in.student_id,
+                StudentConcession.fee_head_id == conc_in.fee_head_id,
+                StudentConcession.is_active == True).first():  # noqa: E712
+            raise AppException(
+                "An active concession already exists for this student and fee head; update or deactivate it first.",
+                status_code=400)
         try:
             concession = StudentConcession(
                 student_id=conc_in.student_id,

@@ -328,8 +328,12 @@ class AuditService:
             "New Value",
         ])
 
+        def _safe(v):
+            return "'" + v if isinstance(v, str) and v[:1] in (
+                "=", "+", "-", "@", "\t", "\r") else v
+
         for log in logs:
-            writer.writerow([
+            writer.writerow([_safe(v) for v in [
                 log.id,
                 _format_datetime_friendly(log.created_at),
                 log.username,
@@ -342,7 +346,7 @@ class AuditService:
                 log.details or "—",
                 log.previous_value or "—",
                 log.new_value or "—",
-            ])
+            ]])
 
         return output.getvalue()
 

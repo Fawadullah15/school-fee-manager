@@ -181,28 +181,28 @@ export default function ArchivedStudentsPage() {
         {/* Page Header */}
         <div
           style={{
-            background: "linear-gradient(135deg, #78350F 0%, #92400E 100%)",
+            background: "#FFFFFF", border: "1px solid var(--color-border)",
             borderRadius: "var(--radius-lg)",
             padding: "1.75rem 2rem",
             position: "relative",
             overflow: "hidden",
-            boxShadow: "0 4px 20px rgba(120,53,15,0.2)",
+            boxShadow: "0 1px 3px rgba(17,24,39,0.05)",
           }}
         >
           {/* decorative rings */}
-          <div style={{ position: "absolute", top: "-30px", right: "-30px", width: "140px", height: "140px", borderRadius: "50%", border: "32px solid rgba(255,255,255,0.07)", pointerEvents: "none" }} />
-          <div style={{ position: "absolute", bottom: "-50px", right: "70px", width: "100px", height: "100px", borderRadius: "50%", border: "24px solid rgba(255,255,255,0.05)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", top: "-30px", right: "-30px", width: "140px", height: "140px", borderRadius: "50%", border: "32px solid #FEF3C7", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", bottom: "-50px", right: "70px", width: "100px", height: "100px", borderRadius: "50%", border: "24px solid #FFFBEB", pointerEvents: "none" }} />
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", flexWrap: "wrap", gap: "1rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-              <div style={{ width: "48px", height: "48px", borderRadius: "var(--radius-md)", background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)" }}>
-                <Archive size={24} color="#fff" />
+              <div style={{ width: "48px", height: "48px", borderRadius: "var(--radius-md)", background: "#FEF3C7", display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)" }}>
+                <Archive size={24} color="#111827" />
               </div>
               <div>
-                <h1 style={{ color: "#fff", fontWeight: 800, fontSize: "1.4rem", letterSpacing: "-0.025em", margin: 0, lineHeight: 1.2 }}>
+                <h1 style={{ color: "#111827", fontWeight: 800, fontSize: "1.4rem", letterSpacing: "-0.025em", margin: 0, lineHeight: 1.2 }}>
                   Archived Students
                 </h1>
-                <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.8125rem", marginTop: "0.2rem", fontWeight: 400 }}>
+                <p style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem", marginTop: "0.2rem", fontWeight: 400 }}>
                   Students who have graduated or left school. All records and payment history are preserved.
                 </p>
               </div>
@@ -213,7 +213,7 @@ export default function ArchivedStudentsPage() {
               variant="outline"
               icon={<GraduationCap size={15} />}
               onClick={() => setIsGraduateClassDialogOpen(true)}
-              style={{ borderColor: "rgba(255,255,255,0.4)", color: "#fff", backgroundColor: "rgba(255,255,255,0.1)" }}
+              style={{ borderColor: "var(--color-border)", color: "#111827", backgroundColor: "#FFFFFF" }}
             >
               Graduate Entire Class
             </Button>

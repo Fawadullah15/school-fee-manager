@@ -833,6 +833,9 @@ def upsert_id_card(db, user, payload):
             profile.valid_until < profile.valid_from:
         db.rollback()
         _bad_request("valid_until cannot be before valid_from.")
+    if profile.valid_until and profile.valid_until < date.today().isoformat():
+        db.rollback()
+        _bad_request("valid_until cannot be in the past.")
     try:
         db.flush()
         _refresh_qr(db, school_id, profile)
@@ -905,6 +908,9 @@ def update_id_card(db, user, card_id, payload):
             profile.valid_until < profile.valid_from:
         db.rollback()
         _bad_request("valid_until cannot be before valid_from.")
+    if profile.valid_until and profile.valid_until < date.today().isoformat():
+        db.rollback()
+        _bad_request("valid_until cannot be in the past.")
     try:
         db.flush()
         _refresh_qr(db, school_id, profile)

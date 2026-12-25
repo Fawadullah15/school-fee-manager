@@ -56,7 +56,8 @@ def bootstrap_admin(
         from backend.app.core.errors import AppException
         raise AppException("PIN and Confirmation PIN do not match.", status_code=400)
 
-    client_ip = request.client.host if request.client else None
+    from backend.app.core.middleware import client_ip as _cip
+    client_ip = _cip(request)
     result = auth_service.bootstrap_first_admin(
         db=db,
         name=payload.name,
@@ -79,7 +80,8 @@ def staff_login(
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthTokenResponse:
-    client_ip = request.client.host if request.client else None
+    from backend.app.core.middleware import client_ip as _cip
+    client_ip = _cip(request)
     result = auth_service.authenticate(
         db=db,
         username=payload.username,
@@ -101,7 +103,8 @@ def staff_logout(
     request: Request = None,
     db: Session = Depends(get_db),
 ):
-    client_ip = request.client.host if request and request.client else None
+    from backend.app.core.middleware import client_ip as _cip
+    client_ip = _cip(request) if request else None
     audit_service.log_event(
         db=db,
         action="LOGOUT",
@@ -176,7 +179,7 @@ def totp_enable(
         return {"enabled": True, "message": "Two-factor authentication is already enabled."}
     if not current_user.totp_secret:
         raise AppException("Start two-factor setup first.", status_code=400)
-    if not totp_service.verify_code(current_user.totp_secret, payload.code):
+    if not totp_service.verify_and_consume(db, current_user, payload.code, burn=False):
         raise AppException("That code is not correct. Please try the current code.", status_code=401)
     current_user.totp_enabled = True
     db.commit()
@@ -200,7 +203,7 @@ def totp_disable(
 
     if not current_user.totp_enabled:
         return {"enabled": False, "message": "Two-factor authentication is not enabled."}
-    if not totp_service.verify_code(current_user.totp_secret, payload.code):
+    if not totp_service.verify_and_consume(db, current_user, payload.code):
         raise AppException("That code is not correct. Please try the current code.", status_code=401)
     current_user.totp_enabled = False
     current_user.totp_secret = None

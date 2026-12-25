@@ -69,3 +69,49 @@ def verify_code(secret: Optional[str], code: Optional[str],
         )
     except Exception:
         return False
+
+
+def _matching_counter(secret, code, for_time=None, window=1):
+    if not secret or not code:
+        return None
+    candidate = str(code).replace(" ", "").replace("-", "").strip()
+    if len(candidate) != DIGITS or not candidate.isdigit():
+        return None
+    ts = time.time() if for_time is None else for_time
+    counter = int(ts // STEP_SECONDS)
+    try:
+        for delta in range(-window, window + 1):
+            if hmac.compare_digest(_hotp(secret, counter + delta), candidate):
+                return counter + delta
+    except Exception:
+        return None
+    return None
+
+
+def verify_and_consume(db, user, code, burn=True) -> bool:
+    """Verify a TOTP code and burn its time-step: the same code can
+    never be replayed (login, enable, or disable) within its validity
+    window. Last-used counter is kept in system_settings under a
+    sensitive key (redacted from backups, preserved on restore)."""
+    counter = _matching_counter(getattr(user, "totp_secret", None), code)
+    if counter is None:
+        return False
+    from backend.app.models.settings import SystemSetting
+    key = f"totp_last_counter:{user.id}"
+    row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+    try:
+        last = int(row.value) if row and row.value else -1
+    except (TypeError, ValueError):
+        last = -1
+    if counter <= last:
+        return False
+    if not burn:
+        # Setup confirmation only proves possession; the same code may
+        # still be used for the first real login in this window.
+        return True
+    if row is None:
+        db.add(SystemSetting(key=key, value=str(counter)))
+    else:
+        row.value = str(counter)
+    db.commit()
+    return True

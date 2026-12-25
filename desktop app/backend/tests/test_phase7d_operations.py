@@ -408,7 +408,7 @@ def test_backup_schedule_due_logic(client, world):
 
 def test_api_keys_hashed_scoped_public_reads(client, world, db):
     h = _h(world["admin"])
-    docs = client.get("/api/v1/public/docs")
+    docs = client.get("/api/v1/public-api/docs")
     assert docs.status_code == 200 and docs.json()["scopes"]
     created = client.post("/api/v1/api-keys", headers=h, json={
         "name": f"Integration {S}", "scopes": ["students:read", "fees:read"]})
@@ -422,14 +422,14 @@ def test_api_keys_hashed_scoped_public_reads(client, world, db):
     listed = client.get("/api/v1/api-keys", headers=h).json()
     assert all("api_key" not in k and "key_hash" not in k for k in listed)
     kh = {"X-API-Key": key}
-    students = client.get(f"/api/v1/public/students?class_name={world['class_name']}",
+    students = client.get(f"/api/v1/public-api/students?class_name={world['class_name']}",
                           headers=kh)
     assert students.status_code == 200 and len(students.json()) == 1
-    assert client.get("/api/v1/public/fees?billing_year=2026", headers=kh).status_code == 200
+    assert client.get("/api/v1/public-api/fees?billing_year=2026", headers=kh).status_code == 200
     # scope enforcement + missing/invalid key
-    assert client.get("/api/v1/public/payments", headers=kh).status_code == 403
-    assert client.get("/api/v1/public/students").status_code == 401
-    assert client.get("/api/v1/public/students",
+    assert client.get("/api/v1/public-api/payments", headers=kh).status_code == 403
+    assert client.get("/api/v1/public-api/students").status_code == 401
+    assert client.get("/api/v1/public-api/students",
                       headers={"X-API-Key": "sfm_live_wrong"}).status_code == 401
     assert client.post("/api/v1/api-keys", headers=h, json={
         "name": "bad", "scopes": ["students:write"]}).status_code == 422
@@ -441,7 +441,7 @@ def test_api_keys_hashed_scoped_public_reads(client, world, db):
                        headers=hb).status_code == 404
     assert client.post(f"/api/v1/api-keys/{created.json()['id']}/revoke",
                        headers=h).status_code == 200
-    assert client.get("/api/v1/public/students", headers=kh).status_code == 401
+    assert client.get("/api/v1/public-api/students", headers=kh).status_code == 401
 
 
 def test_help_centre_seed_crud_visibility(client, world):

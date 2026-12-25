@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563EB",
+  themeColor: "#111827",
 };
 
 export default function RootLayout({
@@ -38,14 +38,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+      {/* No external font requests: offline-first. Urdu uses the
+          system Nastaliq/Naskh fallbacks in globals.css. */}
       <body>
         <a href="#main-content" className="skip-link">
           Skip to main content

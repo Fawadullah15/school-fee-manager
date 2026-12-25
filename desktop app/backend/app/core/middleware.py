@@ -34,11 +34,23 @@ def latency_summary():
             "p95_ms": pct(0.95), "p99_ms": pct(0.99)}
 
 
-def _client_ip(request):
-    fwd = request.headers.get("x-forwarded-for", "")
-    if fwd:
-        return fwd.split(",")[0].strip()
+def client_ip(request):
+    """Real client IP. Forwarded headers are honoured only behind a
+    trusted proxy (Vercel sets VERCEL=1 and overwrites X-Forwarded-For
+    at the edge; SFM_TRUST_PROXY=1 for other reverse proxies). Directly
+    exposed/desktop installs ignore them, so a client cannot spoof its
+    IP to evade rate limits or the IP allow/block filter."""
+    if os.getenv("VERCEL") or os.getenv("SFM_TRUST_PROXY") == "1":
+        fwd = request.headers.get("x-forwarded-for", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+        real = request.headers.get("x-real-ip", "")
+        if real:
+            return real.strip()
     return request.client.host if request.client else "unknown"
+
+
+_client_ip = client_ip
 
 
 class ObservabilityMiddleware(BaseHTTPMiddleware):
@@ -71,10 +83,17 @@ _BUCKETS = defaultdict(deque)
 _RULES = [
     ("/api/v1/auth/login", 30, 300),
     ("/api/v1/auth/bootstrap-admin", 10, 3600),
+    ("/api/v1/auth/totp/", 20, 300),
+    ("/api/v1/phase7a/teacher/login", 30, 300),
+    ("/api/v1/phase7a/student/login", 30, 300),
+    ("/api/v1/parent-portal/login", 30, 300),
     ("/api/v1/parent", 60, 300),
-    ("/api/v1/admissions/public", 30, 3600),
+    ("/api/v1/public/schools/", 60, 3600),
+    ("/api/v1/public-api/", 300, 60),
+    ("/api/v1/license/activate", 20, 3600),
     ("/api/", 900, 60),
 ]
+_MAX_BUCKETS = 10000  # bound memory: prune idle buckets past this size
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -95,6 +114,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                         {"detail": "Too many requests. Please wait a moment and try again."},
                         status_code=429, headers={"Retry-After": str(retry)})
                 bucket.append(now)
+                if len(_BUCKETS) > _MAX_BUCKETS:
+                    for k in [k for k, b in _BUCKETS.items()
+                              if not b or b[-1] <= now - 3600]:
+                        del _BUCKETS[k]
                 break
         return await call_next(request)
 
@@ -137,3 +160,95 @@ class CompressionMiddleware(BaseHTTPMiddleware):
             headers["Vary"] = "Accept-Encoding"
         return Response(content=body, status_code=response.status_code,
                         headers=headers, media_type=ctype.split(";")[0])
+
+
+# --- Module-toggle enforcement ---------------------------------------------
+# Disabling a module in Customization must block its API, not just hide
+# the menu. Prefix -> toggleable module key (phase7b TOGGLEABLE_MODULES).
+_MODULE_PREFIXES = [
+    ("/api/v1/attendance", "attendance"),
+    ("/api/v1/exams", "exams"),
+    ("/api/v1/transport", "transport"),
+    ("/api/v1/payroll", "payroll"),
+    ("/api/v1/timetable", "timetable"),
+    ("/api/v1/library", "library"),
+    ("/api/v1/inventory", "inventory"),
+    ("/api/v1/homework", "homework"),
+    ("/api/v1/parent-portal", "parent_portal"),
+    ("/api/v1/website-cms", "website"),
+    ("/api/v1/admissions", "admissions"),
+    ("/api/v1/enquiries", "enquiries"),
+    ("/api/v1/certificates", "certificates"),
+    ("/api/v1/id-cards", "id_cards"),
+    ("/api/v1/admit-cards", "id_cards"),
+    ("/api/v1/sms", "sms"),
+    ("/api/v1/whatsapp", "whatsapp"),
+]
+
+
+class ModuleToggleMiddleware(BaseHTTPMiddleware):
+    """403 when the caller's school has disabled the module for this
+    path. Staff tokens resolve to their school (super-admin X-School-Id
+    switch honoured); parent tokens to theirs; public/anonymous paths
+    pass through (public admissions already checks its toggle)."""
+
+    async def dispatch(self, request, call_next):
+        path = request.url.path
+        module = next((m for prefix, m in _MODULE_PREFIXES
+                       if path == prefix or path.startswith(prefix + "/")),
+                      None)
+        if module is None:
+            return await call_next(request)
+        try:
+            school_id = self._school_id(request)
+            if school_id is not None and not self._enabled(school_id, module):
+                return JSONResponse(
+                    {"detail": f"The {module.replace('_', ' ')} module is "
+                               "turned off for this school. An administrator "
+                               "can turn it on in Customization."},
+                    status_code=403)
+        except Exception:
+            logger.warning("module-toggle check failed; allowing request",
+                           exc_info=True)
+        return await call_next(request)
+
+    @staticmethod
+    def _school_id(request):
+        from backend.app.core.security import decode_access_token
+        auth = request.headers.get("authorization", "")
+        token = auth[7:] if auth.startswith("Bearer ") else (
+            request.query_params.get("token")
+            or request.cookies.get("sfm_session"))
+        payload = decode_access_token(token) if token else None
+        if not payload:
+            return None
+        if payload.get("typ") in ("parent", "teacher", "student"):
+            return payload.get("school_id")
+        from backend.app.db.session import SessionLocal
+        from backend.app.models.user import User
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(
+                User.username == payload.get("sub")).first()
+            if user is None:
+                return None
+            if getattr(user, "is_super_admin", False):
+                switched = request.headers.get("x-school-id")
+                if switched and switched.isdigit():
+                    return int(switched)
+            return user.school_id or 1
+        finally:
+            db.close()
+
+    @staticmethod
+    def _enabled(school_id, module):
+        from backend.app.db.session import SessionLocal
+        from backend.app.models.phase7b import ModuleToggle
+        db = SessionLocal()
+        try:
+            row = db.query(ModuleToggle).filter(
+                ModuleToggle.school_id == school_id,
+                ModuleToggle.module_key == module).first()
+            return True if row is None else bool(row.is_enabled)
+        finally:
+            db.close()

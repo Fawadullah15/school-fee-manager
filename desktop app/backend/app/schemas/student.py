@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date as _date, datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
 
@@ -25,6 +25,25 @@ class StudentBase(BaseModel):
     address: Optional[str] = Field(None, description="Residential address")
     remarks: Optional[str] = Field(None, description="Administrative notes or scholarship remarks")
     sibling_group_id: Optional[int] = Field(None, description="Associated Sibling/Family group ID")
+
+    @field_validator("first_name", "father_name", "class_name", "guardian_phone")
+    @classmethod
+    def validate_non_blank(cls, v: str) -> str:
+        trimmed = (v or "").strip()
+        if not trimmed:
+            raise ValueError("This field cannot be blank.")
+        return trimmed
+
+    @field_validator("admission_date", "date_of_birth")
+    @classmethod
+    def validate_iso_date(cls, v):
+        if v in (None, ""):
+            return v
+        try:
+            _date.fromisoformat(str(v).strip())
+        except ValueError:
+            raise ValueError("Date must be a valid YYYY-MM-DD date.")
+        return str(v).strip()
 
     @field_validator("student_id")
     @classmethod
@@ -74,6 +93,27 @@ class StudentUpdate(BaseModel):
     address: Optional[str] = None
     remarks: Optional[str] = None
     sibling_group_id: Optional[int] = None
+
+    @field_validator("first_name", "father_name", "class_name", "guardian_phone")
+    @classmethod
+    def validate_non_blank(cls, v):
+        if v is None:
+            return v
+        trimmed = v.strip()
+        if not trimmed:
+            raise ValueError("This field cannot be blank.")
+        return trimmed
+
+    @field_validator("admission_date", "date_of_birth")
+    @classmethod
+    def validate_iso_date(cls, v):
+        if v in (None, ""):
+            return v
+        try:
+            _date.fromisoformat(str(v).strip())
+        except ValueError:
+            raise ValueError("Date must be a valid YYYY-MM-DD date.")
+        return str(v).strip()
 
     @field_validator("status")
     @classmethod
