@@ -9,7 +9,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { getStaffUsers } from "@/lib/api";
+import { getStaffUsers, getStudents } from "@/lib/api";
 import { getStaffMembers } from "@/lib/phase6a-api";
 import {
   assignCustomRole, checkIp, createCustomRole, createIpRule,
@@ -31,6 +31,7 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
+  const [students, setStudents] = useState<any[]>([]);
   const [teacherAccounts, setTeacherAccounts] = useState<any[]>([]);
   const [studentAccounts, setStudentAccounts] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
@@ -53,14 +54,14 @@ export default function RolesPage() {
 
   const load = useCallback(async () => {
     try {
-      const [cat, r, u, s, ta, sa, asg, att, sum, ipf] = await Promise.all([
+      const [cat, r, u, s, ta, sa, asg, att, studs, sum, ipf] = await Promise.all([
         getPermissionCatalog(), getCustomRoles(), getStaffUsers(),
         getStaffMembers().catch(() => []), getTeacherAccounts(),
-        getStudentAccounts(), getTeacherAssignments(), getLoginAttempts(),
+        getStudentAccounts(), getTeacherAssignments(), getLoginAttempts(), getStudents({ page_size: 500 } as any).catch(() => ({ items: [] })),
         getLoginSummary(7), getIpFilter(),
       ]);
       setCatalog(cat); setRoles(r); setUsers(u as any[]); setStaff(s as any[]);
-      setTeacherAccounts(ta); setStudentAccounts(sa); setAssignments(asg);
+      setTeacherAccounts(ta); setStudentAccounts(sa); setAssignments(asg); setStudents((studs as any)?.items || studs || []);
       setAttempts(att); setSummary(sum); setIp(ipf);
     } catch { error("Could not load roles and portal access"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,8 +179,7 @@ export default function RolesPage() {
 
         <section className={sectionCls}>
           <h2 className="font-semibold text-lg mb-2">Generate login credentials</h2>
-          <p className="text-sm mb-3">Creates or resets a login. The PIN is
-            shown once — give it to the person straight away.</p>
+          <p className="text-sm mb-3">This is where portal logins are issued: choose Teacher, Student or Parent, select the person, then Generate. Creates or resets the login; the PIN is shown once — copy or print the slip and give it to the person straight away. Student login: /student · Teacher: /teacher · Parent: /parent (guardian phone + PIN).</p>
           <form onSubmit={issueCredentials} className="flex gap-2 flex-wrap items-end">
             <label>For<select className={inputCls} value={cred.kind}
               onChange={(e) => setCred({ ...cred, kind: e.target.value })}>
@@ -196,13 +196,22 @@ export default function RolesPage() {
                 {staff.map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({s.designation})</option>))}
               </select></label>
+            ) : cred.kind === "student" || cred.kind === "parent" ? (
+              <label>{cred.kind === "student" ? "Student" : "Student (parent is created/linked from guardian phone)"}
+                <select className={inputCls} required value={cred.target_id}
+                  onChange={(e) => setCred({ ...cred, target_id: e.target.value,
+                    create_parent_for_student: cred.kind === "parent" ? true : cred.create_parent_for_student })}>
+                  <option value="">Select student</option>
+                  {students.map((st: any) => (
+                    <option key={st.id} value={st.id}>{st.name} · {st.class_name}{st.section ? ` (${st.section})` : ""} · {st.student_id}</option>))}
+                </select></label>
             ) : (
-              <label>{cred.kind === "student" ? "Student ID number"
-                : cred.kind === "parent" ? "Parent account / student ID number"
-                : "Staff user ID number"}
-                <input className={inputCls} type="number" required
-                  value={cred.target_id} onChange={(e) =>
-                    setCred({ ...cred, target_id: e.target.value })} /></label>
+              <label>Staff user
+                <select className={inputCls} required value={cred.target_id}
+                  onChange={(e) => setCred({ ...cred, target_id: e.target.value })}>
+                  <option value="">Select staff user</option>
+                  {users.map((u: any) => <option key={u.id} value={u.id}>{u.name} ({u.username})</option>)}
+                </select></label>
             )}
             {cred.kind === "parent" && (
               <label className="text-sm flex gap-2 items-center min-h-[44px]">
@@ -220,6 +229,10 @@ export default function RolesPage() {
               <strong>{issued.username}</strong> · PIN:{" "}
               <strong>{issued.pin}</strong> · login page: {issued.login_path}
               <div className="text-sm">{issued.note}</div>
+              <div className="flex gap-2 flex-wrap mt-2">
+                <Button type="button" onClick={() => { navigator.clipboard?.writeText(`${issued.name}\nUsername: ${issued.username}\nPIN: ${issued.pin}\nLogin: ${window.location.origin}${issued.login_path}`); success("Login slip copied"); }}>Copy login slip</Button>
+                <Button type="button" onClick={() => window.print()}>Print slip</Button>
+              </div>
             </div>
           )}
           <h3 className="font-semibold mt-4">Teacher accounts</h3>

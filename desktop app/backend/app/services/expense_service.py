@@ -216,7 +216,8 @@ class ExpenseService:
         items = [map_expense_to_response(e) for e in expenses]
 
         # Calculate totals
-        total_amount = float(query.with_entities(func.sum(Expense.amount)).scalar() or 0.0)
+        # order_by(None): Postgres rejects ORDER BY on an aggregate query
+        total_amount = float(query.with_entities(func.sum(Expense.amount)).order_by(None).scalar() or 0.0)
 
         # This month & this year totals across all expenses
         today = date.today()

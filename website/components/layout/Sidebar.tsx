@@ -9,7 +9,7 @@ import { getSchoolProfile } from "@/lib/api";
 import { getModules } from "@/lib/phase7b-api";
 import { useLanguage, TranslationKey } from "@/lib/i18n-context";
 
-type Item = { name: string; labelKey: TranslationKey; href: string; icon: React.ElementType; module?: string };
+type Item = { name: string; labelKey: TranslationKey; href: string; icon: React.ElementType; module?: string; keywords?: string };
 type Group = { id: string; en: string; ur: string; items: Item[] };
 const GROUPS: Group[] = [
   { id: "main", en: "Main", ur: "مرکزی", items: [
@@ -31,7 +31,7 @@ const GROUPS: Group[] = [
     { name: "Enquiries", labelKey: "enquiries", href: "/enquiries", icon: MessageSquare, module: "enquiries" },
     { name: "Teacher Portal", labelKey: "teacherPortal", href: "/teacher", icon: GraduationCap },
     { name: "Student Portal", labelKey: "studentPortal", href: "/student", icon: BookOpen },
-    { name: "Roles & Access", labelKey: "rolesAccess", href: "/roles", icon: Settings } ] },
+    { name: "Roles & Access", labelKey: "rolesAccess", href: "/roles", icon: Settings, keywords: "credentials pin portal login issue generate student teacher parent password access" } ] },
   { id: "academics", en: "Academics", ur: "تعلیمی", items: [
     { name: "Attendance", labelKey: "attendance", href: "/attendance", icon: ClipboardCheck, module: "attendance" },
     { name: "QR Attendance", labelKey: "qrAttendance", href: "/qr-attendance", icon: QrCode, module: "attendance" },
@@ -142,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
     return true;
   }, [isViewer, modules]);
   const q = query.trim().toLowerCase();
-  const matches = useCallback((i: Item) => !q || i.name.toLowerCase().includes(q) || t(i.labelKey).toLowerCase().includes(q), [q, t]);
+  const matches = useCallback((i: Item) => !q || i.name.toLowerCase().includes(q) || t(i.labelKey).toLowerCase().includes(q) || (i.keywords || "").includes(q), [q, t]);
   const toggleGroup = (id: string) => setOpenGroups((prev) => { const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]; writeLS(LS.open, next); return next; });
   const toggleFav = (href: string) => setFavourites((prev) => { const next = prev.includes(href) ? prev.filter((x) => x !== href) : [...prev, href]; writeLS(LS.fav, next); return next; });
   const toggleDensity = () => setCompact((prev) => { writeLS(LS.density, !prev); return !prev; });
