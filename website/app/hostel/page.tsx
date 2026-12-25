@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
+import { StudentPicker, PickedStudent } from "@/components/ui/StudentPicker";
 import {
   getDorms, createDorm, getRooms, createRoom, getAllocations,
   createAllocation, checkoutAllocation, getHostelSummary,
@@ -25,6 +26,7 @@ export default function HostelPage() {
   const [dorm, setDorm] = useState({ name: "", gender: "boys", warden_name: "", warden_phone: "" });
   const [room, setRoom] = useState({ dorm_id: "", room_number: "", capacity: 4, monthly_fee: 0 });
   const [alloc, setAlloc] = useState({ room_id: "", student_name: "", bed_number: "" });
+  const [pickedStudent, setPickedStudent] = useState<PickedStudent | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -106,8 +108,9 @@ export default function HostelPage() {
               <option value="">Select…</option>
               {rooms.map((r) => <option key={r.id} value={r.id}>
                 Room {r.room_number} — {r.free_beds} free / {r.capacity}</option>)}</select></label>
-            <label className="text-sm">Student name<input required className={inputCls} value={alloc.student_name}
-              onChange={(e) => setAlloc({ ...alloc, student_name: e.target.value })} /></label>
+            <label className="text-sm">Student
+              <StudentPicker value={pickedStudent} onPick={(s) => { setPickedStudent(s);
+                setAlloc({ ...alloc, student_name: s ? s.full_name : "" }); }} /></label>
             <label className="text-sm">Bed number<input className={inputCls} value={alloc.bed_number}
               onChange={(e) => setAlloc({ ...alloc, bed_number: e.target.value })} /></label>
             <Button type="submit" disabled={busy}>Allocate</Button>

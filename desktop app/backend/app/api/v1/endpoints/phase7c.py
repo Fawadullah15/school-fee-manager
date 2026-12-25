@@ -219,7 +219,12 @@ def _resolve_student(db, school, student_id, student_code):
     if student_id:
         return q.filter(Student.id == student_id).first()
     if student_code:
-        return q.filter(Student.student_id == student_code).first()
+        found = q.filter(Student.student_id == student_code).first()
+        if not found and str(student_code).strip().isdigit():
+            # People type the numeric ID (e.g. 12) where the admission
+            # code (DEMO-012) is expected; accept both.
+            found = q.filter(Student.id == int(student_code)).first()
+        return found
     return None
 
 

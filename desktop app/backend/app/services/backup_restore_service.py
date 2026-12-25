@@ -64,6 +64,7 @@ def restore_json_bundle(
     dry_run: bool = False,
     username: str = "Administrator",
     user_id=None,
+    target_school_id=None,
 ) -> Dict[str, Any]:
     import backend.app.db.base  # noqa: F401  (registers all models)
     from backend.app.db.base import Base as AppBase
@@ -144,6 +145,11 @@ def restore_json_bundle(
                         f"value in column '{col.name}'. Restore cancelled; no data changed.",
                         status_code=400,
                     )
+            if target_school_id and cleaned.get("school_id") is not None:
+                # Restored rows must belong to the restoring admin's
+                # school, else tenancy hides them (demo bundle school 1
+                # vs admin's own school).
+                cleaned["school_id"] = int(target_school_id)
             missing = [c for c in required if cleaned.get(c) is None]
             if missing:
                 raise AppException(
@@ -206,7 +212,12 @@ def restore_json_bundle(
                 existing_ids = set(db.execute(
                     text("SELECT id FROM schools")).scalars().all())
                 for row in rows:
-                    if row.get("id") in existing_ids:
+                    if target_school_id and int(target_school_id) in existing_ids:
+                        values = {k: v for k, v in row.items() if k != "id"}
+                        if values:
+                            db.execute(table.update().where(
+                                table.c.id == int(target_school_id)).values(**values))
+                    elif row.get("id") in existing_ids:
                         values = {k: v for k, v in row.items() if k != "id"}
                         if values:
                             db.execute(table.update().where(

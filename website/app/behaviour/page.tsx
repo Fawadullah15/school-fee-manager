@@ -9,6 +9,8 @@ import {
   getStudentBehaviourReport, getClassBehaviourReport,
 } from "@/lib/phase7c-api";
 
+import { StudentPicker, PickedStudent } from "@/components/ui/StudentPicker";
+
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function BehaviourPage() {
@@ -19,6 +21,8 @@ export default function BehaviourPage() {
   const [form, setForm] = useState({ student_code: "", term: "Term 1",
     domain: "behaviour", rating: 3, comment: "" });
   const [lookup, setLookup] = useState({ student_code: "", class_name: "", term: "" });
+  const [picked, setPicked] = useState<PickedStudent | null>(null);
+  const [pickedLookup, setPickedLookup] = useState<PickedStudent | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -43,9 +47,9 @@ export default function BehaviourPage() {
         <section className="border rounded p-4 bg-white space-y-3">
           <h2 className="font-semibold">Record a rating (1–5)</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="text-sm">Student ID / admission no.
-              <input className={inputCls} value={form.student_code}
-                onChange={(e) => setForm({ ...form, student_code: e.target.value })} /></label>
+            <label className="text-sm">Student
+              <StudentPicker value={picked} onPick={(s) => { setPicked(s);
+                setForm({ ...form, student_code: s ? s.student_id : "" }); }} /></label>
             <label className="text-sm">Term
               <input className={inputCls} value={form.term}
                 onChange={(e) => setForm({ ...form, term: e.target.value })} /></label>
@@ -70,9 +74,9 @@ export default function BehaviourPage() {
         <section className="border rounded p-4 bg-white space-y-3">
           <h2 className="font-semibold">Reports</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="text-sm">Student ID
-              <input className={inputCls} value={lookup.student_code}
-                onChange={(e) => setLookup({ ...lookup, student_code: e.target.value })} /></label>
+            <label className="text-sm">Student
+              <StudentPicker value={pickedLookup} onPick={(s) => { setPickedLookup(s);
+                setLookup({ ...lookup, student_code: s ? s.student_id : "" }); }} /></label>
             <label className="text-sm">Class (for class report)
               <input className={inputCls} value={lookup.class_name}
                 onChange={(e) => setLookup({ ...lookup, class_name: e.target.value })} /></label>

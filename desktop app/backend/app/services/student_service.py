@@ -679,12 +679,15 @@ class StudentService:
         from backend.app.models.academic import SchoolClass
         custom_classes = [c.name for c in db.query(SchoolClass).filter(SchoolClass.is_active == True).order_by(SchoolClass.display_order, SchoolClass.name).all()]
         db_student_classes = [r[0] for r in db.query(Student.class_name).distinct().all() if r[0]]
-
-        if custom_classes:
-            combined = list(dict.fromkeys(custom_classes + db_student_classes))
-        else:
-            combined = list(dict.fromkeys(DEFAULT_CLASSES + db_student_classes))
-        return combined
+        # Classes that actually have students first: pages auto-select
+        # the first class, and an empty default (Playgroup) first made
+        # student dropdowns show "No students" despite full data.
+        configured = custom_classes or DEFAULT_CLASSES
+        ordered_students = [c for c in configured if c in db_student_classes]
+        ordered_students += sorted(c for c in db_student_classes
+                                   if c not in ordered_students)
+        rest = [c for c in configured if c not in ordered_students]
+        return ordered_students + rest
 
 
 student_service = StudentService()

@@ -285,7 +285,10 @@ export default function IdCardsPage() {
                     value={cardForm.person_id}
                     onChange={(e) => setCardForm(
                       { ...cardForm, person_id: e.target.value })}>
-                    <option value="">Choose…</option>
+                    <option value="">{people.length ? "Choose…"
+                        : personType === "student"
+                          ? `No students in ${className || "this class"} — choose another class above`
+                          : "No staff yet — add staff first"}</option>
                     {people.map((p) => (
                       <option key={p.id} value={p.id}>{p.label}</option>))}
                   </select>

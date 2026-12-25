@@ -233,7 +233,7 @@ export default function CertificatesPage() {
                     {s.section ? ` (${s.section})` : ""} — {s.student_id}
                   </option>
                 ))}
-                {!students.length && <option value="">No students</option>}
+                {!students.length && <option value="">No students in {issueForm.class_name || "this class"} — choose another class above</option>}
               </select>
             </label>
             <label className="text-sm">Certificate template

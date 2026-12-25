@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListSkeleton, PageSkeleton } from "@/components/ui/LoadingState";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { StudentPicker, PickedStudent } from "@/components/ui/StudentPicker";
 import {
   getBooks, createBook, getMembers, createMember, issueBook, returnBook,
   getIssuedBooks, getOverdueBooks, getLibrarySummary,
@@ -27,6 +28,7 @@ export default function LibraryPage() {
   const [loading, setLoading] = useState(true);
   const [bookForm, setBookForm] = useState({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
   const [memberForm, setMemberForm] = useState({ member_type: "student", name: "", class_name: "", phone: "" });
+  const [pickedMember, setPickedMember] = useState<PickedStudent | null>(null);
   const [issueForm, setIssueForm] = useState({ book_id: "", member_id: "", loan_days: 14, fine_per_day: 10 });
 
   const load = useCallback(async () => {
@@ -99,8 +101,15 @@ export default function LibraryPage() {
             <label className="text-sm">Type<select className={inputCls} value={memberForm.member_type}
               onChange={(e) => setMemberForm({ ...memberForm, member_type: e.target.value })}>
               <option value="student">Student</option><option value="staff">Staff</option></select></label>
-            <label className="text-sm">Name<input required className={inputCls} value={memberForm.name}
-              onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} /></label>
+            {memberForm.member_type === "student" ? (
+              <label className="text-sm">Student
+                <StudentPicker value={pickedMember} onPick={(s) => { setPickedMember(s);
+                  setMemberForm({ ...memberForm, name: s ? s.full_name : "",
+                    class_name: s?.class_name || "" }); }} /></label>
+            ) : (
+              <label className="text-sm">Name<input required className={inputCls} value={memberForm.name}
+                onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} /></label>
+            )}
             <label className="text-sm">Class<input className={inputCls} value={memberForm.class_name}
               onChange={(e) => setMemberForm({ ...memberForm, class_name: e.target.value })} /></label>
             <Button type="submit" disabled={busy}>Add Member</Button>

@@ -417,4 +417,6 @@ def restore_json_backup(
         dry_run=payload.dry_run,
         username=current_user.username if current_user else "Administrator",
         user_id=current_user.id if current_user else None,
+        target_school_id=(getattr(current_user, "school_id", None)
+                          if current_user else None),
     )
