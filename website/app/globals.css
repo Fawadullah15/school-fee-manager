@@ -1276,3 +1276,91 @@ textarea.role-input { min-height: 88px; resize: vertical; }
      inline-grid 2-column rescue squeezes labels into orphans). */
   .content-area div.perm-grid[style] { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* ============================================================
+   Mobile overlap fix (2026-12-25, Fawad video) — appended,
+   mobile-only, desktop unchanged. Root causes fixed:
+   1) blanket inline-grid 2-column rescue squeezed stat cards
+      (Expenses) into ~150px columns -> text overlap/clipping
+   2) flex-column children (sidebar groups, dashboard cards)
+      could shrink below content height -> rows overlapped
+   3) period pill-tabs overflowed into a giant oval; nowrap
+      stat text ellipsised/overlapped in half-width cards
+   4) data tables cramped instead of scrolling cleanly
+   ============================================================ */
+@media (max-width: 767px) {
+  /* Flex columns never compress children below their content */
+  .sidebar-nav > *, .dashboard-stack > *, .role-main > * { flex-shrink: 0; }
+  .sidebar-group, .sidebar-row { flex-shrink: 0; }
+
+  /* Inline-style grids: one readable column on phones instead of
+     two squeezed columns (overrides the earlier 2-col rescue) */
+  .content-area div[style*="grid"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .content-area div.perm-grid[style] { grid-template-columns: minmax(0, 1fr) !important; }
+
+  /* Dashboard header + period pills */
+  .dashboard-header > div { flex: 1 1 100%; min-width: 0; }
+  .dashboard-header h1 { overflow-wrap: anywhere; line-height: 1.25; }
+  .pill-tabs {
+    display: flex; flex-wrap: wrap; width: 100%;
+    border-radius: var(--radius-lg); overflow-x: visible; padding: 0.4rem;
+  }
+  .pill-tab {
+    flex: 1 1 30%; min-height: 44px; padding: 0.5rem 0.6rem;
+    white-space: normal; text-align: center; line-height: 1.2;
+  }
+
+  /* Stat cards: text wraps, never overlaps or ellipsises away */
+  .stat-grid { gap: 0.7rem; }
+  .stat-grid .card-body { padding: 0.95rem; }
+  .stat-grid .card-body div {
+    white-space: normal !important; overflow: visible !important;
+    text-overflow: clip !important; overflow-wrap: anywhere;
+  }
+  .stat-number { font-size: clamp(1rem, 5vw, 1.35rem); line-height: 1.2; }
+  .icon-badge { width: 38px; height: 38px; }
+
+  /* Tables scroll cleanly inside their frame, readable cells */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .data-table { min-width: 600px; font-size: 0.82rem; }
+  .data-table thead th { padding: 0.65rem 0.75rem; }
+  .data-table tbody td { padding: 0.7rem 0.75rem; overflow-wrap: anywhere; }
+  .content-area .overflow-x-auto table { min-width: 560px; }
+
+  /* Card headers stack: title block then actions, no squeeze */
+  .card-header { align-items: flex-start; padding: 1.05rem 1.05rem 0.65rem; }
+  .card-header > div { min-width: 0; flex: 1 1 auto; }
+  .card-header > div:last-child:not(:first-child) { flex: 1 1 100%; }
+  .card-body { padding: 1rem 1.05rem 1.15rem; }
+  .page-header-card { padding: 1.1rem; }
+
+  /* Sidebar drawer rows: full height, labels wrap, no overlap */
+  .sidebar-group-head { min-height: 44px; padding: 0.6rem 0.8rem; line-height: 1.35; }
+  .sidebar-link { min-height: 50px; }
+  .sidebar-link .sidebar-link-label {
+    -webkit-line-clamp: 2; overflow-wrap: anywhere; line-height: 1.3;
+  }
+  .sidebar-school-name { -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+  /* Buttons and headings wrap instead of colliding */
+  .btn { white-space: normal; text-align: center; line-height: 1.25; }
+  .content-area h1, .content-area h2, .content-area h3 { overflow-wrap: anywhere; line-height: 1.3; }
+  .content-area { padding: 1rem 0.8rem 2rem; }
+
+  /* Navbar fits 360px: title truncates, actions stay reachable */
+  .app-navbar { gap: 0.5rem; padding: 0.6rem 0.8rem; }
+  .navbar-actions { gap: 0.4rem; }
+  .navbar-pill-btn { padding: 0.5rem 0.65rem; }
+}
+@media (max-width: 430px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pill-tab { flex-basis: 30%; font-size: 0.78rem; }
+}
+@media (max-width: 360px) {
+  .stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .pill-tab { flex-basis: 45%; }
+}
+@media (max-width: 430px) {
+  .navbar-title { font-size: 0.92rem; }
+  .role-brand-name { font-size: 0.92rem; }
+}
