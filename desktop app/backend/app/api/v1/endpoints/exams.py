@@ -8,6 +8,7 @@ from backend.app.models.user import User
 from backend.app.schemas.attendance_exams import (
     ExamSubjectCreate, ExamTermCreate, MarksBulkRequest)
 from backend.app.services import attendance_exam_service as svc
+from backend.app.services import role_flow_service as flow
 
 router = APIRouter()
 
@@ -46,7 +47,11 @@ def marks_sheet(exam_subject_id: int, db: Session = Depends(get_db),
 @router.post("/marks", summary="Save marks in bulk (upsert)")
 def save_marks(payload: MarksBulkRequest, db: Session = Depends(get_db),
                current_user: User = Depends(require_cashier_or_admin)):
-    return svc.save_marks(db, payload)
+    result = svc.save_marks(db, payload)
+    flow.safe(flow.on_marks_saved, db, current_user.school_id or 1,
+              payload.exam_subject_id,
+              [(e.student_id, e.marks_obtained) for e in payload.entries])
+    return result
 
 
 @router.get("/results", summary="Class results with grade and position")

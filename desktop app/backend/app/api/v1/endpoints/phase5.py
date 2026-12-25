@@ -28,6 +28,8 @@ from backend.app.schemas.phase5 import (
     LeaveResponse,
 )
 from backend.app.services import phase5_service as svc
+from backend.app.services import role_flow_service as flow
+from backend.app.models.phase5 import HomeworkEntry, LeaveApplication
 from backend.app.services.audit_service import audit_service
 
 homework_router = APIRouter()
@@ -48,6 +50,9 @@ def create_homework(
     db: Session = Depends(get_db),
 ):
     result = svc.create_homework(db, staff, payload)
+    _entry = db.query(HomeworkEntry).filter(HomeworkEntry.id == result.id).first()
+    if _entry is not None:
+        flow.safe(flow.on_homework_assigned, db, staff.school_id or 1, _entry)
     audit_service.log_event(
         db=db, action="HOMEWORK_CREATE", module="HOMEWORK",
         username=staff.username, user_id=staff.id,
@@ -143,6 +148,10 @@ def decide_leave(
     db: Session = Depends(get_db),
 ):
     result = svc.decide_leave(db, admin, application_id, payload)
+    _app = db.query(LeaveApplication).filter(
+        LeaveApplication.id == application_id).first()
+    if _app is not None:
+        flow.safe(flow.on_leave_decided, db, admin.school_id or 1, _app)
     audit_service.log_event(
         db=db, action=f"LEAVE_{result.status.upper()}", module="LEAVE",
         username=admin.username, user_id=admin.id,
@@ -183,7 +192,12 @@ def parent_apply_leave(
     parent: ParentAccount = Depends(get_current_parent),
     db: Session = Depends(get_db),
 ):
-    return svc.apply_leave(db, parent, payload)
+    result = svc.apply_leave(db, parent, payload)
+    _app = db.query(LeaveApplication).filter(
+        LeaveApplication.id == result.id).first()
+    if _app is not None:
+        flow.safe(flow.on_leave_applied, db, parent.school_id, _app)
+    return result
 
 
 @parent_router.get("/leave-applications", response_model=List[LeaveResponse],

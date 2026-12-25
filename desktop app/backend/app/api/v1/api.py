@@ -41,6 +41,7 @@ from backend.app.api.v1.endpoints import (
     phase7d,
     phase8a,
     phase8b,
+    role_portals,
 )
 
 api_router = APIRouter()
@@ -142,3 +143,10 @@ api_router.include_router(phase8b.challan_router, prefix="/challan", tags=["Bank
 api_router.include_router(phase8b.reminders_router, prefix="/reminders", tags=["Reminder Schedule (Phase 8)"])
 api_router.include_router(phase8b.exports_router, prefix="/exports", tags=["Excel Exports (Phase 8)"])
 api_router.include_router(phase8b.owner_reports_router, prefix="/owner-reports", tags=["Owner Reports (Phase 8)"])
+
+# Role separation (R2): role API groups over shared services.
+# Old groups above keep working; portal tokens are role-checked.
+api_router.include_router(role_portals.teacher_router, prefix="/teacher", tags=["Teacher Portal (Role Separation)"])
+api_router.include_router(role_portals.student_router, prefix="/student", tags=["Student Portal (Role Separation)"])
+api_router.include_router(role_portals.parent_router, prefix="/parent", tags=["Parent Portal (Role Separation)"])
+api_router.include_router(role_portals.office_chat_router, prefix="/office-chat", tags=["Parent-Office Chat (Role Separation)"])

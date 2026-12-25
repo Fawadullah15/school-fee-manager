@@ -386,10 +386,10 @@ def test_leave_cross_school_isolation(client, world):
 def test_phase5_token_types_not_interchangeable(client, world):
     parent = _parent_token(client, PHONE_A, "111111")
     staff = _headers(world["admin"], 1)
-    # Parent token on staff endpoints -> 401
-    assert client.get("/api/v1/homework", headers=parent).status_code == 401
+    # Parent token on staff endpoints -> 403 (role separation R1)
+    assert client.get("/api/v1/homework", headers=parent).status_code == 403
     assert client.get("/api/v1/leave-applications",
-                      headers=parent).status_code == 401
+                      headers=parent).status_code == 403
     # Staff token on parent endpoints -> 401
     assert client.get("/api/v1/parent-portal/my-homework",
                       headers=staff).status_code == 401

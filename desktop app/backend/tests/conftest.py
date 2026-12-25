@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 import pytest
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 # Ensure root is in sys.path
@@ -26,6 +26,7 @@ from backend.app.main import app
 
 
 def override_get_current_user(
+    request: Request = None,
     token: Optional[str] = Depends(get_token_from_header),
     x_school_id: Optional[str] = _Header(None, alias="X-School-Id"),
     db: Session = Depends(get_db),
@@ -33,7 +34,9 @@ def override_get_current_user(
     """
     Test override for get_current_user:
     - If token is explicitly 'NO_AUTH', 'UNAUTHENTICATED', or empty, raises 401.
-    - If token is provided, validates cryptographic signature and role.
+    - If token is provided, delegates to the REAL get_current_user so
+      token-type separation, role claims and the R1 permission matrix
+      are enforced exactly as in production.
     - If no authorization header was provided by an older functional test,
       defaults to an active test administrator to preserve existing business tests.
     """
@@ -43,29 +46,10 @@ def override_get_current_user(
             detail="Authentication required. Please sign in with your staff account.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-
     if token:
-        payload = decode_access_token(token)
-        if not payload or "sub" not in payload:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Your session has expired. Please sign in again.",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        user = db.query(User).filter(User.username == payload["sub"]).first()
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User account not found.",
-            )
-        if not user.is_active:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="This staff account has been disabled.",
-            )
-        apply_tenant_context(db, user, x_school_id)
-        return user
-
+        from backend.app.core.auth_deps import get_current_user as _real
+        return _real(request=request, token=token,
+                     x_school_id=x_school_id, db=db)
     # Default fallback for unannotated functional test calls
     admin = db.query(User).filter(User.username == "pytest_default_admin").first()
     if not admin:
@@ -81,7 +65,6 @@ def override_get_current_user(
         db.refresh(admin)
     apply_tenant_context(db, admin, x_school_id)
     return admin
-
 
 
 def override_require_active_license(db: Session = Depends(get_db)):

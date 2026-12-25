@@ -16,6 +16,7 @@ from backend.app.schemas.monthly_fee import (
     WaivePenaltyResponse,
 )
 from backend.app.services.fee_generation_service import fee_generation_service
+from backend.app.services import role_flow_service as flow
 
 router = APIRouter()
 
@@ -100,7 +101,11 @@ def execute_fee_generation(
     current_user: Optional[User] = Depends(require_cashier_or_admin),
     db: Session = Depends(get_db),
 ) -> FeeGenerationSummaryResponse:
-    return fee_generation_service.execute_generation(db=db, request=request)
+    result = fee_generation_service.execute_generation(db=db, request=request)
+    flow.safe(flow.on_fees_generated, db,
+              (current_user.school_id if current_user else None) or 1,
+              request.billing_year, request.billing_month, request.class_name)
+    return result
 
 
 @router.get(

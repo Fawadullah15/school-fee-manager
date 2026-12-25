@@ -86,7 +86,7 @@ class AuthService:
             ip_address=ip_address,
         )
 
-        token = create_access_token({"sub": admin_user.username, "role": admin_user.role, "uid": admin_user.id, "pv": pin_version(admin_user.pin_hash)})
+        token = create_access_token({"sub": admin_user.username, "typ": "staff", "role": admin_user.role, "uid": admin_user.id, "school_id": admin_user.school_id, "pv": pin_version(admin_user.pin_hash)})
         return AuthTokenResponse(
             access_token=token,
             token_type="bearer",
@@ -226,7 +226,7 @@ class AuthService:
             ip_address=ip_address,
         )
 
-        token = create_access_token({"sub": user.username, "role": user.role, "uid": user.id, "pv": pin_version(user.pin_hash)})
+        token = create_access_token({"sub": user.username, "typ": "staff", "role": user.role, "uid": user.id, "school_id": user.school_id, "pv": pin_version(user.pin_hash)})
         return AuthTokenResponse(
             access_token=token,
             token_type="bearer",

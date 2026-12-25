@@ -199,10 +199,13 @@ def test_chat_channels_messages_files(client, world):
     m1 = client.post(f"/api/v1/chat/channels/{cid}/messages", headers=h,
                      json={"body": "Assalamualaikum staff"})
     assert m1.status_code == 201 and m1.json()["sender_name"] == "P7D admin"
-    m2 = client.post(f"/api/v1/chat/channels/{cid}/messages", headers=hv, json={
+    # Viewer is read-only (role separation matrix): cannot post.
+    assert client.post(f"/api/v1/chat/channels/{cid}/messages", headers=hv,
+                       json={"body": "hi"}).status_code == 403
+    m2 = client.post(f"/api/v1/chat/channels/{cid}/messages", headers=h, json={
         "body": "Timetable attached", "file_url": "https://example.com/tt.pdf",
         "file_name": "tt.pdf"})
-    assert m2.status_code == 201  # any active staff may post
+    assert m2.status_code == 201
     assert client.post(f"/api/v1/chat/channels/{cid}/messages", headers=h,
                        json={"body": "  "}).status_code == 422
     assert client.post(f"/api/v1/chat/channels/{cid}/messages", headers=h,
@@ -218,7 +221,7 @@ def test_chat_channels_messages_files(client, world):
     assert client.delete(f"/api/v1/chat/messages/{m1.json()['id']}",
                          headers=hv).status_code == 403
     assert client.delete(f"/api/v1/chat/messages/{m2.json()['id']}",
-                         headers=hv).status_code == 200
+                         headers=h).status_code == 200
 
 
 def test_front_office_logs(client, world):

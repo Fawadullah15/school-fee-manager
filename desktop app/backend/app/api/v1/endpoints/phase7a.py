@@ -56,52 +56,16 @@ LOCKOUT_MINUTES = 15
 # --------------------------------------------------------------------------
 # Permission catalog + enforcement helper
 # --------------------------------------------------------------------------
-PERMISSION_CATALOG = {
-    "students.view": "View students", "students.edit": "Add/edit students",
-    "fees.view": "View fees and dues", "fees.collect": "Collect payments",
-    "fees.generate": "Generate monthly fees",
-    "attendance.view": "View attendance", "attendance.mark": "Mark attendance",
-    "exams.view": "View results", "exams.enter": "Enter exam marks",
-    "homework.view": "View homework", "homework.manage": "Manage homework",
-    "notices.publish": "Publish notices",
-    "reports.view": "View reports", "expenses.manage": "Manage expenses",
-    "payroll.view": "View payroll", "transport.manage": "Manage transport",
-    "library.manage": "Manage library", "inventory.manage": "Manage inventory",
-    "users.manage": "Manage staff users and roles",
-    "settings.manage": "Manage school settings",
-}
-_VIEW = [k for k in PERMISSION_CATALOG if k.endswith(".view")]
-BUILTIN_ROLE_PERMISSIONS = {
-    "Administrator": sorted(PERMISSION_CATALOG),
-    "Admin": sorted(PERMISSION_CATALOG),
-    "Cashier": sorted(set(_VIEW) | {
-        "students.edit", "fees.collect", "fees.generate", "attendance.mark",
-        "exams.enter", "homework.manage", "notices.publish"}),
-    "Viewer": sorted(_VIEW),
-}
-
-
-def effective_permissions(db: Session, user: User) -> List[str]:
-    """Built-in role permissions union active custom-role permissions."""
-    perms = set(BUILTIN_ROLE_PERMISSIONS.get(user.role, []))
-    rows = (db.query(CustomRole)
-            .join(UserCustomRole, UserCustomRole.custom_role_id == CustomRole.id)
-            .filter(UserCustomRole.user_id == user.id,
-                    CustomRole.school_id == user.school_id,
-                    CustomRole.is_active.is_(True)).all())
-    for role in rows:
-        perms.update(p for p in role.permissions if p in PERMISSION_CATALOG)
-    return sorted(perms)
-
-
-def user_has_permission(db: Session, user: User, permission: str) -> bool:
-    if user.role in ("Administrator", "Admin"):
-        return permission in PERMISSION_CATALOG
-    return permission in effective_permissions(db, user)
+# R1: catalog + matrix live in core.permissions (single source of
+# truth, enforced on every staff request); re-exported here for the
+# existing Phase 7A endpoints/tests that import these names.
+from backend.app.core.permissions import (  # noqa: E402
+    BUILTIN_ROLE_PERMISSIONS, PERMISSION_CATALOG, effective_permissions,
+    user_has_permission)
 
 
 def require_permission(permission: str):
-    """Dependency factory for coordinator use on existing/new endpoints:
+    """Dependency factory enforcing one matrix permission:
 
         @router.post(..., dependencies=[Depends(require_permission("fees.collect"))])
     """
@@ -312,7 +276,7 @@ def _portal_login(db, request, *, model, actor_type, payload, name_of):
                          account_id=account.id, ip_address=ip, user_agent=ua)
     school = db.query(School).filter(School.id == account.school_id).first()
     token = create_access_token({
-        "sub": f"{actor_type}:{account.id}", "typ": actor_type,
+        "sub": f"{actor_type}:{account.id}", "typ": actor_type, "role": actor_type.capitalize(),
         "school_id": account.school_id, "pv": pin_version(account.pin_hash)})
     return {"access_token": token, "token_type": "bearer",
             "name": name_of(db, account), "school_id": account.school_id,
@@ -326,7 +290,8 @@ def _portal_dep(model, actor_type, label):
         if authorization:
             token = authorization.split(" ", 1)[1] if authorization.startswith("Bearer ") else authorization
         payload = decode_access_token(token) if token else None
-        if not payload or payload.get("typ") != actor_type:
+        if not payload or payload.get("typ") != actor_type or (
+                payload.get("role") not in (None, actor_type.capitalize())):
             raise HTTPException(status_code=401, detail=(
                 f"{label} sign-in required. Please sign in with your username and PIN."),
                 headers={"WWW-Authenticate": "Bearer"})
@@ -505,6 +470,8 @@ def teacher_create_homework(payload: TeacherHomeworkCreate,
     db.add(row)
     db.commit()
     db.refresh(row)
+    from backend.app.services import role_flow_service as _flow
+    _flow.safe(_flow.on_homework_assigned, db, account.school_id, row)
     return _homework_dict(row)
 
 
@@ -579,6 +546,9 @@ def teacher_mark_attendance(payload: TeacherAttendanceSubmit,
         row.marked_by = staff.name if staff else account.username
         saved += 1
     db.commit()
+    from backend.app.services import role_flow_service as _flow
+    _flow.safe(_flow.on_attendance_marked, db, account.school_id, payload.date,
+               [(m.student_id, m.status) for m in payload.marks])
     return {"saved": saved, "class_name": payload.class_name,
             "section": payload.section, "date": payload.date}
 

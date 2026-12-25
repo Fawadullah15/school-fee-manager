@@ -31,7 +31,8 @@ def get_current_parent(
 ) -> ParentAccount:
     token = _extract_token(authorization)
     payload = decode_access_token(token) if token else None
-    if not payload or payload.get("typ") != "parent":
+    if not payload or payload.get("typ") != "parent" or (
+            payload.get("role") not in (None, "Parent")):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Parent sign-in required. Please sign in with your phone and PIN.",

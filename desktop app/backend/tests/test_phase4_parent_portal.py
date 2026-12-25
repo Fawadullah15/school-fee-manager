@@ -215,9 +215,9 @@ def test_cross_school_accounts_and_notices_isolated(client, world):
 
 def test_token_types_not_interchangeable(client, world):
     headers_a = _parent_token(client, PHONE_A, "111111")
-    # Parent token on staff endpoint -> 401
+    # Parent token on staff endpoint -> 403 (role separation R1)
     assert client.get("/api/v1/students",
-                      headers=headers_a).status_code == 401
+                      headers=headers_a).status_code == 403
     # Staff token on parent endpoint -> 401
     assert client.get("/api/v1/parent-portal/children",
                       headers=_headers(world["admin"])).status_code == 401

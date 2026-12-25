@@ -27,6 +27,8 @@ from backend.app.schemas.parent_portal import (
     ParentStudentsUpdate,
 )
 from backend.app.services import parent_portal_service as svc
+from backend.app.services import role_flow_service as flow
+from backend.app.models.parent_portal import Notice
 from backend.app.services.audit_service import audit_service
 
 router = APIRouter()
@@ -166,6 +168,9 @@ def create_notice(
     db: Session = Depends(get_db),
 ):
     result = svc.create_notice(db, admin, payload)
+    _notice = db.query(Notice).filter(Notice.id == result.id).first()
+    if _notice is not None:
+        flow.safe(flow.on_notice_published, db, admin.school_id or 1, _notice)
     audit_service.log_event(
         db=db, action="NOTICE_CREATE", module="PARENT_PORTAL",
         username=admin.username, user_id=admin.id,

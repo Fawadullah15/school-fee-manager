@@ -245,7 +245,7 @@ def test_token_type_separation_and_tenant_isolation(client, world):
     # Portal tokens cannot enter each other or staff endpoints.
     assert client.get(f"{P}/student/me", headers=th).status_code == 401
     assert client.get(f"{P}/teacher/me", headers=sh).status_code == 401
-    assert client.get(f"{P}/permissions/me", headers=th).status_code == 401
+    assert client.get(f"{P}/permissions/me", headers=th).status_code == 403
     # Staff token cannot enter portals.
     assert client.get(f"{P}/teacher/me", headers=staff_h).status_code == 401
     assert client.get(f"{P}/student/me", headers=staff_h).status_code == 401

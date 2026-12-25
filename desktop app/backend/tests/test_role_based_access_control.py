@@ -93,7 +93,12 @@ def test_rbac_admin_administration_viewer_matrix():
     # =========================================================================
 
     # Setup fee structure for unique test class
-    heads = client.get("/api/v1/fee-heads").json()
+    heads = client.get("/api/v1/fee-heads", headers=admin_headers).json()
+    if not any(h["name"] == "Tuition Fee" for h in heads):
+        client.post("/api/v1/fee-heads", headers=admin_headers, json={
+            "name": "Tuition Fee", "fee_type": "Recurring",
+            "default_amount": 2500.0})
+        heads = client.get("/api/v1/fee-heads", headers=admin_headers).json()
     t_head = next(h for h in heads if h["name"] == "Tuition Fee")
     class_name = f"ClassRBAC_{ts}"
     client.post(

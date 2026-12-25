@@ -293,7 +293,7 @@ def parent_login(db: Session, payload) -> dict:
     token = create_access_token(
         {
             "sub": f"parent:{parent.id}",
-            "typ": "parent",
+            "typ": "parent", "role": "Parent",
             "school_id": parent.school_id,
             "pv": pin_version(parent.pin_hash),
         }

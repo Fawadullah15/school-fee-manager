@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FeeStatusBreakdown } from "@/components/dashboard/FeeStatusBreakdown";
@@ -26,6 +27,10 @@ import {
   Percent,
   ShieldAlert,
   Receipt,
+  Wallet,
+  CalendarCheck2,
+  CalendarOff,
+  UserPlus,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -128,6 +133,52 @@ export default function DashboardPage() {
 
           </div>
         </div>
+
+        {/* ── R3 Admin home: money + today strip (existing summary data,
+            quick actions only — no new API, no route changes) ── */}
+        <section className="card" style={{ padding: "1.1rem 1.25rem" }} aria-label="Today at school">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap", marginBottom: "0.9rem" }}>
+            <h2 style={{ fontSize: "1.05rem" }}>
+              {language === "ur" ? "آج اسکول میں" : "Today at school"}
+            </h2>
+            <span style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>
+              {language === "ur" ? "جمع شدہ" : "Collected"}:{" "}
+              <strong style={{ color: "var(--color-text)" }}>{summaryData?.collected?.formatted_value || "Rs. 0"}</strong>
+              {" · "}
+              {language === "ur" ? "بقایا" : "Remaining dues"}:{" "}
+              <strong style={{ color: "var(--color-text)" }}>{summaryData?.remaining?.formatted_value || "Rs. 0"}</strong>
+              {" · "}
+              {language === "ur" ? "آج کی ادائیگیاں" : "Payments today"}:{" "}
+              <strong style={{ color: "var(--color-text)" }}>
+                {(summaryData?.recent_payments || []).filter(
+                  (p) => p.date?.slice(0, 10) === new Date().toISOString().slice(0, 10),
+                ).length}
+              </strong>
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+            <Link href="/fee-submission" className="btn btn-primary">
+              <Wallet size={16} aria-hidden="true" />
+              {language === "ur" ? "فیس وصول کریں" : "Collect fee"}
+            </Link>
+            <Link href="/attendance" className="btn btn-secondary">
+              <CalendarCheck2 size={16} aria-hidden="true" />
+              {language === "ur" ? "حاضری" : "Attendance"}
+            </Link>
+            <Link href="/leave" className="btn btn-secondary">
+              <CalendarOff size={16} aria-hidden="true" />
+              {language === "ur" ? "چھٹی کی درخواستیں" : "Leave requests"}
+            </Link>
+            <Link href="/admissions" className="btn btn-secondary">
+              <UserPlus size={16} aria-hidden="true" />
+              {language === "ur" ? "داخلے" : "Admissions"}
+            </Link>
+            <Link href="/dues" className="btn btn-outline">
+              <Clock size={16} aria-hidden="true" />
+              {language === "ur" ? "بقایاجات" : "Dues"}
+            </Link>
+          </div>
+        </section>
 
         {/* ── 8 Summary Metric Cards (2 Rows of 4 Cards) ── */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>

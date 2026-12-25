@@ -245,7 +245,11 @@ def test_module_toggle_enforced(client, world):
 def test_private_chat_channel_hidden(client, world):
     cashier = _h(world["users"]["cashier"])
     viewer = _h(world["users"]["viewer"])
-    r = client.post("/api/v1/chat/channels", headers=cashier, json={
+    admin = _h(world["users"]["admin"])
+    # Cashier has no chat in the role matrix (fees only).
+    assert client.post("/api/v1/chat/channels", headers=cashier, json={
+        "name": f"AS Cashier {S}"}).status_code == 403
+    r = client.post("/api/v1/chat/channels", headers=admin, json={
         "name": f"AS Private {S}", "is_private": True})
     assert r.status_code == 201, r.text
     channel_id = r.json()["id"]
@@ -256,7 +260,7 @@ def test_private_chat_channel_hidden(client, world):
                    headers=viewer)
     assert r.status_code == 404
     r = client.post(f"/api/v1/chat/channels/{channel_id}/messages",
-                    headers=cashier, json={"file_url": "//evil.example/x"})
+                    headers=admin, json={"file_url": "//evil.example/x"})
     assert r.status_code == 422
 
 

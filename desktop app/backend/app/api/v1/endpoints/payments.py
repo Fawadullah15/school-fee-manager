@@ -21,6 +21,7 @@ from backend.app.schemas.payment import (
 )
 
 from backend.app.services.payment_service import payment_service
+from backend.app.services import role_flow_service as flow
 
 router = APIRouter()
 
@@ -42,9 +43,13 @@ def record_payment(
     db: Session = Depends(get_db),
 ) -> PaymentResponse:
     recorder_name = current_user.username if current_user else "Staff"
-    return payment_service.record_payment(
+    result = payment_service.record_payment(
         db=db, payment_in=payment_in, recorded_by=recorder_name,
         idempotency_key=idempotency_key)
+    flow.safe(flow.on_payment_received, db,
+              (current_user.school_id if current_user else None) or 1,
+              result.id)
+    return result
 
 
 @router.get(

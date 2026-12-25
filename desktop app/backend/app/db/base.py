@@ -46,6 +46,7 @@ from backend.app.models.phase7c import TimetableGenerationRun, BehaviourRecord, 
 from backend.app.models.phase7d import ChartAccount, JournalEntry, JournalLine, EmailTemplate, EmailQueueItem, ChatChannel, ChatMessage, FrontOfficeLog, StoreProduct, StoreSale, StoreSaleItem, HostelDorm, HostelRoom, HostelAllocation, ReportDefinition, BackupSchedule, ApiKey, HelpArticle
 from backend.app.models.phase6c import LibraryBook, LibraryMember, LibraryIssue, InventoryCategory, InventorySupplier, InventoryItem, InventoryMovement
 from backend.app.models.hardening import PaymentIdempotencyKey, BackgroundJob, BackupSnapshot
+from backend.app.models.role_separation import NoticeRead, OfficeChatThread, OfficeChatMessage
 
 __all__ = [
     "Base",
@@ -93,5 +94,6 @@ __all__ = [
     "TeacherAccount","StudentAccount","TeacherClassAssignment","CustomRole","UserCustomRole","LoginAttemptLog","IpFilterSetting","IpAccessRule","ThemeSetting","ReportLayoutSetting","ModuleToggle","WebsiteProfile","WebsiteSection","CustomFieldDefinition","CustomFieldValue","AdmissionApplication","Enquiry","EnquiryFollowUp","TimetableGenerationRun","BehaviourRecord","QuestionBankItem","GeneratedPaper","OnlineExam","OnlineExamAttempt","ChartAccount","JournalEntry","JournalLine","EmailTemplate","EmailQueueItem","ChatChannel","ChatMessage","FrontOfficeLog","StoreProduct","StoreSale","StoreSaleItem","HostelDorm","HostelRoom","HostelAllocation","ReportDefinition","BackupSchedule","ApiKey","HelpArticle",
     "LibraryBook","LibraryMember","LibraryIssue","InventoryCategory","InventorySupplier","InventoryItem","InventoryMovement",
     "PaymentIdempotencyKey","BackgroundJob","BackupSnapshot",
+    "NoticeRead","OfficeChatThread","OfficeChatMessage",
 ]
 

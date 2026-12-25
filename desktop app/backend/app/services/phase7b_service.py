@@ -589,8 +589,14 @@ def convert_admission(db, school_id, admission_id, data: dict) -> dict:
     row.status = "Converted"
     row.converted_student_id = student.id
     db.commit(); db.refresh(row); db.refresh(student)
+    # Role separation R4: auto credentials + welcome notice + first
+    # voucher hook. Best-effort: conversion itself already committed.
+    from backend.app.services import role_flow_service as _flow
+    chain = _flow.safe(_flow.on_admission_converted, db, school_id,
+                       student.id, student.admission_date) or {}
     return {"admission": admission_dict(row), "already_converted": False,
-            "student_id": student.id, "student_code": student.student_id}
+            "student_id": student.id, "student_code": student.student_id,
+            **chain}
 
 
 def admission_letter_pdf(db, school_id, admission_id) -> bytes:
