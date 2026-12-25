@@ -377,12 +377,20 @@ def test_cron_endpoint_disabled_without_secret(monkeypatch):
 
 # -------------------------------------------------------------- migration
 def test_migration_016_is_single_head():
+    # Head-tolerant: later phases add migrations (017_role_separation, ...)
+    # so assert a single head at or beyond 016, with 016 in its ancestry,
+    # instead of pinning the exact head revision.
     from alembic.config import Config
     from alembic.script import ScriptDirectory
     backend_dir = Path(__file__).resolve().parent.parent
     cfg = Config(str(backend_dir / "alembic.ini"))
     cfg.set_main_option("script_location", str(backend_dir / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["016_idempotency"]
+    heads = script.get_heads()
+    assert len(heads) == 1, f"expected a single migration head, got {heads}"
+    head = heads[0]
+    assert int(head.split("_", 1)[0]) >= 16
+    ancestry = [rev.revision for rev in script.walk_revisions("base", head)]
+    assert "016_idempotency" in ancestry
     rev = script.get_revision("016_idempotency")
     assert rev.down_revision == "015_theme_tokens"
