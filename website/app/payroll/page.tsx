@@ -43,10 +43,11 @@ export default function PayrollPage() {
 
   return (
     <AppShell>
-      <h1>Staff Payroll</h1>
+      <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
+      <h1 className="text-2xl font-bold">Staff Payroll</h1>
       <p>Staff records, salary structure and monthly payroll. Finalizing a payroll adds it to Expenses automatically.</p>
       {msg && <p role="status">{msg}</p>}
-      <h2>Add Staff</h2>
+      <section className="border rounded bg-white p-4 space-y-3"><h2>Add Staff</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input style={input} placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input style={input} placeholder="Designation" value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
@@ -58,7 +59,8 @@ export default function PayrollPage() {
       <ul>{staff.filter((s) => s.is_active).map((s) => (
         <li key={s.id}><b>{s.name}</b> ({s.designation}) · Basic {formatCurrency(s.basic_salary)} + Allowances {formatCurrency(s.allowances)} − Deductions {formatCurrency(s.deductions)} = <b>{formatCurrency(s.net_salary)}</b></li>
       ))}</ul>
-      <h2>Monthly Payroll</h2>
+      </section>
+      <section className="border rounded bg-white p-4 space-y-3"><h2>Monthly Payroll</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input style={input} type="number" aria-label="Year" value={period.payroll_year} onChange={(e) => setPeriod({ ...period, payroll_year: Number(e.target.value) })} />
         <input style={input} type="number" aria-label="Month" min={1} max={12} value={period.payroll_month} onChange={(e) => setPeriod({ ...period, payroll_month: Number(e.target.value) })} />
@@ -76,6 +78,8 @@ export default function PayrollPage() {
           )}
         </div>
       ))}
+      </section>
+      </div>
     </AppShell>
   );
 }

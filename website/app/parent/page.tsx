@@ -47,17 +47,17 @@ const STATUS_KEYS: Record<string, TranslationKey> = {
 };
 
 const card: React.CSSProperties = {
-  background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12,
+  background: "#fff", border: "1px solid var(--color-border)", borderRadius: 12,
   padding: 16, marginBottom: 16,
 };
 const input: React.CSSProperties = {
   display: "block", width: "100%", minHeight: 44, margin: "6px 0 12px",
-  padding: "8px 10px", border: "1px solid #CBD5E1", borderRadius: 8,
+  padding: "8px 10px", border: "1px solid var(--color-border-hover)", borderRadius: 8,
   fontSize: 16, boxSizing: "border-box",
 };
 const button: React.CSSProperties = {
   minHeight: 44, padding: "8px 16px", borderRadius: 8, border: "none",
-  background: "#2563EB", color: "#fff", cursor: "pointer", fontWeight: 600,
+  background: "var(--color-primary)", color: "#fff", cursor: "pointer", fontWeight: 600,
 };
 const rs = (n: number) => `Rs ${n.toLocaleString("en-PK")}`;
 
@@ -209,12 +209,12 @@ export default function ParentPortalPage() {
           type="button"
           onClick={toggleLanguage}
           aria-label={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
-          style={{ ...button, background: "#0F766E", whiteSpace: "nowrap" }}
+          style={{ ...button, background: "var(--color-primary)", whiteSpace: "nowrap" }}
         >
           {language === "ur" ? "English" : "اردو"}
         </button>
       </div>
-      <p style={{ color: "#475569", marginTop: 0 }}>
+      <p style={{ color: "var(--color-text-secondary)", marginTop: 0 }}>
         {token
           ? `${schoolName} — ${t("parentWelcome")}, ${parentName}. ${t("parentIntro")}`
           : t("parentSignInIntro")}
@@ -244,14 +244,14 @@ export default function ParentPortalPage() {
           <button style={button} type="submit" disabled={busy}>
             {busy ? t("signingIn") : t("signInButton")}
           </button>
-          <p style={{ color: "#64748B", fontSize: 13, marginBottom: 0 }}>
+          <p style={{ color: "var(--color-text-secondary)", fontSize: 13, marginBottom: 0 }}>
             {t("installAppHint")}
           </p>
         </form>
       ) : (
         <>
           <div style={{ textAlign: "end", marginBottom: 12 }}>
-            <button style={{ ...button, background: "#64748B" }} onClick={logout}>
+            <button style={{ ...button, background: "var(--color-text-secondary)" }} onClick={logout}>
               {t("signOut")}
             </button>
           </div>
@@ -281,7 +281,7 @@ export default function ParentPortalPage() {
               <h3 style={{ marginTop: 0 }}>{detail.child.name} — {t("feeHistory")}</h3>
               {detail.fees.length === 0 && <p>{t("noFeeRecords")}</p>}
               {detail.fees.map((fee, i) => (
-                <div key={i} style={{ borderBottom: "1px solid #E2E8F0", padding: "8px 0" }}>
+                <div key={i} style={{ borderBottom: "1px solid var(--color-border)", padding: "8px 0" }}>
                   <strong>{fee.billing_period}</strong> — {fee.status}
                   {fee.due_date ? ` · ${t("due")} ${fee.due_date}` : ""}
                   <div>{t("totalFee")} {rs(fee.total_due)} · {t("paid")} {rs(fee.paid_amount)} · {t("balance")} {rs(fee.balance)}</div>
@@ -290,7 +290,7 @@ export default function ParentPortalPage() {
               <h3>{t("paymentReceipts")}</h3>
               {detail.payments.length === 0 && <p>{t("noPaymentsYet")}</p>}
               {detail.payments.map((p, i) => (
-                <div key={i} style={{ borderBottom: "1px solid #E2E8F0", padding: "8px 0" }}>
+                <div key={i} style={{ borderBottom: "1px solid var(--color-border)", padding: "8px 0" }}>
                   {p.receipt_number} · {p.payment_date} · {p.payment_method} ·{" "}
                   <strong>{rs(p.amount)}</strong>
                   {p.is_reversed ? ` (${t("reversed")})` : ""}
@@ -305,7 +305,7 @@ export default function ParentPortalPage() {
             <div key={hw.id} style={card}>
               <strong>{hw.subject}</strong>
               {hw.title ? ` — ${hw.title}` : ""}
-              <div style={{ color: "#64748B", fontSize: 13, margin: "4px 0" }}>
+              <div style={{ color: "var(--color-text-secondary)", fontSize: 13, margin: "4px 0" }}>
                 {hw.class_name}{hw.section ? ` ${hw.section}` : ""} · {hw.homework_date}
                 {hw.due_date ? ` · ${t("dueDate")}: ${hw.due_date}` : ""}
                 {hw.for_children.length
@@ -355,7 +355,7 @@ export default function ParentPortalPage() {
             <div key={application.id} style={card}>
               <strong>{application.student_name}</strong> —{" "}
               {t(STATUS_KEYS[application.status] || "pending")}
-              <div style={{ color: "#64748B", fontSize: 13, margin: "4px 0" }}>
+              <div style={{ color: "var(--color-text-secondary)", fontSize: 13, margin: "4px 0" }}>
                 {application.start_date} {t("to")} {application.end_date}
               </div>
               <p style={{ whiteSpace: "pre-wrap", margin: "4px 0" }}>
@@ -368,7 +368,7 @@ export default function ParentPortalPage() {
               )}
               {application.status === "Pending" && (
                 <button
-                  style={{ ...button, background: "#64748B", marginTop: 8 }}
+                  style={{ ...button, background: "var(--color-text-secondary)", marginTop: 8 }}
                   onClick={() => cancelLeave(application)}
                 >
                   {t("cancelApplication")}
@@ -382,7 +382,7 @@ export default function ParentPortalPage() {
           {notices.map((notice) => (
             <div key={notice.id} style={card}>
               <strong>{notice.title}</strong>
-              <div style={{ color: "#64748B", fontSize: 13, margin: "4px 0" }}>
+              <div style={{ color: "var(--color-text-secondary)", fontSize: 13, margin: "4px 0" }}>
                 {notice.audience === "class" ? `${t("forClass")} ${notice.class_name}` : t("forAllParents")}
                 {notice.published_at
                   ? ` · ${new Date(notice.published_at).toLocaleDateString("en-PK")}` : ""}

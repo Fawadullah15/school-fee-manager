@@ -9,6 +9,8 @@ import {
   updateSchoolProfile,
   uploadSchoolLogo,
   removeSchoolLogo,
+  getReceiptSettings,
+  updateReceiptSettings,
 } from "@/lib/api";
 import { SchoolProfile } from "@/types/auth";
 import { School, MapPin, Phone, Globe, Upload, Trash2, Save, Coins } from "lucide-react";
@@ -104,11 +106,29 @@ export function SchoolProfileForm() {
     }
   };
 
+
+  // Keep receipt/branding settings in sync so name, contact details,
+  // footer and logo are identical on receipts, sidebar and reports.
+  const syncReceiptSettings = async (patch: Record<string, unknown>) => {
+    try {
+      const current = await getReceiptSettings();
+      await updateReceiptSettings({ ...current, ...patch } as any);
+    } catch (e) { console.warn("Receipt settings sync failed:", e); }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     try {
       const updated = await updateSchoolProfile(profile);
+      await syncReceiptSettings({
+        school_name: profile.school_name,
+        school_address: profile.address,
+        school_phone: profile.phone,
+        school_email: profile.email,
+        school_website: profile.website,
+        receipt_footer: profile.receipt_footer,
+      });
       setProfile(updated);
       success("Profile Saved", "School profile updated successfully.");
     } catch (err: any) {
@@ -133,6 +153,7 @@ export function SchoolProfileForm() {
     reader.onload = async () => {
       try {
         const updated = await uploadSchoolLogo(reader.result as string);
+        await syncReceiptSettings({ logo_data_url: reader.result as string });
         setProfile(updated);
         success("Logo Uploaded", "Official logo uploaded successfully.");
       } catch (err: any) {
@@ -145,6 +166,7 @@ export function SchoolProfileForm() {
   const handleRemoveLogo = async () => {
     try {
       const updated = await removeSchoolLogo();
+      await syncReceiptSettings({ logo_data_url: null });
       setProfile(updated);
       info("Logo Removed", "Official logo removed.");
     } catch (err: any) {

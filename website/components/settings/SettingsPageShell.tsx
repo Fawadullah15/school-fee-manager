@@ -67,12 +67,12 @@ export function SettingsPageShell({
       {/* ── Page Header Banner ── */}
       <div
         style={{
-          background: `linear-gradient(135deg, ${accentColor} 0%, ${accentColor}cc 100%)`,
+          background: "linear-gradient(135deg, var(--color-sidebar) 0%, color-mix(in srgb, var(--color-primary) 72%, var(--color-sidebar)) 100%)",
           borderRadius: "var(--radius-lg)",
           padding: "1.75rem 2rem",
           position: "relative",
           overflow: "hidden",
-          boxShadow: `0 4px 24px ${accentColor}30`,
+          boxShadow: "var(--shadow-md)",
         }}
       >
         {/* Decorative rings */}
@@ -126,7 +126,7 @@ export function SettingsPageShell({
                     </h1>
                     <span style={{
                       fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: accentColor,
+                      textTransform: "uppercase", color: "var(--color-primary)",
                       background: "#fff", padding: "2px 8px",
                       borderRadius: "var(--radius-full)", whiteSpace: "nowrap",
                     }}>

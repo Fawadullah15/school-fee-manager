@@ -50,11 +50,14 @@ class ThemeSetting(TenantMixin, _Timestamps, Base):
     __tablename__ = "theme_settings"
     __table_args__ = (UniqueConstraint("school_id", name="uq_theme_school"),)
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    primary_color = Column(String(7), default="#1d4ed8", nullable=False)
-    secondary_color = Column(String(7), default="#0f766e", nullable=False)
-    accent_color = Column(String(7), default="#f59e0b", nullable=False)
-    background_color = Column(String(7), default="#ffffff", nullable=False)
-    text_color = Column(String(7), default="#111827", nullable=False)
+    primary_color = Column(String(7), default="#101114", nullable=False)
+    secondary_color = Column(String(7), default="#eef0f3", nullable=False)
+    accent_color = Column(String(7), default="#93c5fd", nullable=False)
+    background_color = Column(String(7), default="#f6f7f9", nullable=False)
+    text_color = Column(String(7), default="#141519", nullable=False)
+    # JSON object: extended whole-site tokens (sidebar, card, charts,
+    # radius, hover). Empty = Mono Pastel reference defaults.
+    tokens_json = Column(Text, default="{}", nullable=False)
     font_family = Column(String(80), default="Inter", nullable=False)
     logo_url = Column(String(500), nullable=True)
     dark_mode_default = Column(Boolean, default=False, nullable=False)

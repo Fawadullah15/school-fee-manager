@@ -7,17 +7,17 @@ import React, { useCallback, useEffect, useState } from "react";
 import { portalFetch, studentLogin } from "@/lib/phase7a-api";
 
 const card: React.CSSProperties = {
-  background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12,
+  background: "#fff", border: "1px solid var(--color-border)", borderRadius: 12,
   padding: 16, marginBottom: 16,
 };
 const input: React.CSSProperties = {
   display: "block", width: "100%", minHeight: 44, margin: "6px 0 12px",
-  padding: "8px 10px", border: "1px solid #CBD5E1", borderRadius: 8,
+  padding: "8px 10px", border: "1px solid var(--color-border-hover)", borderRadius: 8,
   fontSize: 16, boxSizing: "border-box",
 };
 const button: React.CSSProperties = {
   minHeight: 44, padding: "8px 16px", borderRadius: 8, border: "none",
-  background: "#2563EB", color: "#fff", cursor: "pointer", fontWeight: 600,
+  background: "var(--color-primary)", color: "#fff", cursor: "pointer", fontWeight: 600,
 };
 const rs = (n: number) => `Rs ${(n || 0).toLocaleString("en-PK")}`;
 
@@ -105,7 +105,7 @@ export default function StudentPortalPage() {
         <h1 style={{ fontSize: 24 }}>
           {me ? `${me.name} — ${me.class_name}${me.section ? ` (${me.section})` : ""}` : "Student Portal"}
         </h1>
-        <button style={{ ...button, background: "#F1F5F9", color: "#0F172A" }}
+        <button style={{ ...button, background: "var(--color-surface)", color: "var(--color-sidebar)" }}
           onClick={logout}>Sign out</button>
       </div>
       {error && <p role="alert" style={{ color: "#B91C1C" }}>{error}</p>}

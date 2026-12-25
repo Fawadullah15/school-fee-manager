@@ -7,8 +7,8 @@ import type { CSSProperties } from "react";
  * Static by design: no client hooks, no data fetching, no external images,
  * so it can be prerendered / statically exported with the rest of the site.
  * Styling follows the existing site conventions (inline styles + the
- * palette tokens from app/globals.css: primary #2563EB, navy #0F172A,
- * surface #F8FAFC, border #E2E8F0). There is no Tailwind in this project.
+ * palette tokens from app/globals.css: primary var(--color-primary), navy var(--color-sidebar),
+ * surface var(--color-surface-soft), border var(--color-border)). There is no Tailwind in this project.
  *
  * Honesty rules for this page:
  * - No prices, results, savings, or partnership claims.
@@ -30,15 +30,15 @@ export const metadata: Metadata = {
 export const dynamic = "force-static";
 
 const colors = {
-  primary: "#2563EB",
-  primaryHover: "#1D4ED8",
-  navy: "#0F172A",
-  surface: "#F8FAFC",
+  primary: "var(--color-primary)",
+  primaryHover: "var(--color-primary-hover)",
+  navy: "var(--color-sidebar)",
+  surface: "var(--color-surface-soft)",
   card: "#FFFFFF",
-  border: "#E2E8F0",
-  text: "#0F172A",
-  textSecondary: "#64748B",
-  accent: "#06B6D4",
+  border: "var(--color-border)",
+  text: "var(--color-sidebar)",
+  textSecondary: "var(--color-text-secondary)",
+  accent: "var(--color-accent)",
   success: "#16A34A",
 };
 
@@ -192,7 +192,7 @@ export default function LandingPage() {
       <header
         style={{
           backgroundColor: colors.navy,
-          color: "#F8FAFC",
+          color: "var(--color-surface-soft)",
           padding: "1rem 0",
         }}
       >
@@ -211,16 +211,16 @@ export default function LandingPage() {
             aria-label="Landing"
             style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}
           >
-            <a href="#features" style={{ color: "#E2E8F0" }}>
+            <a href="#features" style={{ color: "var(--color-border)" }}>
               Features
             </a>
-            <a href="#how-it-works" style={{ color: "#E2E8F0" }}>
+            <a href="#how-it-works" style={{ color: "var(--color-border)" }}>
               How it works
             </a>
-            <a href="#demo" style={{ color: "#E2E8F0" }}>
+            <a href="#demo" style={{ color: "var(--color-border)" }}>
               Demo &amp; guide
             </a>
-            <a href="#contact" style={{ color: "#E2E8F0" }}>
+            <a href="#contact" style={{ color: "var(--color-border)" }}>
               Contact
             </a>
           </nav>
@@ -371,20 +371,20 @@ export default function LandingPage() {
               ...card,
               backgroundColor: colors.navy,
               borderColor: colors.navy,
-              color: "#F8FAFC",
+              color: "var(--color-surface-soft)",
               padding: "2rem",
             }}
           >
             <h2 style={{ ...h2, color: "#FFFFFF" }}>
               Want this for your school?
             </h2>
-            <p style={{ color: "#CBD5E1", maxWidth: 640, margin: "0 0 1.25rem" }}>
+            <p style={{ color: "var(--color-border-hover)", maxWidth: 640, margin: "0 0 1.25rem" }}>
               Tell us your school name, city and roughly how many students you
               have, and we will explain the next steps. Pricing is shared on
               request — nothing is charged from this page.
             </p>
             {/* Placeholder contact details: replace before publishing. */}
-            <p style={{ margin: "0 0 1.25rem", color: "#E2E8F0" }}>
+            <p style={{ margin: "0 0 1.25rem", color: "var(--color-border)" }}>
               Contact: [name / phone / WhatsApp / email — to be added]
             </p>
             <a

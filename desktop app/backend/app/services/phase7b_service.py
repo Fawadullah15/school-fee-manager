@@ -80,11 +80,40 @@ def _singleton(db, model, school_id):
     return row
 
 
+# Extended whole-site theme tokens (Appearance & Theme editor).
+# Values are hex colours except radius_px (number). Anything else is
+# dropped server-side so a bad payload can never break the UI.
+THEME_TOKEN_KEYS = {
+    "primary_hover_color", "sidebar_color", "sidebar_active_color",
+    "card_color", "chart_pink", "chart_blue", "chart_green",
+    "chart_lavender", "chart_amber",
+}
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _clean_tokens(raw):
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for k, v in raw.items():
+        if k in THEME_TOKEN_KEYS and isinstance(v, str) and _HEX_RE.match(v):
+            out[k] = v.lower()
+        elif k == "radius_px" and isinstance(v, (int, float)) and 0 <= v <= 40:
+            out[k] = int(v)
+    return out
+
+
 def theme_dict(row):
-    return {k: getattr(row, k) for k in (
+    try:
+        tokens = _clean_tokens(json.loads(getattr(row, "tokens_json", None) or "{}"))
+    except ValueError:
+        tokens = {}
+    d = {k: getattr(row, k) for k in (
         "primary_color", "secondary_color", "accent_color",
         "background_color", "text_color", "font_family", "logo_url",
         "dark_mode_default", "school_id")}
+    d["tokens"] = tokens
+    return d
 
 
 def get_theme(db, school_id):
@@ -94,7 +123,11 @@ def get_theme(db, school_id):
 def update_theme(db, school_id, data: dict):
     row = _singleton(db, ThemeSetting, school_id)
     for k, v in data.items():
-        if v is not None:
+        if v is None:
+            continue
+        if k == "tokens":
+            row.tokens_json = json.dumps(_clean_tokens(v))
+        else:
             setattr(row, k, v)
     db.commit(); db.refresh(row)
     return theme_dict(row)

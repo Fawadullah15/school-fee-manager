@@ -40,10 +40,11 @@ export default function TransportPage() {
 
   return (
     <AppShell>
-      <h1>Transport</h1>
+      <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
+      <h1 className="text-2xl font-bold">Transport</h1>
       <p>Routes, vehicles and student assignments. Assigned students are charged the monthly transport fee automatically during fee generation.</p>
       {msg && <p role="status">{msg}</p>}
-      <h2>Add Vehicle</h2>
+      <section className="border rounded bg-white p-4 space-y-3"><h2>Add Vehicle</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input style={input} placeholder="Registration number" value={vehicle.registration_number} onChange={(e) => setVehicle({ ...vehicle, registration_number: e.target.value })} />
         <input style={input} placeholder="Driver name" value={vehicle.driver_name} onChange={(e) => setVehicle({ ...vehicle, driver_name: e.target.value })} />
@@ -51,7 +52,8 @@ export default function TransportPage() {
         <button style={btn} onClick={() => post("/transport/vehicles", vehicle, "Vehicle added.")}>Add Vehicle</button>
       </div>
       <ul>{vehicles.map((v) => <li key={v.id}>{v.registration_number} · {v.vehicle_type} · {v.capacity} seats{v.driver_name ? ` · ${v.driver_name}` : ""}</li>)}</ul>
-      <h2>Add Route</h2>
+      </section>
+      <section className="border rounded bg-white p-4 space-y-3"><h2>Add Route</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <input style={input} placeholder="Route name" value={route.name} onChange={(e) => setRoute({ ...route, name: e.target.value })} />
         <input style={input} placeholder="From" value={route.start_point} onChange={(e) => setRoute({ ...route, start_point: e.target.value })} />
@@ -60,7 +62,8 @@ export default function TransportPage() {
         <button style={btn} onClick={() => post("/transport/routes", route, "Route added.")}>Add Route</button>
       </div>
       <ul>{routes.map((r) => <li key={r.id}><b>{r.name}</b> {r.start_point} → {r.end_point} · {formatCurrency(r.monthly_fee)}/month · {r.assigned_students} students</li>)}</ul>
-      <h2>Assign Student</h2>
+      </section>
+      <section className="border rounded bg-white p-4 space-y-3"><h2>Assign Student</h2>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <select style={input} aria-label="Student" value={assign.student_id} onChange={(e) => setAssign({ ...assign, student_id: Number(e.target.value) })}>
           <option value={0}>Select student</option>
@@ -74,6 +77,8 @@ export default function TransportPage() {
         <button style={btn} onClick={() => post("/transport/assignments", assign, "Student assigned.")}>Assign</button>
       </div>
       <ul>{assignments.map((a) => <li key={a.id}>{a.student_name} · {a.route_name}{a.pickup_stop ? ` · ${a.pickup_stop}` : ""} · {formatCurrency(a.monthly_fee)}/month</li>)}</ul>
+      </section>
+      </div>
     </AppShell>
   );
 }

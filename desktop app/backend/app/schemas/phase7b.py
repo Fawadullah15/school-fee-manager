@@ -17,12 +17,14 @@ class ThemeUpdate(BaseModel):
     font_family: Optional[str] = Field(None, min_length=1, max_length=80)
     logo_url: Optional[str] = Field(None, max_length=500)
     dark_mode_default: Optional[bool] = None
+    tokens: Optional[Dict[str, Any]] = None
 
 
 class ThemeResponse(BaseModel):
     primary_color: str; secondary_color: str; accent_color: str
     background_color: str; text_color: str; font_family: str
     logo_url: Optional[str] = None; dark_mode_default: bool; school_id: int
+    tokens: Dict[str, Any] = {}
 
 
 class ReportLayoutUpdate(BaseModel):

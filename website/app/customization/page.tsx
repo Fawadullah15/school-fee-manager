@@ -12,8 +12,6 @@ import {
 } from "@/lib/phase7b-api";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
-const COLORS = ["primary_color", "secondary_color", "accent_color",
-  "background_color", "text_color"] as const;
 const FIELD_TYPES = ["text", "number", "date", "boolean", "select", "textarea"];
 
 export default function CustomizationPage() {
@@ -45,33 +43,25 @@ export default function CustomizationPage() {
       <div className="p-4 max-w-4xl mx-auto">
         <h1 className="text-2xl font-bold">Customization</h1>
 
-        {theme && (
-          <section className="border rounded p-4 mt-4">
-            <h2 className="font-semibold">Theme colours</h2>
-            <div className="flex flex-wrap gap-3 mt-2">
-              {COLORS.map((k) => (
-                <label key={k} className="text-sm">{k.replace("_color", "")}
-                  <span className="flex items-center gap-2 mt-1">
-                    <input type="color" className="min-h-[44px] w-14"
-                      value={theme[k]}
-                      onChange={(e) => setTheme({ ...theme, [k]: e.target.value })} />
-                    <code>{theme[k]}</code></span>
-                </label>
+        <section className="border rounded bg-white p-4 mt-4">
+          <h2 className="font-semibold">Whole-website theme</h2>
+          <p className="text-sm mt-1">
+            Colours for every page and portal — buttons, sidebar, page
+            background, cards, text and charts — are controlled from one
+            place, with presets, live preview and contrast checks.
+          </p>
+          {theme && (
+            <div className="flex flex-wrap gap-2 mt-3" aria-hidden="true">
+              {[theme.primary_color, theme.secondary_color, theme.accent_color,
+                theme.background_color, theme.text_color].map((c, i) => (
+                <span key={i} style={{ width: 34, height: 34, borderRadius: 9999,
+                  background: c, border: "1px solid var(--color-border)" }} />
               ))}
             </div>
-            <div className="rounded p-3 mt-3" style={{
-              background: theme.background_color, color: theme.text_color,
-              border: `2px solid ${theme.primary_color}` }}>
-              Preview — <span style={{ color: theme.primary_color }}>
-                Primary</span> · <span style={{ color: theme.secondary_color }}>
-                Secondary</span> · <span style={{ color: theme.accent_color }}>
-                Accent</span>
-            </div>
-            <Button className="mt-3 min-h-[48px]"
-              onClick={() => act(() => updateTheme(theme), "Theme saved")}>
-              Save theme</Button>
-          </section>
-        )}
+          )}
+          <a href="/settings/appearance" className="btn btn-primary mt-3">
+            Open Appearance &amp; Theme editor</a>
+        </section>
 
         {layout && (
           <section className="border rounded p-4 mt-4">

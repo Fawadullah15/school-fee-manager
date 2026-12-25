@@ -9,6 +9,7 @@ export interface ThemeSettings {
   primary_color: string; secondary_color: string; accent_color: string;
   background_color: string; text_color: string; font_family: string;
   logo_url?: string | null; dark_mode_default: boolean; school_id: number;
+  tokens?: Record<string, string | number>;
 }
 export interface ReportLayout {
   layout: string; paper_size: string; orientation: string;
