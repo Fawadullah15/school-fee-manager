@@ -24,6 +24,17 @@ from backend.app.models.user import User
 
 SUFFIX = uuid.uuid4().hex[:8]
 
+def _current_alembic_head():
+    """Head revision from the migration scripts (never hard-code it:
+    later phases add revisions and the drill must land on the real head)."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    backend_dir = Path(__file__).resolve().parent.parent
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    return ScriptDirectory.from_config(cfg).get_current_head()
+
+
 
 def _headers(user):
     return {"Authorization": f"Bearer {create_access_token({'sub': user.username})}"}
@@ -241,4 +252,5 @@ def test_migration_backfills_existing_data(tmp_path):
         )).scalar() == "Default School"
         assert conn.execute(text(
             "SELECT version_num FROM alembic_version"
-        )).scalar() == "011_phase5"
+        )).scalar() == _current_alembic_head()
+        assert int(_current_alembic_head().split("_")[0]) >= 7

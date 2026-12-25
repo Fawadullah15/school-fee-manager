@@ -395,10 +395,30 @@ def test_id_cards_student_staff_and_bulk_print(client, world):
 # Admit cards
 # ---------------------------------------------------------------------------
 
-def test_admit_cards_bulk_generate_and_print(client, world):
+def test_admit_cards_bulk_generate_and_print(client, db, world):
+    # Dedicated term/class/students: the shared test database also holds
+    # "Class 1" section "A" students created by earlier test modules, and
+    # bulk generation correctly includes every active student in the
+    # class/section — so this test must not reuse the shared class.
+    class_name = f"AdmitClass{SUFFIX}"
+    term = ExamTerm(school_id=1, name=f"Admit Term {SUFFIX}",
+                    academic_year="2026-27", is_active=True)
+    db.add(term)
+    db.commit()
+    db.refresh(term)
+    db.add_all([
+        ExamSubject(school_id=1, exam_term_id=term.id,
+                    class_name=class_name, name="Mathematics"),
+        ExamSubject(school_id=1, exam_term_id=term.id,
+                    class_name=class_name, name="English"),
+    ])
+    db.commit()
+    _make_student(db, 1, "AD1", class_name, "A")
+    _make_student(db, 1, "AD2", class_name, "A")
+    _make_student(db, 1, "AD3", class_name, "B")  # other section: excluded
     bulk = client.post("/api/v1/admit-cards/bulk", headers=_admin(world),
-                       json={"exam_term_id": world["term_a"],
-                             "class_name": "Class 1", "section": "A",
+                       json={"exam_term_id": term.id,
+                             "class_name": class_name, "section": "A",
                              "room": "Room 5", "roll_prefix": "R-",
                              "roll_start": 101})
     assert bulk.status_code == 201, bulk.text
@@ -412,8 +432,8 @@ def test_admit_cards_bulk_generate_and_print(client, world):
 
     # Re-generating updates in place (no duplicates).
     again = client.post("/api/v1/admit-cards/bulk", headers=_admin(world),
-                        json={"exam_term_id": world["term_a"],
-                              "class_name": "Class 1", "section": "A",
+                        json={"exam_term_id": term.id,
+                              "class_name": class_name, "section": "A",
                               "room": "Room 6", "roll_prefix": "R-",
                               "roll_start": 101})
     assert again.json()["created"] == 0
@@ -421,28 +441,28 @@ def test_admit_cards_bulk_generate_and_print(client, world):
     assert {c["room"] for c in again.json()["cards"]} == {"Room 6"}
 
     listed = client.get("/api/v1/admit-cards", headers=_admin(world),
-                        params={"exam_term_id": world["term_a"],
-                                "class_name": "Class 1"})
+                        params={"exam_term_id": term.id,
+                                "class_name": class_name})
     assert listed.status_code == 200
     assert len(listed.json()) == 2
 
     pdf = client.get("/api/v1/admit-cards/print.pdf",
                      headers=_admin(world),
-                     params={"exam_term_id": world["term_a"],
-                             "class_name": "Class 1", "section": "A"})
+                     params={"exam_term_id": term.id,
+                             "class_name": class_name, "section": "A"})
     assert pdf.status_code == 200, pdf.text
     assert pdf.content.startswith(b"%PDF")
 
     sheet = client.get("/api/v1/admit-cards/print-sheet.html",
                        headers=_admin(world),
-                       params={"exam_term_id": world["term_a"],
-                               "class_name": "Class 1", "section": "A"})
+                       params={"exam_term_id": term.id,
+                               "class_name": class_name, "section": "A"})
     assert sheet.status_code == 200
     assert "Admit Card" in sheet.text
     assert "R-101" in sheet.text
 
     empty = client.post("/api/v1/admit-cards/bulk", headers=_admin(world),
-                        json={"exam_term_id": world["term_a"],
+                        json={"exam_term_id": term.id,
                               "class_name": "Class 99"})
     assert empty.status_code == 422
 

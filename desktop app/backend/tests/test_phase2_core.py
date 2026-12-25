@@ -23,6 +23,17 @@ from backend.app.services import totp_service
 
 SUFFIX = uuid.uuid4().hex[:8]
 
+def _current_alembic_head():
+    """Head revision from the migration scripts (never hard-code it:
+    later phases add revisions and the drill must land on the real head)."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    backend_dir = Path(__file__).resolve().parent.parent
+    cfg = Config(str(backend_dir / "alembic.ini"))
+    cfg.set_main_option("script_location", str(backend_dir / "alembic"))
+    return ScriptDirectory.from_config(cfg).get_current_head()
+
+
 
 def _phone():
     return "03" + str(uuid.uuid4().int)[:9]
@@ -94,7 +105,8 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "011_phase5"
+        ).scalar() == _current_alembic_head()
+        assert int(_current_alembic_head().split("_")[0]) >= 6
         row = conn.execute(
             text("SELECT username, totp_enabled FROM users")
         ).one()
@@ -110,7 +122,8 @@ def test_migration_drill_existing_and_fresh(tmp_path):
     with eng2.connect() as conn:
         assert conn.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar() == "011_phase5"
+        ).scalar() == _current_alembic_head()
+        assert int(_current_alembic_head().split("_")[0]) >= 6
 
 
 # ------------------------------------------------------------------- restore
