@@ -297,7 +297,21 @@ def export_backup_bundle(
     import backend.app.db.base  # noqa: F401  (registers all models)
     from backend.app.db.base import Base as AppBase
 
-    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret"}
+    # Multi-school safety (mirrors restore): a full export contains every
+    # school's data, so non-super admins are blocked once >1 school exists.
+    from backend.app.models.school import School
+    if db.query(School).count() > 1 and not getattr(
+        current_user, "is_super_admin", False
+    ):
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=403,
+            detail="Full backup download needs the super administrator "
+                   "when multiple schools exist.",
+        )
+    redacted_columns = {"pin_hash", "license_key", "activation_key", "secret",
+                        "token", "totp_secret", "key_hash", "endpoint_hash"}
+    sensitive_markers = ("secret", "token", "password", "pin", "private_key")
 
     def _clean(value):
         if isinstance(value, (datetime, date)):
@@ -312,13 +326,18 @@ def export_backup_bundle(
     counts = {}
     for table_name in sorted(AppBase.metadata.tables.keys()):
         rows = db.execute(text(f'SELECT * FROM "{table_name}"')).mappings().all()
-        cleaned = [
-            {
+        cleaned = []
+        for row in rows:
+            item = {
                 key: (None if key in redacted_columns else _clean(value))
                 for key, value in dict(row).items()
             }
-            for row in rows
-        ]
+            # system_settings holds secrets as key/value rows: redact the
+            # value of any sensitive key so it never leaves in a backup.
+            if table_name == "system_settings" and isinstance(item.get("key"), str) \
+                    and any(m in item["key"].lower() for m in sensitive_markers):
+                item["value"] = None
+            cleaned.append(item)
         tables[table_name] = cleaned
         counts[table_name] = len(cleaned)
 

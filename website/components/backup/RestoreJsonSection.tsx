@@ -48,6 +48,10 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
     setBundle(null);
     setFileName(file?.name || "");
     if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setParseError("That backup file is too large (over 25 MB). Choose the backup file downloaded from this software; nothing was changed.");
+      return;
+    }
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
@@ -175,7 +179,8 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
               The backup was accepted for preview, but no record counts were returned.
             </p>
           ) : (
-            <table style={{ borderCollapse: "collapse", fontSize: "0.8125rem", minWidth: "320px" }}>
+            <div style={{ overflowX: "auto", maxWidth: "100%" }}>
+            <table style={{ borderCollapse: "collapse", fontSize: "0.8125rem", minWidth: "280px", width: "100%" }}>
               <thead>
                 <tr>
                   <th scope="col" style={{ textAlign: "start", padding: "0.45rem 0.75rem", borderBottom: "1px solid var(--color-border)" }}>Records</th>
@@ -195,6 +200,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end", marginTop: "1rem" }}>

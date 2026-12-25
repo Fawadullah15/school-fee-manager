@@ -30,7 +30,11 @@ SKIP_TABLES = {"users", "license_info", "alembic_version", "backup_records", "au
                "parent_accounts", "parent_student_links"}
 REDACTED_COLUMNS = {
     "pin_hash", "license_key", "activation_key", "secret", "token", "totp_secret",
+    "key_hash", "endpoint_hash",
 }
+# Hard ceiling so a huge/corrupt file fails fast with an easy message
+# instead of exhausting memory (demo bundle is ~0.25 MB; 25 MB is ample).
+MAX_BUNDLE_BYTES = 25 * 1024 * 1024
 # system_settings keys that must never be overwritten/removed by a restore.
 SENSITIVE_SETTING_MARKERS = ("secret", "token", "password", "pin", "private_key")
 
@@ -71,6 +75,18 @@ def restore_json_bundle(
         )
     if not isinstance(bundle, dict):
         raise AppException("Backup bundle must be a JSON object.", status_code=400)
+    try:
+        import json as _json
+        approx_bytes = len(_json.dumps(bundle, default=str).encode("utf-8"))
+    except Exception:
+        approx_bytes = 0
+    if approx_bytes > MAX_BUNDLE_BYTES:
+        raise AppException(
+            "This backup file is too large to restore here "
+            f"({approx_bytes // (1024 * 1024)} MB, limit 25 MB). "
+            "Nothing was changed.",
+            status_code=413,
+        )
     if bundle.get("app") != EXPECTED_APP or bundle.get("backup_format") != EXPECTED_FORMAT:
         raise AppException(
             "This file is not a School Fee Manager JSON backup (json-bundle-v1).",
