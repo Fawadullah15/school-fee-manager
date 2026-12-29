@@ -10,6 +10,8 @@ export interface User {
   created_at: string;
   updated_at: string;
   last_login_at?: string | null;
+  /** Backend may require a PIN change before entering the app. */
+  must_change_pin?: boolean;
 }
 
 export interface UserCreatePayload {
@@ -50,6 +52,11 @@ export interface SchoolProfile {
   receipt_header: string;
   receipt_footer: string;
   logo_data?: string | null;
+  slug?: string | null;
+  school_slug?: string | null;
+  support_phone?: string | null;
+  support_email?: string | null;
+  support_whatsapp?: string | null;
 }
 
 export interface SchoolProfileUpdate {

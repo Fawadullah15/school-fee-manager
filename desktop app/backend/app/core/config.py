@@ -131,6 +131,12 @@ class Settings(BaseSettings):
     def get_database_url(self) -> str:
         if self.DATABASE_URL:
             return normalize_database_url(self.DATABASE_URL)
+        if os.getenv("VERCEL") or os.getenv("SFM_REQUIRE_DATABASE_URL") == "1":
+            raise RuntimeError(
+                "DATABASE_URL is not set on this hosted deployment. "
+                "Refusing to start on ephemeral local SQLite, which "
+                "would lose school data. Set DATABASE_URL in the "
+                "host environment and redeploy.")
         data_dir = get_default_data_dir()
         db_file = data_dir / "school_fees.db"
         return f"sqlite:///{db_file.as_posix()}"

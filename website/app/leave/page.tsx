@@ -21,7 +21,7 @@ const FILTERS = ["Pending", "Approved", "Rejected", "Cancelled", ""] as const;
 
 export default function LeavePage() {
   const { success, error } = useToast();
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
   const [filter, setFilter] = useState<string>("Pending");
   const [applications, setApplications] = useState<any[]>([]);
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -30,7 +30,7 @@ export default function LeavePage() {
   const load = useCallback(async () => {
     try {
       setApplications(await getLeaveApplications(filter || undefined));
-    } catch { error("Could not load leave applications"); }
+    } catch { error(tl("Could not load leave applications")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 

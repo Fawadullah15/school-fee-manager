@@ -5,6 +5,7 @@
 export interface VoucherGenerateRequest {
   student_id: number;
   billing_month?: string;
+  lang?: "en" | "ur";
 }
 
 export interface VoucherGenerateResponse {

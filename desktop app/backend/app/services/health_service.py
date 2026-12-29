@@ -23,7 +23,14 @@ class HealthService:
             logger.error(f"Database health check failed: {e}")
             db_connected = False
 
-        status = "healthy" if db_connected else "degraded"
+        # A swallowed startup migration failure must surface here:
+        # the schema may be older than the code, so never report
+        # healthy (Phase 2). Detail stays in logs; the endpoint is
+        # public, so only a generic note is exposed.
+        from backend.app.db import session as _session
+        migration_error = getattr(_session, "last_migration_error", None)
+        migrations_ok = migration_error is None
+        status = "healthy" if (db_connected and migrations_ok) else "degraded"
         
         # Read build_id if build_info.json exists
         build_id = "SFM-1.0.0-PROD"
@@ -56,6 +63,10 @@ class HealthService:
             version=settings.VERSION,
             build_id=build_id,
             database_connected=db_connected,
+            migrations_ok=migrations_ok,
+            migration_error=(None if migrations_ok else
+                             "Database migration failed at startup; "
+                             "see server logs."),
             timestamp=datetime.now(timezone.utc),
             environment=settings.ENVIRONMENT,
         )

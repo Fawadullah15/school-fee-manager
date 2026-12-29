@@ -4,6 +4,7 @@ import React from "react";
 import { FinancialReportFilterParams } from "@/types/reports";
 import { Button } from "@/components/ui/Button";
 import { Calendar, Filter, RotateCcw, RefreshCw } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ReportsFilterBarProps {
   filters: FinancialReportFilterParams;
@@ -29,6 +30,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
   onRefresh,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   const isCustom = filters.preset === "custom";
 
   return (
@@ -48,8 +50,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)", marginRight: "0.35rem", display: "flex", alignItems: "center", gap: "4px" }}>
-            <Calendar size={14} /> Period:
-          </span>
+            <Calendar size={14} />  {tl("Period:")} </span>
 
           {PRESETS.map((p) => {
             const active = (filters.preset || "this_month") === p.id;
@@ -69,7 +70,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
                   transition: "all 0.15s ease",
                 }}
               >
-                {p.label}
+                {tl(String(p.label ?? ""))}
               </button>
             );
           })}
@@ -82,8 +83,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
             icon={<RotateCcw size={13} />}
             onClick={() => onFilterChange({ preset: "this_month", class_name: "All" })}
           >
-            Reset
-          </Button>
+            {tl("Reset")} </Button>
 
           <Button
             variant="outline"
@@ -92,8 +92,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
             disabled={isLoading}
             onClick={onRefresh}
           >
-            Refresh
-          </Button>
+            {tl("Refresh")} </Button>
         </div>
       </div>
 
@@ -111,8 +110,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
         {isCustom && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <label style={{ fontSize: "0.78125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              From:
-            </label>
+              {tl("From:")} </label>
             <input
               type="date"
               value={filters.date_from || ""}
@@ -126,8 +124,7 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
             />
 
             <label style={{ fontSize: "0.78125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              To:
-            </label>
+              {tl("To:")} </label>
             <input
               type="date"
               value={filters.date_to || ""}
@@ -145,10 +142,9 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
         {/* Class Filter */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
           <label style={{ fontSize: "0.78125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Class:
-          </label>
+            {tl("Class:")} </label>
           <select
-            value={filters.class_name || "All"}
+            value={filters.class_name || tl("All")}
             onChange={(e) => onFilterChange({ ...filters, class_name: e.target.value })}
             style={{
               padding: "0.35rem 0.65rem",
@@ -159,10 +155,10 @@ export const ReportsFilterBar: React.FC<ReportsFilterBarProps> = ({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Classes</option>
+            <option value="All">{tl("All Classes")}</option>
             {availableClasses.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {tl(String(c ?? ""))}
               </option>
             ))}
           </select>

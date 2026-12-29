@@ -10,9 +10,13 @@
  *   leave and login data can never be served stale or leak between
  *   users on a shared device.
  */
-const CACHE = "sfm-shell-v1";
+const CACHE = "sfm-shell-v4";
 const SHELL = [
   "/",
+  "/login",
+  "/dashboard",
+  "/teacher",
+  "/student",
   "/parent",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
@@ -25,7 +29,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then((cache) => Promise.allSettled(SHELL.map((u) => cache.add(u))))
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
@@ -66,7 +70,7 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(() =>
           caches.match(event.request).then(
-            (cached) => cached || caches.match("/parent") || caches.match("/")
+            (cached) => cached || caches.match("/login") || caches.match("/")
           )
         )
     );
@@ -94,4 +98,25 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(fetch(event.request));
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : "" }; }
+  const title = data.title || "School Fee Manager";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "You have a new school update.",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url: data.url || "/login" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/login";
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ("focus" in c) { c.navigate(url); return c.focus(); } }
+    return clients.openWindow(url);
+  }));
 });

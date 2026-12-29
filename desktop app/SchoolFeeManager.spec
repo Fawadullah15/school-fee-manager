@@ -16,6 +16,9 @@ if not website_out.exists() or not (website_out / "index.html").exists():
     )
 
 datas_engine = [
+    # Urdu PDF labels: bundled Nastaliq text assets (.zlib.b64,
+    # decoded+sha256-verified by pdf_i18n; see assets/fonts/README.md)
+    (str(spec_dir / 'backend' / 'app' / 'assets' / 'fonts'), 'app/assets/fonts'),
     (str(website_out), 'frontend/out'),
     (str(ico_path), 'assets'),
 ]

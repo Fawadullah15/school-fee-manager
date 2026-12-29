@@ -43,8 +43,12 @@ def test_scenario_valid_and_invalid_activation():
     """Activation always returns active without blocking."""
     db = next(get_db())
     try:
+        # Invalid key rejected honestly; enforcement OFF means the
+        # app remains active/unlocked regardless.
         res = licensing_service.activate(db, "SFM-8899-AAAA-BBBB")
-        assert res.success is True
-        assert res.status == STATE_ACTIVE
+        assert res.success is False
+        status = licensing_service.get_license_status(db)
+        assert status.is_licensed is True
+        assert status.status == STATE_ACTIVE
     finally:
         db.close()

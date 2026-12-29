@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface DropdownItem {
   label: string;
@@ -17,6 +18,7 @@ export interface DropdownProps {
 }
 
 export const Dropdown: React.FC<DropdownProps> = ({ trigger, items, align = "right" }) => {
+  const { language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -74,7 +76,7 @@ export const Dropdown: React.FC<DropdownProps> = ({ trigger, items, align = "rig
                 fontSize: "0.8125rem",
                 color: item.variant === "danger" ? "var(--color-error)" : "var(--color-text)",
                 backgroundColor: "transparent",
-                textAlign: "left",
+                textAlign: "start",
                 cursor: item.disabled ? "not-allowed" : "pointer",
                 opacity: item.disabled ? 0.5 : 1,
                 transition: "background-color 0.1s ease",
@@ -92,7 +94,7 @@ export const Dropdown: React.FC<DropdownProps> = ({ trigger, items, align = "rig
               }}
             >
               {item.icon && <span style={{ display: "inline-flex" }}>{item.icon}</span>}
-              <span>{item.label}</span>
+              <span>{translateLabel(item.label, language)}</span>
             </button>
           ))}
         </div>

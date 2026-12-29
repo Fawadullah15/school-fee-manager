@@ -11,6 +11,7 @@ import {
   DollarSign,
   Scale,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ExpenseSummaryCardsProps {
   totalExpenses: number;
@@ -27,6 +28,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
   netRevenue,
   filteredCount,
 }) => {
+  const { tl } = useLanguage();
   const isNetPositive = netRevenue >= 0;
 
   return (
@@ -42,8 +44,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
       <Card>
         <div style={{ padding: "1.15rem 1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              Total Expenses ({filteredCount})
+            <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>{tl("Total Expenses (")}{filteredCount})
             </span>
             <div
               style={{
@@ -64,8 +65,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
             {formatCurrency(totalExpenses)}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-            Recorded in selected period
-          </div>
+            {tl("Recorded in selected period")} </div>
         </div>
       </Card>
 
@@ -74,8 +74,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
         <div style={{ padding: "1.15rem 1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
             <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              This Month's Expenses
-            </span>
+              {tl("This Month's Expenses")} </span>
             <div
               style={{
                 width: "32px",
@@ -95,8 +94,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
             {formatCurrency(thisMonthExpenses)}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-            Current calendar month
-          </div>
+            {tl("Current calendar month")} </div>
         </div>
       </Card>
 
@@ -105,8 +103,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
         <div style={{ padding: "1.15rem 1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
             <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              Fee Revenue Collected
-            </span>
+              {tl("Fee Revenue Collected")} </span>
             <div
               style={{
                 width: "32px",
@@ -126,8 +123,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
             {formatCurrency(totalRevenue)}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-            Total non-reversed collections
-          </div>
+            {tl("Total non-reversed collections")} </div>
         </div>
       </Card>
 
@@ -136,8 +132,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
         <div style={{ padding: "1.15rem 1.25rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.5rem" }}>
             <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-              Net School Revenue
-            </span>
+              {tl("Net School Revenue")} </span>
             <div
               style={{
                 width: "32px",
@@ -163,8 +158,7 @@ export const ExpenseSummaryCards: React.FC<ExpenseSummaryCardsProps> = ({
           >
             {formatCurrency(netRevenue)}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-            Revenue ({formatCurrency(totalRevenue)}) - Expenses ({formatCurrency(totalExpenses)})
+          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>{tl("Revenue (")}{formatCurrency(totalRevenue)}{tl(") - Expenses (")}{formatCurrency(totalExpenses)})
           </div>
         </div>
       </Card>

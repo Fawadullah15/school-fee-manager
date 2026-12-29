@@ -72,3 +72,35 @@ class ReceiptSettingsUpdate(BaseModel):
         if v is not None and v not in ["80mm", "58mm"]:
             raise ValueError("Thermal paper width must be either '80mm' or '58mm'.")
         return v
+
+
+class SupportContact(BaseModel):
+    """Who users contact for help. Every field is optional and empty
+    by default: no contact detail is ever invented by the software."""
+    name: str = Field(default="", max_length=150)
+    phone: str = Field(default="", max_length=50)
+    email: str = Field(default="", max_length=150)
+    hours: str = Field(default="", max_length=150)
+    message: str = Field(default="", max_length=500)
+
+    def is_empty(self) -> bool:
+        return not any((self.name, self.phone, self.email,
+                        self.hours, self.message))
+
+
+class SupportContactUpdate(BaseModel):
+    name: Optional[str] = Field(None, max_length=150)
+    phone: Optional[str] = Field(None, max_length=50)
+    email: Optional[str] = Field(None, max_length=150)
+    hours: Optional[str] = Field(None, max_length=150)
+    message: Optional[str] = Field(None, max_length=500)
+
+
+class SupportContactResponse(BaseModel):
+    # The school's own contact (None when not configured), the Quantum
+    # AI platform fallback (None when not configured), and the one the
+    # UI should show. All None = honest empty state, show no contact.
+    school: Optional[SupportContact] = None
+    global_contact: Optional[SupportContact] = None
+    effective: Optional[SupportContact] = None
+    source: Optional[str] = None  # "school" | "global" | None

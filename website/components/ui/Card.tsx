@@ -1,4 +1,6 @@
+"use client";
 import React from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface CardProps {
   children: React.ReactNode;
@@ -27,15 +29,18 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
   action,
   className = "",
 }) => {
+  const { language } = useLanguage();
+  const tr = (n: React.ReactNode) =>
+    typeof n === "string" ? translateLabel(n, language) : n;
   return (
     <div className={`card-header ${className}`.trim()}>
       <div>
         <h3 style={{ fontSize: "1.08rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)" }}>
-          {title}
+          {tr(title)}
         </h3>
         {subtitle && (
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-            {subtitle}
+            {tr(subtitle)}
           </p>
         )}
       </div>

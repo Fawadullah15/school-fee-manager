@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, RefreshCw, ShieldCheck, HardDrive, Cloud } from 
 import type { TestBackupResponse } from "@/types/backup";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface TestBackupModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export function TestBackupModal({
   testResult,
   onRunTest,
 }: TestBackupModalProps) {
+  const { tl } = useLanguage();
   return (
     <Modal
       isOpen={isOpen}
@@ -28,7 +30,7 @@ export function TestBackupModal({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <ShieldCheck size={18} color="var(--color-primary)" />
-          <span>Backup Diagnostics</span>
+          <span>{tl("Backup Diagnostics")}</span>
         </div>
       }
       maxWidth="440px"
@@ -47,11 +49,8 @@ export function TestBackupModal({
           }}>
             <RefreshCw size={32} color="var(--color-primary)" className="animate-spin" />
             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
-              Running diagnostics cycle…
-            </div>
-            <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: 0, maxWidth: "280px", lineHeight: 1.4 }}>
-              Testing atomic write capabilities, SQLite integrity constraints, and read accessibility.
-            </p>
+              {tl("Running diagnostics cycle…")} </div>
+            <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: 0, maxWidth: "280px", lineHeight: 1.4 }}>{tl("Testing atomic write capabilities, SQLite integrity constraints, and read accessibility.")}</p>
           </div>
         ) : testResult ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -70,10 +69,9 @@ export function TestBackupModal({
               <HardDrive size={18} color="var(--color-primary)" style={{ flexShrink: 0 }} />
               <div style={{ fontSize: "0.75rem", flex: 1 }}>
                 <div style={{ fontWeight: 700, color: testResult.local_verified ? "var(--color-success)" : "var(--color-error)" }}>
-                  Local Storage Invariants
-                </div>
+                  {tl("Local Storage Invariants")} </div>
                 <div style={{ color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {testResult.local_verified ? "PASSED (Integrity OK & Read-Write success)" : "FAILED (Read or Write permission blocked)"}
+                  {testResult.local_verified ? tl("PASSED (Integrity OK & Read-Write success)") : tl("FAILED (Read or Write permission blocked)")}
                 </div>
               </div>
               {testResult.local_verified ? (
@@ -98,22 +96,19 @@ export function TestBackupModal({
               <Cloud size={18} color="var(--color-info)" style={{ flexShrink: 0 }} />
               <div style={{ fontSize: "0.75rem", flex: 1 }}>
                 <div style={{ fontWeight: 700, color: "var(--color-text)" }}>
-                  Cloud Synchronizer
-                </div>
+                  {tl("Cloud Synchronizer")} </div>
                 <div style={{ color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  Status: {testResult.details?.cloud_status || "Google Drive Disabled"}
+                  {tl("Status:")} {testResult.details?.cloud_status || tl("Google Drive Disabled")}
                 </div>
               </div>
               {testResult.cloud_verified ? (
                 <CheckCircle2 size={18} color="var(--color-success)" />
               ) : (
-                <span style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", fontWeight: 600 }}>Skipped</span>
+                <span style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", fontWeight: 600 }}>{tl("Skipped")}</span>
               )}
             </div>
 
-            <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", textAlign: "center", marginTop: "0.5rem", margin: 0 }}>
-              All temporary verification files cleaned up. No live records were modified.
-            </p>
+            <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", textAlign: "center", marginTop: "0.5rem", margin: 0 }}>{tl("All temporary verification files cleaned up. No live records were modified.")}</p>
           </div>
         ) : null}
 
@@ -126,8 +121,7 @@ export function TestBackupModal({
           borderTop: "1px solid var(--color-border)",
         }}>
           <Button type="button" variant="outline" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
           <Button
             type="button"
             variant="primary"
@@ -135,8 +129,7 @@ export function TestBackupModal({
             disabled={isLoading}
             icon={<RefreshCw size={14} />}
           >
-            Re-run Test
-          </Button>
+            {tl("Re-run Test")} </Button>
         </div>
       </div>
     </Modal>

@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface ErrorStateProps {
   title?: string;
@@ -17,6 +18,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   className = "",
   style,
 }) => {
+  const { language } = useLanguage();
   return (
     <div
       className={`error-state ${className}`.trim()}
@@ -50,10 +52,10 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
         <AlertCircle size={24} />
       </div>
       <h4 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--color-error)", marginBottom: "0.25rem" }}>
-        {title}
+        {translateLabel(title, language)}
       </h4>
       <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "440px", marginBottom: onRetry ? "1.25rem" : 0 }}>
-        {message}
+        {translateLabel(message, language)}
       </p>
       {onRetry && (
         <Button

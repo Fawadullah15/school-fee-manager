@@ -63,10 +63,10 @@ def results(exam_term_id: int, class_name: str,
 
 @router.get("/result-card/{student_id}.pdf",
             summary="Printable result card PDF for one student")
-def result_card(student_id: int, exam_term_id: int,
+def result_card(student_id: int, exam_term_id: int, lang: str = "en",
                 db: Session = Depends(get_db),
                 current_user: User = Depends(get_current_user)):
-    pdf, row = svc.result_card_pdf(db, exam_term_id, student_id)
+    pdf, row = svc.result_card_pdf(db, exam_term_id, student_id, lang=lang)
     return Response(content=pdf, media_type="application/pdf", headers={
         "Content-Disposition":
             f'inline; filename="result-card-{row["student_id"]}.pdf"'})

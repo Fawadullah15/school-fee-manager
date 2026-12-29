@@ -1,4 +1,6 @@
+"use client";
 import React, { forwardRef } from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 import { ChevronDown } from "lucide-react";
 
 export interface SelectOption {
@@ -15,6 +17,7 @@ export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElemen
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, helperText, error, options, className = "", style, id, ...props }, ref) => {
+    const { language } = useLanguage();
     const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     return (
@@ -28,7 +31,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               color: "var(--color-text)",
             }}
           >
-            {label}
+            {translateLabel(label, language)}
           </label>
         )}
         <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%" }}>
@@ -66,7 +69,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           >
             {options.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {translateLabel(opt.label, language)}
               </option>
             ))}
           </select>
@@ -83,9 +86,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           </span>
         </div>
         {error ? (
-          <p style={{ fontSize: "0.75rem", color: "var(--color-error)", marginTop: "2px" }}>{error}</p>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-error)", marginTop: "2px" }}>{translateLabel(error, language)}</p>
         ) : helperText ? (
-          <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>{helperText}</p>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>{translateLabel(helperText, language)}</p>
         ) : null}
       </div>
     );

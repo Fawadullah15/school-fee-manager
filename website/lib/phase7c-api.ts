@@ -1,6 +1,7 @@
 /** Phase 7C: timetable generator, behaviour/skills, question bank/papers,
  * online MCQ exams. Uses shared fetchFromApi (auth + school header). */
-import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { currentPdfLang, fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { portalFetch } from "@/lib/role-api";
 
 export type Rec = Record<string, any>;
 const qs = (p?: Rec) => {
@@ -51,9 +52,9 @@ export const deleteQuestion = (id: number) => del(`/question-bank/questions/${id
 export const getQuestionSummary = () => fetchFromApi<Rec>("/question-bank/summary");
 export const generatePaper = (b: Rec) => post("/question-bank/papers/generate", b);
 export const getPapers = () => fetchFromApi<Rec[]>("/question-bank/papers");
-export const printPaper = (id: number) => openPrintHtml(`/question-bank/papers/${id}/print`);
+export const printPaper = (id: number) => openPrintHtml(`/question-bank/papers/${id}/print?lang=${currentPdfLang()}`);
 export const printAnswerKey = (id: number) =>
-  openPrintHtml(`/question-bank/papers/${id}/answer-key`);
+  openPrintHtml(`/question-bank/papers/${id}/answer-key?lang=${currentPdfLang()}`);
 
 // Online exams (staff)
 export const createOnlineExam = (b: Rec) => post("/online-exams", b);
@@ -66,3 +67,37 @@ export const fetchExamByCode = (code: string) =>
   fetchFromApi<Rec>(`/online-exams/by-code/${encodeURIComponent(code.trim())}`);
 export const submitExamAttempt = (code: string, b: Rec) =>
   post(`/online-exams/by-code/${encodeURIComponent(code.trim())}/attempt`, b);
+
+// ------------------------------------------------------------------
+// Role-token online exams + teacher question bank (2026-12-29 contract).
+// Portal tokens (teacher/student/parent) go through portalFetch, which
+// preserves the structured error detail on the thrown ApiError.
+// ------------------------------------------------------------------
+const pPost = (url: string, token: string, body: Rec) =>
+  portalFetch<Rec>(url, token, { method: "POST", body: JSON.stringify(body) });
+
+// Teacher token: own exams (assigned classes) + own question bank
+export const getTeacherOnlineExams = (token: string) =>
+  portalFetch<Rec[]>("/teacher/online-exams", token);
+export const createTeacherOnlineExam = (token: string, b: Rec) =>
+  pPost("/teacher/online-exams", token, b);
+export const getTeacherOnlineExamResults = (token: string, id: number) =>
+  portalFetch<Rec>(`/teacher/online-exams/${id}/results`, token);
+export const getTeacherQuestions = (token: string, p?: Rec) =>
+  portalFetch<Rec[]>(`/teacher/question-bank/questions${qs(p)}`, token);
+export const createTeacherQuestion = (token: string, b: Rec) =>
+  pPost("/teacher/question-bank/questions", token, b);
+export const getTeacherQuestionSummary = (token: string) =>
+  portalFetch<Rec>("/teacher/question-bank/summary", token);
+
+// Student token: exams for own class, open + attempt (no code / ID entry)
+export const getStudentOnlineExams = (token: string) =>
+  portalFetch<Rec[]>("/student/online-exams", token);
+export const getStudentOnlineExam = (token: string, id: number) =>
+  portalFetch<Rec>(`/student/online-exams/${id}`, token);
+export const submitStudentOnlineExamAttempt = (token: string, id: number, b: Rec) =>
+  pPost(`/student/online-exams/${id}/attempt`, token, b);
+
+// Parent token: results only, per child
+export const getParentOnlineExamResults = (token: string, childId: number) =>
+  portalFetch<Rec[]>(`/parent/children/${childId}/online-exam-results`, token);

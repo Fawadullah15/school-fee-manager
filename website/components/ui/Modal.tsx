@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface ModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   maxWidth = "500px",
 }) => {
+  const { language, tl } = useLanguage();
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -92,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
           }}
         >
           <div style={{ fontWeight: 800, fontSize: "1.15rem", letterSpacing: "-0.02em", color: "var(--color-text)" }}>
-            {title}
+            {typeof title === "string" ? translateLabel(title, language) : title}
           </div>
           <button
             onClick={onClose}
@@ -104,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
               color: "var(--color-text)",
               display: "flex", alignItems: "center", justifyContent: "center",
             }}
-            aria-label="Close modal"
+            aria-label={tl("Close")}
           >
             <X size={18} />
           </button>

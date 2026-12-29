@@ -19,7 +19,7 @@ from backend.app.models.payment import (
     PaymentAllocation,
     ReceiptSequence,
 )
-from backend.app.models.user import User
+from backend.app.models.user import User, RevokedToken
 from backend.app.models.audit import AuditLog
 
 from backend.app.models.license import LicenseInfo
@@ -66,6 +66,7 @@ __all__ = [
     "PaymentAllocation",
     "ReceiptSequence",
     "User",
+    "RevokedToken",
 
     "AuditLog",
     "LicenseInfo",

@@ -5,6 +5,7 @@ import { AlertTriangle, RotateCcw, ShieldCheck } from "lucide-react";
 import type { BackupRecord } from "@/types/backup";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface RestoreConfirmationModalProps {
   backup: BackupRecord | null;
@@ -21,6 +22,7 @@ export function RestoreConfirmationModal({
   onConfirmRestore,
   isRestoring,
 }: RestoreConfirmationModalProps) {
+  const { tl } = useLanguage();
   const [confirmedLoss, setConfirmedLoss] = useState(false);
 
   if (!backup) return null;
@@ -37,7 +39,7 @@ export function RestoreConfirmationModal({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-error)" }}>
           <AlertTriangle size={18} />
-          <span>Confirm System Restore?</span>
+          <span>{tl("Confirm System Restore?")}</span>
         </div>
       }
       maxWidth="480px"
@@ -51,8 +53,7 @@ export function RestoreConfirmationModal({
           border: "1px solid var(--color-error-border)",
         }}>
           <p style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--color-error)", margin: "0 0 0.5rem 0" }}>
-            HIGH-RISK OPERATION: Overwrites current database state!
-          </p>
+            {tl("HIGH-RISK OPERATION: Overwrites current database state!")} </p>
           <div style={{
             padding: "0.75rem",
             borderRadius: "var(--radius-xs)",
@@ -65,17 +66,15 @@ export function RestoreConfirmationModal({
             gap: "0.25rem",
             color: "var(--color-text)",
           }}>
-            <div><span style={{ color: "var(--color-text-secondary)" }}>File:</span> {backup.filename}</div>
-            <div><span style={{ color: "var(--color-text-secondary)" }}>Date:</span> {new Date(backup.created_at).toLocaleString()}</div>
-            <div><span style={{ color: "var(--color-text-secondary)" }}>Source:</span> {backup.destination}</div>
+            <div><span style={{ color: "var(--color-text-secondary)" }}>{tl("File:")}</span> {backup.filename}</div>
+            <div><span style={{ color: "var(--color-text-secondary)" }}>{tl("Date:")}</span> {new Date(backup.created_at).toLocaleString()}</div>
+            <div><span style={{ color: "var(--color-text-secondary)" }}>{tl("Source:")}</span> {backup.destination}</div>
             <div>
-              <span style={{ color: "var(--color-text-secondary)" }}>SHA-256:</span>{" "}
-              {backup.checksum_sha256 ? `${backup.checksum_sha256.substring(0, 24)}…` : "Verified"}
+              <span style={{ color: "var(--color-text-secondary)" }}>{tl("SHA-256:")}</span>{" "}
+              {backup.checksum_sha256 ? `${backup.checksum_sha256.substring(0, 24)}…` : tl("Verified")}
             </div>
           </div>
-          <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", margin: "0.5rem 0 0 0", lineHeight: 1.4 }}>
-            Any fee configuration, student registrations, or payments recorded <strong>after</strong> this snapshot's creation date will be permanently deleted.
-          </p>
+          <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", margin: "0.5rem 0 0 0", lineHeight: 1.4 }}>{tl("Any fee configuration, student registrations, or payments recorded")}{' '}<strong>{tl("after")}</strong>{' '}{tl("this snapshot's creation date will be permanently deleted.")}</p>
         </div>
 
         {/* Safety Guarantee Info */}
@@ -91,11 +90,8 @@ export function RestoreConfirmationModal({
           <ShieldCheck size={18} color="var(--color-success)" style={{ flexShrink: 0, marginTop: "2px" }} />
           <div>
             <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--color-success)" }}>
-              Pre-Restore Snapshot Security
-            </span>
-            <p style={{ fontSize: "0.72rem", color: "var(--color-success)", margin: "0.125rem 0 0 0", opacity: 0.9, lineHeight: 1.4 }}>
-              The system will automatically snapshot your current database before starting the restore. If the restoration cycle fails, the current state rolls back automatically.
-            </p>
+              {tl("Pre-Restore Snapshot Security")} </span>
+            <p style={{ fontSize: "0.72rem", color: "var(--color-success)", margin: "0.125rem 0 0 0", opacity: 0.9, lineHeight: 1.4 }}>{tl("The system will automatically snapshot your current database before starting the restore. If the restoration cycle fails, the current state rolls back automatically.")}</p>
           </div>
         </div>
 
@@ -115,7 +111,7 @@ export function RestoreConfirmationModal({
             onChange={(e) => setConfirmedLoss(e.target.checked)}
             style={{ width: "16px", height: "16px", cursor: "pointer" }}
           />
-          <span>I accept that current database records will be replaced.</span>
+          <span>{tl("I accept that current database records will be replaced.")}</span>
         </label>
 
         {/* Action Buttons */}
@@ -127,8 +123,7 @@ export function RestoreConfirmationModal({
           borderTop: "1px solid var(--color-border)",
         }}>
           <Button type="button" variant="outline" onClick={onClose} disabled={isRestoring}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button
             type="button"
             variant="primary"
@@ -138,8 +133,7 @@ export function RestoreConfirmationModal({
             icon={<RotateCcw size={14} />}
             style={{ background: "var(--color-error)", color: "#fff", borderColor: "var(--color-error-border)" }}
           >
-            Confirm & Restore
-          </Button>
+            {tl("Confirm & Restore")} </Button>
         </div>
       </div>
     </Modal>

@@ -40,6 +40,7 @@ def generate_fee_voucher(
         db=db,
         student_ids=[payload.student_id],
         billing_month=payload.billing_month,
+        lang=payload.lang,
     )
 
     # Resolve target student voucher data from the latest real

@@ -32,9 +32,12 @@ def test_license_bootstrap_creation():
     """Asserts that bootstrap returns active record."""
     db = next(get_db())
     try:
-        record = licensing_service.get_or_create_license_record(db)
-        assert record is not None
-        assert record.status == STATE_ACTIVE
+        # Enforcement is OFF: status is active/unlocked with no
+        # licence record required (get_or_create_license_record was
+        # removed with the unlocked architecture).
+        status = licensing_service.get_license_status(db)
+        assert status.is_licensed is True
+        assert status.status == STATE_ACTIVE
     finally:
         db.close()
 
@@ -43,9 +46,10 @@ def test_license_activation_flow():
     """Asserts activation returns active and unlocked."""
     db = next(get_db())
     try:
+        # A bogus key is honestly rejected, but with enforcement OFF
+        # the product stays unlocked afterwards.
         res = licensing_service.activate(db, license_key="SFM-89A2-BC44-99D1")
-        assert res.success is True
-        assert res.status == STATE_ACTIVE
+        assert res.success is False
 
         status_res = licensing_service.get_license_status(db)
         assert status_res.is_licensed is True

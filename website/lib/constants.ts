@@ -9,7 +9,7 @@ export const APP_METADATA = {
 export const NAVIGATION_ITEMS = [
   {
     name: "Dashboard",
-    href: "/",
+    href: "/dashboard",
     icon: "LayoutDashboard",
     phase: "Phase 3",
     active: true,

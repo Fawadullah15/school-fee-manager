@@ -38,6 +38,6 @@
   "orientation": "portrait",
   "scope": "/",
   "short_name": "Fee Manager",
-  "start_url": "/parent",
-  "theme_color": "#2563EB"
+  "start_url": "/login",
+  "theme_color": "#111827"
 }

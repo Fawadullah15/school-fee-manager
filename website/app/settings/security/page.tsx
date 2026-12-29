@@ -6,17 +6,19 @@ import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { SecuritySettingsForm } from "@/components/settings/SecuritySettingsForm";
 import { TotpCard } from "@/components/settings/TotpCard";
 import { Lock } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function SecuritySettingsPage() {
+  const { tl } = useLanguage();
   return (
     <AppShell>
       <SettingsPageShell
-        title="Security & Session"
-        description="Configure session inactivity auto-logout timers, failed PIN attempt lockout thresholds, and account security policies to protect school financial data."
+        title={tl("Security & Session")}
+        description={tl("Configure session inactivity auto-logout timers, failed PIN attempt lockout thresholds, and account security policies to protect school financial data.")}
         icon={<Lock size={24} color="#fff" />}
         accentColor="#DC2626"
         accentBg="#FEF2F2"
-        tag="Security"
+        tag={tl("Security")}
         adminOnly={true}
       >
 

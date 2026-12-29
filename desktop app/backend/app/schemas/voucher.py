@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class VoucherGenerateRequest(BaseModel):
     student_id: int = Field(..., description="Student database ID")
     billing_month: Optional[str] = Field(None, description="Optional target billing month/period label")
+    lang: str = Field("en", description="PDF label language: en|ur, invalid -> en")
 
 
 class VoucherGenerateResponse(BaseModel):

@@ -9,10 +9,12 @@ import { AppShell } from "@/components/layout/AppShell";
 import { GlobalSearch } from "@/components/dashboard/GlobalSearch";
 
 import { Zap } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 
 
 export default function QuickActionsPage() {
+  const { tl } = useLanguage();
 
   return (
 
@@ -94,9 +96,7 @@ export default function QuickActionsPage() {
 
               >
 
-                Quick Actions
-
-              </h1>
+                {tl("Quick Actions")} </h1>
 
             </div>
 
@@ -112,11 +112,7 @@ export default function QuickActionsPage() {
 
               }}
 
-            >
-
-              Instantly find students, classes, fee vouchers, payments, and receipts with one-click actions.
-
-            </p>
+            >{tl("Instantly find students, classes, fee vouchers, payments, and receipts with one-click actions.")}</p>
 
           </div>
 

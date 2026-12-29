@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index, desc
+from backend.app.core.money import Money
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, ForeignKey, Index, UniqueConstraint, desc
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base, TenantMixin
 from backend.app.models.academic import StudentEnrollment
@@ -13,12 +14,18 @@ class Student(TenantMixin, Base):
     payment collections, and SMS notification reminders.
     """
     __tablename__ = "students"
-    __table_args__ = (Index("ix_students_class_status", "class_name", "status"),)
+    __table_args__ = (
+        Index("ix_students_class_status", "class_name", "status"),
+        # Admission numbers are per school: two schools may both
+        # have a student "ADM-001".
+        UniqueConstraint("school_id", "student_id",
+                         name="uq_students_school_student_id"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     
     # Human-friendly unique identifier / Admission number (e.g. ST-001, ADM-1042)
-    student_id = Column(String(50), unique=True, index=True, nullable=False)
+    student_id = Column(String(50), index=True, nullable=False)
     
     # Personal Identification
     first_name = Column(String(100), nullable=False)
@@ -35,8 +42,8 @@ class Student(TenantMixin, Base):
     admission_date = Column(String(20), nullable=False)  # ISO date string (YYYY-MM-DD)
     
     # Fee Allocation & Discounts
-    monthly_fee = Column(Float, default=0.0, nullable=False)
-    discount = Column(Float, default=0.0, nullable=False)
+    monthly_fee = Column(Money, default=0, nullable=False)
+    discount = Column(Money, default=0, nullable=False)
     
     # Sibling Concessions
     sibling_concession_type = Column(String(20), default="None", nullable=False)  # 'None', 'Fixed Amount', 'Percentage'

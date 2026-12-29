@@ -4,6 +4,7 @@ import React from "react";
 import { AgingBracketItem } from "@/types/dues";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Clock } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface AgingBreakdownCardProps {
   agingItems: AgingBracketItem[];
@@ -24,6 +25,7 @@ export const AgingBreakdownCard: React.FC<AgingBreakdownCardProps> = ({
   selectedBracket,
   onSelectBracket,
 }) => {
+  const { tl } = useLanguage();
   return (
     <Card>
       <CardHeader
@@ -31,11 +33,10 @@ export const AgingBreakdownCard: React.FC<AgingBreakdownCardProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Clock size={16} color="var(--color-primary)" />
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-              Overdue Aging Distribution
-            </span>
+              {tl("Overdue Aging Distribution")} </span>
           </div>
         }
-        subtitle="Outstanding balances grouped by original fee due date"
+        subtitle={tl("Outstanding balances grouped by original fee due date")}
       />
       <CardBody>
         {/* Visual Multi-Segment Bar */}
@@ -110,7 +111,7 @@ export const AgingBreakdownCard: React.FC<AgingBreakdownCardProps> = ({
                   {item.formatted_amount}
                 </div>
                 <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {item.student_count} {item.student_count === 1 ? "student" : "students"}
+                  {item.student_count} {item.student_count === 1 ? tl("student") : tl("students")}
                 </div>
               </div>
             );

@@ -55,6 +55,9 @@ print(f"--> [engine.spec] Packaging authoritative frontend from: {website_out}")
 
 
 datas_list = [
+    # Urdu PDF labels: bundled Nastaliq text assets (.zlib.b64,
+    # decoded+sha256-verified by pdf_i18n; see assets/fonts/README.md)
+    (str(spec_dir / 'backend' / 'app' / 'assets' / 'fonts'), 'app/assets/fonts'),
 
     (str(website_out), 'frontend/out'),
 

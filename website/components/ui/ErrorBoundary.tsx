@@ -2,7 +2,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { translateLabel } from "@/lib/i18n-context";
 
 interface Props {
   children?: ReactNode;
@@ -35,6 +35,11 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      const lang =
+        typeof document !== "undefined" && document.documentElement.lang === "ur"
+          ? "ur"
+          : "en";
+      const tl = (label: string) => translateLabel(label, lang);
       return (
         <div
           style={{
@@ -74,18 +79,34 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle size={24} />
             </div>
             <h2 style={{ fontSize: "1.25rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-              Something went wrong
+              {tl("Something went wrong")}
             </h2>
             <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginBottom: "1.5rem", lineHeight: 1.5 }}>
-              The application encountered an unexpected issue. Your existing data remains safe in the database.
+              {tl("The application encountered an unexpected issue. Your existing data remains safe in the database.")}
             </p>
-            <Button
-              variant="primary"
-              icon={<RefreshCw size={14} />}
+            {/* Plain button: ErrorBoundary sits outside
+                LanguageProvider, so shared Button (useLanguage)
+                would throw here and mask the original error. */}
+            <button
+              type="button"
               onClick={this.handleReload}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                minHeight: "44px",
+                padding: "0.5rem 1.25rem",
+                borderRadius: "var(--radius-md)",
+                border: "none",
+                backgroundColor: "var(--color-primary)",
+                color: "#FFFFFF",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
             >
-              Reload Page
-            </Button>
+              <RefreshCw size={14} />
+              {tl("Reload Page")}
+            </button>
           </div>
         </div>
       );
