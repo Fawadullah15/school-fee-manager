@@ -11,6 +11,10 @@ import { SchoolClass, SchoolSection } from "@/types/academic";
 import { formatCurrency, sanitizeText } from "@/lib/formatters";
 import { getSchoolClasses, searchStudentsForSiblings } from "@/lib/api";
 import {
+  CustomField, getCustomFields, getStudentCustomValues,
+  setStudentCustomValues,
+} from "@/lib/phase7b-api";
+import {
   User,
   Phone,
   GraduationCap,
@@ -28,7 +32,7 @@ import { useLanguage } from "@/lib/i18n-context";
 export interface StudentFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (formData: StudentFormData, siblingAnchorStudentId?: number) => Promise<void>;
+  onSubmit: (formData: StudentFormData, siblingAnchorStudentId?: number) => Promise<number | void>;
   initialData?: Student | null;
   isLoading?: boolean;
 }
@@ -76,6 +80,26 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
   const [isSearchingSiblings, setIsSearchingSiblings] = useState<boolean>(false);
 
   const isEditing = Boolean(initialData);
+
+  // Custom student fields (Customization): shown in this form,
+  // required ones validated, values saved per student.
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!isOpen) return;
+    getCustomFields()
+      .then((f) => setCustomFields((f || []).filter((x: any) => x.is_active !== false)))
+      .catch(() => setCustomFields([]));
+    if (initialData?.id) {
+      getStudentCustomValues(initialData.id)
+        .then((r) => setCustomValues(
+          Object.fromEntries(Object.entries(r.values || {})
+            .map(([k, v]) => [k, v == null ? "" : String(v)]))))
+        .catch(() => setCustomValues({}));
+    } else {
+      setCustomValues({});
+    }
+  }, [isOpen, initialData?.id]);
 
   const handleSiblingSearch = async (query: string) => {
     setSiblingSearch(query);
@@ -218,6 +242,12 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
       newErrors.discount = tl("Discount cannot exceed the monthly fee.");
     }
 
+    for (const f of customFields) {
+      if (f.is_required && !String(customValues[f.field_key] || "").trim()) {
+        newErrors[`custom_${f.field_key}`] =
+          `${tl("Please fill the required field")}: ${tl(String(f.label ?? ""))}`;
+      }
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -243,7 +273,11 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         monthly_fee: Number(formData.monthly_fee),
         discount: Number(formData.discount),
       };
-      await onSubmit(payload, addAsSibling && selectedSibling ? selectedSibling.id : undefined);
+      const savedId = await onSubmit(payload, addAsSibling && selectedSibling ? selectedSibling.id : undefined);
+      const studentId = savedId || initialData?.id;
+      if (studentId && customFields.length > 0) {
+        await setStudentCustomValues(studentId, customValues);
+      }
     } catch (err: any) {
       console.error("Student form submission error:", err);
       setServerError(err?.message || tl("Failed to save student record. Please check your inputs."));
@@ -662,6 +696,56 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
             />
           </div>
         </div>
+
+        {customFields.length > 0 && (
+          <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem", backgroundColor: "var(--color-surface)" }}>
+            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
+              {tl("School information")}</strong>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginTop: "0.75rem" }}>
+              {customFields.map((f) => {
+                const val = customValues[f.field_key] || "";
+                const set = (v: string) =>
+                  setCustomValues((prev) => ({ ...prev, [f.field_key]: v }));
+                const label = tl(String(f.label ?? ""));
+                if (f.field_type === "select") {
+                  return (
+                    <label key={f.id} style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                      {label}{f.is_required ? " *" : ""}
+                      <select className="w-full" value={val}
+                        onChange={(e) => set(e.target.value)}>
+                        <option value="">{tl("Select")}</option>
+                        {(f.options || []).map((o) => (
+                          <option key={o} value={o}>{tl(String(o ?? ""))}</option>
+                        ))}
+                      </select>
+                      {errors[`custom_${f.field_key}`] && (
+                        <span style={{ color: "var(--color-error)", fontSize: "0.8rem" }}>
+                          {errors[`custom_${f.field_key}`]}</span>)}
+                    </label>
+                  );
+                }
+                if (f.field_type === "boolean") {
+                  return (
+                    <label key={f.id} style={{ display: "flex", alignItems: "center", gap: "0.6rem", minHeight: 48, fontSize: "0.9rem", fontWeight: 600 }}>
+                      <input type="checkbox" checked={val === "true"}
+                        onChange={(e) => set(e.target.checked ? "true" : "false")} />
+                      {label}{f.is_required ? " *" : ""}
+                    </label>
+                  );
+                }
+                return (
+                  <Input key={f.id} label={label}
+                    type={f.field_type === "number" ? "number"
+                      : f.field_type === "date" ? "date" : "text"}
+                    value={val}
+                    onChange={(e) => set(e.target.value)}
+                    error={errors[`custom_${f.field_key}`]}
+                    required={f.is_required} />
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", paddingTop: "0.5rem" }}>

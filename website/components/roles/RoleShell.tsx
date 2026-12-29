@@ -95,7 +95,7 @@ export function RoleShell({
               aria-current={tab.id === activeTab ? "page" : undefined}
               onClick={() => pick(tab.id)}
             >
-              <tab.icon size={20} aria-hidden="true" />
+              <tab.icon size={22} aria-hidden="true" />
               {tl(String(tab.label ?? ""))}
               {!!tab.badge && <span className="role-nav-badge">{tab.badge}</span>}
             </button>
@@ -115,7 +115,7 @@ export function RoleShell({
             aria-current={tab.id === activeTab ? "page" : undefined}
             onClick={() => pick(tab.id)}
           >
-            <tab.icon size={22} aria-hidden="true" />
+            <tab.icon size={24} aria-hidden="true" />
             {tl(String(tab.label ?? ""))}
             {!!tab.badge && <span className="role-bottom-badge">{tab.badge}</span>}
           </button>
@@ -149,7 +149,7 @@ export function RoleShell({
                 className={`role-nav-item${tab.id === activeTab ? " active" : ""}`}
                 onClick={() => pick(tab.id)}
               >
-                <tab.icon size={20} aria-hidden="true" />
+                <tab.icon size={22} aria-hidden="true" />
                 {tl(String(tab.label ?? ""))}
                 {!!tab.badge && <span className="role-nav-badge">{tab.badge}</span>}
               </button>

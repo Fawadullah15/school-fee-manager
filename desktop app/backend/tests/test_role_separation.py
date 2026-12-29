@@ -564,3 +564,30 @@ def test_admission_chain_credentials_welcome_voucher(client, world, db):
     fees = (db.query(MonthlyFee)
             .filter(MonthlyFee.student_id == body["student_id"]).all())
     assert len(fees) == 1
+
+
+def test_teacher_marks_no_false_success(client, world):
+    """Empty sheet / all-blank marks must never report saved
+    (Fawadullah screenshot 2026-12-29: no students, 'Marks saved')."""
+    tokens = _portal_tokens(client, world)
+    th = _th(tokens["teacher"])
+    for marks in ([], [{"student_id": world["student_id"],
+                        "marks_obtained": None, "is_absent": False}]):
+        r = client.post("/api/v1/teacher/exams/marks", headers=th, json={
+            "exam_subject_id": world["subj_math"], "marks": marks})
+        assert r.status_code == 422, r.text
+    # Out-of-range marks rejected, absent accepted, reload shows both.
+    assert client.post("/api/v1/teacher/exams/marks", headers=th, json={
+        "exam_subject_id": world["subj_math"],
+        "marks": [{"student_id": world["student_id"],
+                   "marks_obtained": 101}]}).status_code == 422
+    r = client.post("/api/v1/teacher/exams/marks", headers=th, json={
+        "exam_subject_id": world["subj_math"],
+        "marks": [{"student_id": world["student_id"],
+                   "marks_obtained": None, "is_absent": True}]})
+    assert r.status_code == 200 and r.json()["saved"] == 1, r.text
+    sheet = client.get("/api/v1/teacher/exams/marks", headers=th,
+                       params={"exam_subject_id": world["subj_math"]}).json()
+    row = [s for s in sheet["students"]
+           if s["student_id"] == world["student_id"]]
+    assert row and row[0]["is_absent"] is True

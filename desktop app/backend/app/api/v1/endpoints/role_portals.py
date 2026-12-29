@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from backend.app.core.class_names import class_aliases
 from backend.app.core.auth_deps import get_current_active_user
 from backend.app.core.parent_auth import get_current_parent
 from backend.app.db.session import get_db
@@ -570,7 +571,7 @@ def teacher_marks_sheet(exam_subject_id: int,
         raise HTTPException(403, "This subject/class is not assigned to you.")
     q = (db.query(Student)
          .filter(Student.school_id == account.school_id,
-                 Student.class_name == subject.class_name,
+                 Student.class_name.in_(class_aliases(subject.class_name)),
                  Student.status == "Active"))
     if subject.section:
         q = q.filter(Student.section == subject.section)
@@ -601,6 +602,13 @@ def teacher_save_marks(payload: TeacherMarksIn,
         raise HTTPException(404, "Exam subject not found.")
     if not _teacher_subject_scope(db, account, subject):
         raise HTTPException(403, "This subject/class is not assigned to you.")
+    # No false success: an empty sheet or all-blank entries save
+    # nothing and must say so, never report saved.
+    if not payload.marks or all(
+            m.marks_obtained is None and not m.is_absent
+            for m in payload.marks):
+        raise HTTPException(
+            422, "No marks entered. Load the class and enter marks first.")
     ids = [m.student_id for m in payload.marks]
     if len(ids) != len(set(ids)):
         raise HTTPException(422, "Duplicate student entries in one marks submission.")
@@ -609,7 +617,8 @@ def teacher_save_marks(payload: TeacherMarksIn,
         student = (db.query(Student)
                    .filter(Student.id == item.student_id,
                            Student.school_id == account.school_id,
-                           Student.class_name == subject.class_name,
+                           Student.class_name.in_(
+                               class_aliases(subject.class_name)),
                            Student.status == "Active").first())
         if student is None or (subject.section
                                and student.section != subject.section):

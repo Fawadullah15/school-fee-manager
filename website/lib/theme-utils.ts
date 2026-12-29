@@ -30,7 +30,7 @@ export const DEFAULT_THEME_COLORS: ThemeColors = {
   primary_hover_color: "#26272C",
   secondary_color: "#EEF0F3",
   accent_color: "#93C5FD",
-  sidebar_color: "#0C0D0F",
+  sidebar_color: "#173A52",
   sidebar_active_color: "#FFFFFF",
   background_color: "#F6F7F9",
   card_color: "#FFFFFF",
@@ -56,37 +56,37 @@ export const THEME_PRESETS: ThemePreset[] = [
   preset("Classic Blue", {
     primary_color: "#2563EB", primary_hover_color: "#1D4ED8",
     secondary_color: "#EFF6FF", accent_color: "#06B6D4",
-    sidebar_color: "#0B1E4B", background_color: "#F5F8FE",
+    sidebar_color: "#14335E", background_color: "#F5F8FE",
   }),
   preset("Emerald Academy", {
     primary_color: "#059669", primary_hover_color: "#047857",
     secondary_color: "#ECFDF5", accent_color: "#10B981",
-    sidebar_color: "#06231B", background_color: "#F4FAF7",
+    sidebar_color: "#0B3D2E", background_color: "#F4FAF7",
   }),
   preset("Royal Indigo", {
     primary_color: "#4F46E5", primary_hover_color: "#4338CA",
     secondary_color: "#EEF2FF", accent_color: "#818CF8",
-    sidebar_color: "#171238", background_color: "#F6F6FC",
+    sidebar_color: "#2A2160", background_color: "#F6F6FC",
   }),
   preset("Rose Garden", {
     primary_color: "#BE185D", primary_hover_color: "#9D174D",
     secondary_color: "#FDF2F8", accent_color: "#F9A8C9",
-    sidebar_color: "#2A0A1A", background_color: "#FCF6F9",
+    sidebar_color: "#4A1630", background_color: "#FCF6F9",
   }),
   preset("Sunset Warm", {
     primary_color: "#C2410C", primary_hover_color: "#9A3412",
     secondary_color: "#FFF7ED", accent_color: "#FDBA74",
-    sidebar_color: "#2B1408", background_color: "#FCF8F4",
+    sidebar_color: "#4A2A12", background_color: "#FCF8F4",
   }),
   preset("Teal Modern", {
     primary_color: "#0D9488", primary_hover_color: "#0F766E",
     secondary_color: "#F0FDFA", accent_color: "#14B8A6",
-    sidebar_color: "#04211E", background_color: "#F3FAF9",
+    sidebar_color: "#0A3D38", background_color: "#F3FAF9",
   }),
   preset("Slate Professional", {
     primary_color: "#334155", primary_hover_color: "#1E293B",
     secondary_color: "#F1F5F9", accent_color: "#38BDF8",
-    sidebar_color: "#0F172A", background_color: "#F6F7F9",
+    sidebar_color: "#1E293B", background_color: "#F6F7F9",
   }),
 ];
 
@@ -171,11 +171,19 @@ export function applyThemeToDom(theme: ThemeColors): void {
   set("--color-secondary", theme.secondary_color);
   set("--color-surface", theme.secondary_color);
   set("--color-accent", theme.accent_color);
-  set("--color-sidebar", theme.sidebar_color);
-  set("--color-sidebar-hover", generateHoverColor(theme.sidebar_color, 10));
+  // Visibility (Fawadullah, 2026-12-29): the old near-black default
+  // sidebar made menu items hard to see. Schools still saved on that
+  // exact default move to the lifted slate-blue; a school that chose
+  // any other sidebar colour keeps its own.
+  const sidebarColor =
+    formatHexColor(theme.sidebar_color) === "#0C0D0F"
+      ? DEFAULT_THEME_COLORS.sidebar_color
+      : theme.sidebar_color;
+  set("--color-sidebar", sidebarColor);
+  set("--color-sidebar-hover", generateHoverColor(sidebarColor, 12));
   set("--color-sidebar-active", theme.sidebar_active_color);
   set("--color-on-sidebar-active", onColor(theme.sidebar_active_color));
-  set("--color-sidebar-text", onColor(theme.sidebar_color));
+  set("--color-sidebar-text", onColor(sidebarColor));
   set("--color-bg", theme.background_color);
   set("--color-card", theme.card_color);
   set("--color-text", theme.text_color);

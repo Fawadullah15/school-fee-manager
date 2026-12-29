@@ -9,7 +9,6 @@ import { RecentPaymentsTable } from "@/components/dashboard/RecentPaymentsTable"
 
 
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { getDashboardSummary } from "@/lib/api";
 import { DashboardSummaryData, PeriodFilter } from "@/types/dashboard";
 import { useToast } from "@/components/ui/Toast";
@@ -21,7 +20,6 @@ import {
   AlertCircle,
   TrendingUp,
   RefreshCw,
-  ShieldCheck,
   FileText,
   Clock,
   Percent,
@@ -86,17 +84,11 @@ export default function DashboardPage() {
         {/* Dashboard Header Bar */}
         <div className="card page-header-card dashboard-header">
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <h1 style={{ fontSize: "clamp(1.4rem, 2.4vw, 1.85rem)", fontWeight: 800, letterSpacing: "-0.03em" }}>
                 {t("feeDashboard")}
               </h1>
-              <Badge variant="success" icon={<ShieldCheck size={12} />}>
-                {t("schoolActive")}
-              </Badge>
             </div>
-            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              {t("dashboardOverview")}
-            </p>
           </div>
 
           {/* Period Filter & Controls */}
@@ -141,20 +133,6 @@ export default function DashboardPage() {
             <h2 style={{ fontSize: "1.05rem" }}>
               {language === "ur" ? "آج اسکول میں" : tl("Today at school")}
             </h2>
-            <span style={{ fontSize: "0.82rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>
-              {language === "ur" ? "جمع شدہ" : tl("Collected")}:{" "}
-              <strong style={{ color: "var(--color-text)" }}>{summaryData?.collected?.formatted_value || tl("Rs. 0")}</strong>
-              {" · "}
-              {language === "ur" ? "بقایا" : tl("Remaining dues")}:{" "}
-              <strong style={{ color: "var(--color-text)" }}>{summaryData?.remaining?.formatted_value || tl("Rs. 0")}</strong>
-              {" · "}
-              {language === "ur" ? "آج کی ادائیگیاں" : tl("Payments today")}:{" "}
-              <strong style={{ color: "var(--color-text)" }}>
-                {(summaryData?.recent_payments || []).filter(
-                  (p) => p.date?.slice(0, 10) === new Date().toISOString().slice(0, 10),
-                ).length}
-              </strong>
-            </span>
           </div>
           <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
             <Link href="/fee-submission" className="btn btn-primary">
