@@ -126,4 +126,13 @@ check("AppShell redirects signed out, no modal over protected page", () => {
   assert.ok(admin.includes("safeNextPath"), "admin sign-in validates next");
 });
 
+check("parent respects saved English, reminders guards empty shapes", () => {
+  const parent = readFileSync(new URL("../app/parent/page.tsx", import.meta.url), "utf8");
+  assert.ok(parent.includes('!window.localStorage.getItem("sfm_language")'),
+    "saved language wins over Urdu-first default");
+  const rem = readFileSync(new URL("../app/reminders/page.tsx", import.meta.url), "utf8");
+  assert.ok(rem.includes("(due.reminders || []).length"), "due list guarded");
+  assert.ok(rem.includes("Array.isArray(r)"), "rules guarded");
+});
+
 console.log(`\n${passed} passed`);
