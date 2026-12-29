@@ -1,99 +1,70 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import {
+  LayoutDashboard, Users, Layers, CalendarCheck, Wallet, QrCode,
+  MessageCircle, Clock, BarChart3, Languages, DatabaseBackup, ShieldCheck,
+  GraduationCap, BookOpen, HeartHandshake, Settings2, PlayCircle,
+  ArrowRight, CheckCircle2, Sparkles,
+} from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
 
 /**
- * Public landing page (client part). Phase 3: full English/Urdu
- * toggle end to end — every string below exists in both languages,
- * Urdu switches the document to RTL with Nastaliq (globals.css),
- * and the choice persists via LanguageProvider (sfm_language), so
- * the pre-paint script restores it on the next visit. Copy meaning
- * is unchanged from the English original; no new claims.
- * Honesty rules: no prices/results/savings/partnership claims;
- * WhatsApp is a manual deep link; GSM SMS only in the desktop app
- * with a GSM device; demo links are labelled demo portals.
+ * Public landing page. Premium colourful bento design (cream, coral,
+ * amber, sky, mint, lilac) matching the client demo PDF. Full
+ * English/Urdu toggle, Urdu RTL with Nastaliq. Copy meaning unchanged,
+ * no prices/results/savings/partnership claims; WhatsApp is a manual
+ * deep link; GSM SMS only in desktop app; demo links labelled demo.
  */
 
-const colors = {
-  primary: "var(--color-ink)",
-  primaryHover: "var(--color-ink-hover)",
-  onPrimary: "var(--color-on-primary)",
-  navy: "var(--color-sidebar)",
-  onNavy: "var(--color-sidebar-text)",
-  surface: "var(--color-bg)",
-  card: "var(--color-card)",
-  border: "var(--color-border)",
-  text: "var(--color-text)",
-  textSecondary: "var(--color-text-secondary)",
-  accent: "var(--color-accent)",
-  success: "var(--color-success)",
-};
+const ink = "#17202B";
+const muted = "#46536A";
+const cream = "#FFF8EE";
 
-const wrap: CSSProperties = {
-  maxWidth: 1080,
-  margin: "0 auto",
-  padding: "0 1.25rem",
-};
-
-const section: CSSProperties = { padding: "3rem 0" };
-
-const h2: CSSProperties = {
-  fontSize: "1.6rem",
-  letterSpacing: "-0.02em",
-  margin: "0 0 0.5rem",
-};
-
-const lead: CSSProperties = {
-  color: colors.textSecondary,
-  maxWidth: 680,
-  margin: "0 0 1.75rem",
-};
-
-const grid: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
-  gap: "1rem",
-};
-
-const card: CSSProperties = {
-  backgroundColor: colors.card,
-  border: `1px solid ${colors.border}`,
-  borderRadius: "var(--radius-lg)",
-  padding: "1.25rem",
-  boxShadow: "0 1px 3px 0 rgba(15, 23, 42, 0.06)",
-};
-
-const cardTitle: CSSProperties = {
-  fontSize: "1.02rem",
-  margin: "0 0 0.4rem",
-};
-
-const cardText: CSSProperties = {
-  color: colors.textSecondary,
-  fontSize: "0.92rem",
-  margin: 0,
-};
+const wrap: CSSProperties = { maxWidth: 1120, margin: "0 auto", padding: "0 1.25rem" };
+const section: CSSProperties = { padding: "3.5rem 0" };
+const h2: CSSProperties = { fontSize: "clamp(1.7rem, 4vw, 2.3rem)", letterSpacing: "-0.02em", margin: "0 0 0.5rem", color: ink, fontWeight: 800 };
+const lead: CSSProperties = { color: muted, maxWidth: 680, margin: "0 0 2rem", fontSize: "1.05rem" };
+const grid: CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))", gap: "1rem" };
 
 const btnPrimary: CSSProperties = {
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  minHeight: 48,
-  padding: "0.7rem 1.4rem",
-  backgroundColor: colors.primary,
-  color: colors.onPrimary,
-  borderRadius: 999,
-  fontWeight: 600,
-  textDecoration: "none",
+  display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem",
+  minHeight: 52, padding: "0.8rem 1.7rem", backgroundColor: ink, color: "#FFFFFF",
+  borderRadius: 999, fontWeight: 700, textDecoration: "none", fontSize: "1rem",
+  boxShadow: "0 10px 24px rgba(23,32,43,0.22)",
+};
+const btnOutline: CSSProperties = {
+  ...btnPrimary, backgroundColor: "#FFFFFF", color: ink,
+  border: "2px solid #E7DCC8", boxShadow: "none",
 };
 
-const btnOutline: CSSProperties = {
-  ...btnPrimary,
-  backgroundColor: colors.card,
-  color: colors.text,
-  border: `1px solid ${colors.border}`,
-};
+/* Bento palette: card tint, icon badge, icon colour (AA on tint). */
+const PALETTE = [
+  { bg: "#FFE9E4", badge: "#FFD2C7", icon: "#9A3412" },
+  { bg: "#E3F2FD", badge: "#BBDEFB", icon: "#0B4F8A" },
+  { bg: "#FFF3D6", badge: "#FFE3A3", icon: "#8A5A00" },
+  { bg: "#E2F5EA", badge: "#B9E7CC", icon: "#0B5C36" },
+  { bg: "#EFE7FB", badge: "#DCCBFA", icon: "#4C2A85" },
+  { bg: "#FDE7F1", badge: "#F9C6DE", icon: "#8A1C4F" },
+];
+const FEATURE_ICONS = [
+  LayoutDashboard, Users, Layers, CalendarCheck, Wallet, QrCode,
+  MessageCircle, Clock, BarChart3, Languages, DatabaseBackup, ShieldCheck,
+];
+const STEP_ICONS = [Settings2, CalendarCheck, Wallet, BarChart3];
+const ROLE_ICONS = [ShieldCheck, GraduationCap, BookOpen, HeartHandshake];
+
+const LANDING_CSS = `
+  .sfm-card { transition: transform .22s ease, box-shadow .22s ease; }
+  .sfm-card:hover { transform: translateY(-5px); box-shadow: 0 18px 36px rgba(23,32,43,.14); }
+  .sfm-btn { transition: transform .18s ease, box-shadow .18s ease; }
+  .sfm-btn:hover { transform: translateY(-2px); }
+  .sfm-navlink:hover { text-decoration: underline; text-underline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .sfm-card, .sfm-btn { transition: none; }
+    .sfm-card:hover, .sfm-btn:hover { transform: none; }
+  }
+`;
 
 const STR = {
   en: {
@@ -155,7 +126,7 @@ const STR = {
       ["Expenses & reports", "Record school expenses and view collection and financial reports for the period you choose."],
       ["English / Urdu (RTL)", "Switch the interface between English and Urdu with right-to-left layout, so staff can work in the language they prefer."],
       ["Bulk import, backup & restore", "Import students in bulk instead of typing one by one, and keep backups you can restore if something goes wrong."],
-      ["Roles for your team", "Admin, Cashier and Viewer roles, so each person sees and does only what their job needs."],
+      ["Roles for your team", "Admin, Teacher, Student and Parent each have their own sign-in, so each person sees only what their role needs."],
     ] as [string, string][],
     steps: [
       ["1. Set up your school", "Add classes, fee heads and each class's fee structure once. Import your student list in bulk or add students one by one."],
@@ -223,7 +194,7 @@ const STR = {
       ["اخراجات و رپورٹس", "اسکول اخراجات درج کریں اور اپنی منتخب مدت کی وصولی و مالی رپورٹس دیکھیں۔"],
       ["انگریزی / اردو (دائیں سے بائیں)", "انٹرفیس انگریزی اور اردو کے درمیان دائیں سے بائیں لے آؤٹ کے ساتھ تبدیل کریں، تاکہ عملہ اپنی پسندیدہ زبان میں کام کر سکے۔"],
       ["اجتماعی درآمد، بیک اپ و بحالی", "طلبہ ایک ایک لکھنے کے بجائے اجتماعی درآمد کریں، اور ایسے بیک اپ رکھیں جو کچھ غلط ہونے پر بحال ہو سکیں۔"],
-      ["آپ کی ٹیم کے کردار", "ایڈمن، کیشیئر اور ناظر کردار، تاکہ ہر شخص صرف وہی دیکھے اور کرے جو اس کے کام کے لیے ضروری ہے۔"],
+      ["آپ کی ٹیم کے کردار", "ایڈمن، استاد، طالب علم اور والدین ہر ایک کا اپنا لاگ ان ہے، تاکہ ہر شخص صرف وہی دیکھے جو اس کے کردار کے لیے ضروری ہے۔"],
     ] as [string, string][],
     steps: [
       ["1۔ اپنا اسکول ترتیب دیں", "جماعتیں، فیس مدات اور ہر جماعت کی فیس ساخت ایک بار شامل کریں۔ اپنی طالب علم فہرست اجتماعی درآمد کریں یا طلبہ ایک ایک شامل کریں۔"],
@@ -235,77 +206,76 @@ const STR = {
 } as const;
 
 export default function LandingClient() {
-  const { language, toggleLanguage , tl, tlf } = useLanguage();
+  const { language, toggleLanguage, tl } = useLanguage();
   const s = STR[language];
   const isUrdu = language === "ur";
   const page: CSSProperties = {
     fontFamily: isUrdu
       ? 'var(--font-nastaliq), "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Geeza Pro", sans-serif'
       : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-    color: colors.text,
-    backgroundColor: colors.surface,
+    color: ink,
+    backgroundColor: cream,
     lineHeight: isUrdu ? 1.9 : 1.6,
     overflowX: "hidden",
   };
   const navLink: CSSProperties = {
-    color: colors.onNavy,
-    minHeight: 44,
-    display: "inline-flex",
-    alignItems: "center",
+    color: ink, minHeight: 44, display: "inline-flex", alignItems: "center",
+    fontWeight: 600, textDecoration: "none",
+  };
+  const roles = isUrdu
+    ? ["ایڈمن", "استاد", "طالب علم", "والدین"]
+    : ["Admin", "Teacher", "Student", "Parent"];
+
+  const featureCard = (title: string, text: string, i: number) => {
+    const pal = PALETTE[i % PALETTE.length];
+    const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length];
+    return (
+      <article
+        key={title}
+        className="sfm-card"
+        style={{
+          backgroundColor: pal.bg, borderRadius: 24, padding: "1.5rem",
+          border: "1px solid rgba(23,32,43,0.06)",
+          boxShadow: "0 6px 18px rgba(23,32,43,0.07)",
+        }}
+      >
+        <div style={{
+          width: 52, height: 52, borderRadius: 16, backgroundColor: pal.badge,
+          display: "flex", alignItems: "center", justifyContent: "center",
+          marginBottom: "1rem",
+        }}>
+          <Icon size={27} color={pal.icon} strokeWidth={2.2} aria-hidden />
+        </div>
+        <h3 style={{ fontSize: "1.12rem", margin: "0 0 0.45rem", color: ink, fontWeight: 800 }}>{title}</h3>
+        <p style={{ color: muted, fontSize: "0.97rem", margin: 0 }}>{text}</p>
+      </article>
+    );
   };
 
   return (
     <main style={page}>
+      <style>{LANDING_CSS}</style>
+
       {/* Header */}
-      <header
-        style={{
-          backgroundColor: colors.navy,
-          color: colors.onNavy,
-          padding: "1rem 0",
-        }}
-      >
-        <div
-          style={{
-            ...wrap,
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <strong style={{ fontSize: "1.1rem" }}>{s.brand}</strong>
-          <nav
-            aria-label={tl("Landing")}
-            style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center" }}
-          >
-            <a href="#features" style={navLink}>
-              {s.navFeatures}
-            </a>
-            <a href="#how-it-works" style={navLink}>
-              {s.navHow}
-            </a>
-            <a href="#demo" style={navLink}>
-              {s.navDemo}
-            </a>
-            <a href="#contact" style={navLink}>
-              {s.navContact}
-            </a>
+      <header style={{ padding: "1rem 0" }}>
+        <div style={{ ...wrap, display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center", justifyContent: "space-between" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem", fontSize: "1.15rem", fontWeight: 800 }}>
+            <span style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#FFD2C7", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <GraduationCap size={23} color="#9A3412" aria-hidden />
+            </span>
+            {s.brand}
+          </span>
+          <nav aria-label={tl("Landing")} style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", alignItems: "center" }}>
+            <a href="#features" className="sfm-navlink" style={navLink}>{s.navFeatures}</a>
+            <a href="#how-it-works" className="sfm-navlink" style={navLink}>{s.navHow}</a>
+            <a href="#demo" className="sfm-navlink" style={navLink}>{s.navDemo}</a>
+            <a href="#contact" className="sfm-navlink" style={navLink}>{s.navContact}</a>
             <button
-              type="button"
-              onClick={toggleLanguage}
-              aria-label={s.toggleAria}
+              type="button" onClick={toggleLanguage} aria-label={s.toggleAria}
               style={{
-                minHeight: 44,
-                minWidth: 44,
-                padding: "0.45rem 1.1rem",
-                borderRadius: 999,
-                border: `1px solid ${colors.onNavy}`,
-                backgroundColor: "transparent",
-                color: colors.onNavy,
-                fontWeight: 700,
-                fontSize: "0.95rem",
-                cursor: "pointer",
+                minHeight: 44, minWidth: 44, padding: "0.45rem 1.2rem", borderRadius: 999,
+                border: `2px solid ${ink}`, backgroundColor: "#FFFFFF", color: ink,
+                fontWeight: 700, fontSize: "0.95rem", cursor: "pointer",
                 fontFamily: isUrdu
                   ? '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                   : 'var(--font-nastaliq), "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif',
@@ -318,137 +288,156 @@ export default function LandingClient() {
       </header>
 
       {/* Hero */}
-      <section style={{ ...section, paddingTop: "3.5rem" }}>
+      <section style={{ padding: "2.5rem 0 3.5rem" }}>
         <div style={wrap}>
-          <p
-            style={{
-              color: colors.text,
-              fontWeight: 700,
-              letterSpacing: "0.04em",
-              textTransform: "uppercase",
-              fontSize: "0.8rem",
-              margin: "0 0 0.75rem",
-            }}
-          >
-            {s.eyebrow}
-          </p>
-          <h1
-            style={{
-              fontSize: "clamp(1.9rem, 5vw, 2.9rem)",
-              lineHeight: isUrdu ? 1.7 : 1.15,
-              letterSpacing: "-0.02em",
-              margin: "0 0 1rem",
-              maxWidth: 760,
-            }}
-          >
-            {s.heroTitle}
-          </h1>
-          <p style={{ ...lead, fontSize: "1.08rem" }}>{s.heroLead}</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-            {/* Labelled demo portals (sample data). */}
-            <a href="/teacher?demo=1" style={btnPrimary}>
-              {s.tryDemo}
-            </a>
-            <a href="#contact" style={btnOutline}>
-              {s.talkToUs}
-            </a>
+          <div style={{
+            background: "linear-gradient(135deg, #FFE9E4 0%, #FFF3D6 45%, #E3F2FD 100%)",
+            borderRadius: 32, padding: "clamp(1.75rem, 5vw, 3.5rem)",
+            border: "1px solid rgba(23,32,43,0.06)",
+            boxShadow: "0 20px 44px rgba(23,32,43,0.10)",
+          }}>
+            <p style={{
+              display: "inline-flex", alignItems: "center", gap: "0.45rem",
+              backgroundColor: "#FFFFFF", color: "#9A3412", fontWeight: 700,
+              borderRadius: 999, padding: "0.35rem 1rem", fontSize: "0.88rem",
+              margin: "0 0 1.25rem",
+            }}>
+              <Sparkles size={17} aria-hidden /> {s.eyebrow}
+            </p>
+            <h1 style={{
+              fontSize: "clamp(2rem, 5.5vw, 3.3rem)", lineHeight: isUrdu ? 1.7 : 1.12,
+              letterSpacing: "-0.02em", margin: "0 0 1rem", maxWidth: 800, fontWeight: 800,
+            }}>
+              {s.heroTitle}
+            </h1>
+            <p style={{ ...lead, fontSize: "1.13rem", marginBottom: "1.75rem" }}>{s.heroLead}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem" }}>
+              <a href="/teacher?demo=1" className="sfm-btn" style={btnPrimary}>
+                {s.tryDemo} <ArrowRight size={19} aria-hidden style={{ transform: isUrdu ? "scaleX(-1)" : undefined }} />
+              </a>
+              <a href="#contact" className="sfm-btn" style={btnOutline}>{s.talkToUs}</a>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", marginTop: "1.75rem" }}>
+              {roles.map((role, i) => {
+                const Icon = ROLE_ICONS[i];
+                const pal = PALETTE[i % PALETTE.length];
+                return (
+                  <span key={role} style={{
+                    display: "inline-flex", alignItems: "center", gap: "0.5rem",
+                    backgroundColor: "#FFFFFF", borderRadius: 999, padding: "0.45rem 1rem",
+                    fontWeight: 700, fontSize: "0.95rem", color: ink,
+                    boxShadow: "0 4px 12px rgba(23,32,43,0.08)",
+                  }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: pal.badge, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <Icon size={16} color={pal.icon} aria-hidden />
+                    </span>
+                    {role}
+                  </span>
+                );
+              })}
+            </div>
+            <p style={{ color: muted, marginTop: "1.25rem", marginBottom: 0, display: "flex", gap: "0.5rem", alignItems: "flex-start" }}>
+              <CheckCircle2 size={20} color="#0B5C36" aria-hidden style={{ flexShrink: 0, marginTop: 3 }} />
+              <span>{s.heroNote}</span>
+            </p>
           </div>
-          <p style={{ color: colors.textSecondary, marginTop: "1rem" }}>{s.heroNote}</p>
         </div>
       </section>
 
       {/* Features */}
-      <section id="features" style={{ ...section, backgroundColor: "#FFFFFF" }}>
+      <section id="features" style={section}>
         <div style={wrap}>
           <h2 style={h2}>{s.featuresTitle}</h2>
           <p style={lead}>{s.featuresLead}</p>
           <div style={grid}>
-            {s.features.map(([title, text]) => (
-              <article key={title} style={card}>
-                <h3 style={cardTitle}>{title}</h3>
-                <p style={cardText}>{text}</p>
-              </article>
-            ))}
+            {s.features.map(([title, text], i) => featureCard(title, text, i))}
           </div>
-          <p style={{ color: colors.textSecondary, marginTop: "1.25rem" }}>{s.featuresNote}</p>
+          <p style={{
+            color: muted, marginTop: "1.5rem", backgroundColor: "#FFFFFF",
+            border: "1px solid #EFE3CE", borderRadius: 16, padding: "1rem 1.25rem",
+          }}>
+            {s.featuresNote}
+          </p>
         </div>
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" style={section}>
+      <section id="how-it-works" style={{ ...section, backgroundColor: "#FFFFFF" }}>
         <div style={wrap}>
           <h2 style={h2}>{s.howTitle}</h2>
           <p style={lead}>{s.howLead}</p>
           <div style={grid}>
-            {s.steps.map(([title, text]) => (
-              <article key={title} style={card}>
-                <h3 style={cardTitle}>{title}</h3>
-                <p style={cardText}>{text}</p>
-              </article>
-            ))}
+            {s.steps.map(([title, text], i) => {
+              const pal = PALETTE[(i + 2) % PALETTE.length];
+              const Icon = STEP_ICONS[i % STEP_ICONS.length];
+              return (
+                <article key={title} className="sfm-card" style={{
+                  backgroundColor: pal.bg, borderRadius: 24, padding: "1.5rem",
+                  border: "1px solid rgba(23,32,43,0.06)",
+                  boxShadow: "0 6px 18px rgba(23,32,43,0.07)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "1rem" }}>
+                    <span style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: pal.badge, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Icon size={27} color={pal.icon} strokeWidth={2.2} aria-hidden />
+                    </span>
+                    <span style={{ fontSize: "2rem", fontWeight: 800, color: pal.icon, opacity: 0.35, lineHeight: 1 }}>{i + 1}</span>
+                  </div>
+                  <h3 style={{ fontSize: "1.12rem", margin: "0 0 0.45rem", fontWeight: 800 }}>{title}</h3>
+                  <p style={{ color: muted, fontSize: "0.97rem", margin: 0 }}>{text}</p>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Demo / guide */}
-      <section id="demo" style={{ ...section, backgroundColor: colors.card }}>
+      <section id="demo" style={section}>
         <div style={wrap}>
           <h2 style={h2}>{s.demoTitle}</h2>
           <p style={lead}>{s.demoLead}</p>
           <div style={grid}>
-            <article style={card}>
-              <h3 style={cardTitle}>{s.liveDemo}</h3>
-              <p style={cardText}>{s.liveDemoText}</p>
-              <p style={{ margin: "0.9rem 0 0" }}>
-                <a href="/parent?demo=1" style={btnOutline}>
-                  {s.openDemo}
-                </a>
-              </p>
-            </article>
-            <article style={card}>
-              <h3 style={cardTitle}>{s.userGuide}</h3>
-              <p style={cardText}>{s.userGuideText}</p>
-              <p style={{ margin: "0.9rem 0 0" }}>
-                <a href="/help" style={btnOutline}>
-                  {s.readGuide}
-                </a>
-              </p>
-            </article>
-            <article style={card}>
-              <h3 style={cardTitle}>{s.videoTitle}</h3>
-              <p style={cardText}>{s.videoText}</p>
-              <p style={{ margin: "0.9rem 0 0" }}>
-                <a href="/student?demo=1" style={btnOutline}>
-                  {s.studentView}
-                </a>
-              </p>
-            </article>
+            {[
+              { title: s.liveDemo, text: s.liveDemoText, href: "/parent?demo=1", cta: s.openDemo, Icon: PlayCircle, pal: PALETTE[3] },
+              { title: s.userGuide, text: s.userGuideText, href: "/help", cta: s.readGuide, Icon: BookOpen, pal: PALETTE[1] },
+              { title: s.videoTitle, text: s.videoText, href: "/student?demo=1", cta: s.studentView, Icon: GraduationCap, pal: PALETTE[4] },
+            ].map(({ title, text, href, cta, Icon, pal }) => (
+              <article key={title} className="sfm-card" style={{
+                backgroundColor: "#FFFFFF", borderRadius: 24, padding: "1.5rem",
+                border: "1px solid #EFE3CE", boxShadow: "0 6px 18px rgba(23,32,43,0.07)",
+              }}>
+                <div style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: pal.badge, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "1rem" }}>
+                  <Icon size={27} color={pal.icon} strokeWidth={2.2} aria-hidden />
+                </div>
+                <h3 style={{ fontSize: "1.12rem", margin: "0 0 0.45rem", fontWeight: 800 }}>{title}</h3>
+                <p style={{ color: muted, fontSize: "0.97rem", margin: 0 }}>{text}</p>
+                <p style={{ margin: "1.1rem 0 0" }}>
+                  <a href={href} className="sfm-btn" style={{ ...btnOutline, minHeight: 48, backgroundColor: pal.bg, border: "none" }}>{cta}</a>
+                </p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Contact CTA: Quantum AI (product maker) */}
-      <section id="contact" style={section}>
+      {/* Contact CTA */}
+      <section id="contact" style={{ padding: "0 0 3.5rem" }}>
         <div style={wrap}>
-          <div
-            style={{
-              ...card,
-              backgroundColor: colors.navy,
-              borderColor: colors.navy,
-              color: colors.onNavy,
-              padding: "2rem",
-            }}
-          >
-            <h2 style={{ ...h2, color: colors.onNavy }}>{s.contactTitle}</h2>
-            <p style={{ color: colors.onNavy, maxWidth: 640, opacity: 0.85, margin: "0 0 1.25rem" }}>
-              {s.contactLead}
-            </p>
-            <p style={{ margin: "0 0 1.25rem", color: colors.onNavy }}>{s.contactLine}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-              <a href="https://wa.me/923141976210" target="_blank" rel="noopener noreferrer" style={btnPrimary}>
-                {s.whatsappCta}
+          <div style={{
+            background: "linear-gradient(135deg, #17202B 0%, #243447 100%)",
+            borderRadius: 32, padding: "clamp(1.75rem, 5vw, 3rem)", color: "#FFFFFF",
+            boxShadow: "0 20px 44px rgba(23,32,43,0.25)",
+          }}>
+            <h2 style={{ ...h2, color: "#FFFFFF" }}>{s.contactTitle}</h2>
+            <p style={{ color: "#D7DEE8", maxWidth: 640, margin: "0 0 1.25rem", fontSize: "1.05rem" }}>{s.contactLead}</p>
+            <p style={{ margin: "0 0 1.5rem", color: "#FFFFFF", fontWeight: 600 }}>{s.contactLine}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem" }}>
+              <a href="https://wa.me/923141976210" target="_blank" rel="noopener noreferrer" className="sfm-btn"
+                style={{ ...btnPrimary, backgroundColor: "#25D366", color: "#0B2E1A", boxShadow: "0 10px 24px rgba(37,211,102,0.35)" }}>
+                <MessageCircle size={20} aria-hidden /> {s.whatsappCta}
               </a>
-              <a href="/help" style={{ ...btnOutline, backgroundColor: "transparent", color: colors.onNavy, borderColor: colors.onNavy }}>
+              <a href="/help" className="sfm-btn"
+                style={{ ...btnOutline, backgroundColor: "transparent", color: "#FFFFFF", border: "2px solid rgba(255,255,255,0.55)" }}>
                 {s.seeHow}
               </a>
             </div>
@@ -456,16 +445,15 @@ export default function LandingClient() {
         </div>
       </section>
 
-      <footer
-        style={{
-          borderTop: `1px solid ${colors.border}`,
-          padding: "1.5rem 0 2.5rem",
-          color: colors.textSecondary,
-          fontSize: "0.9rem",
-        }}
-      >
-        <div style={wrap}>
-          <p style={{ margin: 0 }}>{s.footer}</p>
+      <footer style={{ borderTop: "1px solid #EFE3CE", padding: "1.75rem 0 2.5rem", color: muted, fontSize: "0.95rem" }}>
+        <div style={{ ...wrap, display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem", fontWeight: 800, color: ink }}>
+            <span style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: "#FFD2C7", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+              <GraduationCap size={20} color="#9A3412" aria-hidden />
+            </span>
+            {s.brand}
+          </span>
+          <p style={{ margin: 0, maxWidth: 640 }}>{s.footer}</p>
         </div>
       </footer>
     </main>
