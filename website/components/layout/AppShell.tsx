@@ -2,17 +2,17 @@
 import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
-import { PlugZap, KeyRound, Hourglass, Lock } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { PlugZap, KeyRound, Hourglass } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
-import { LoginModal } from "@/components/auth/LoginModal";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { LicenseActivationModal } from "@/components/licensing/LicenseActivationModal";
 import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
 import { setAuthToken } from "@/lib/api";
+import { loginRedirectFor } from "@/lib/routes";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -22,6 +22,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const { tl, tlf } = useLanguage();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
   // Close the mobile drawer on navigation / Escape.
   useEffect(() => { setIsDrawerOpen(false); }, [pathname]);
@@ -33,6 +34,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   }, [isDrawerOpen]);
   const { user, isAuthenticated, isInitialized, isLoading, mustChangePin, clearMustChangePin, logout, refreshUser } = useAuth();
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
+
+  // Signed out on a protected staff page: go cleanly to the
+  // /login chooser (carrying this page as the return target)
+  // instead of staying on the protected URL behind a sign-in
+  // modal. First-run setup and licence states keep their own
+  // screens; portal routes have their own sign-in and never
+  // render AppShell.
+  const signedOutSettled =
+    !isLoading && !isLoadingLicense && isInitialized && !isAuthenticated && isLicensed;
+  useEffect(() => {
+    if (signedOutSettled) router.replace(loginRedirectFor(pathname));
+  }, [signedOutSettled, pathname, router]);
 
 
   // Forced PIN change: nothing of the app is reachable until done.
@@ -97,10 +110,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           ) : (
             <div className="card empty-state-card">
               <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
-                <Lock size={26} aria-hidden="true" />
+                <Hourglass size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Authentication Required")}</h2>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>{tl("Please sign in with your staff account or complete first-time system setup to access school records and management tools.")}</p>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Loading…")}</h2>
+              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>{tl("Checking your sign-in and school records.")}</p>
             </div>
           )}
         </main>
@@ -112,8 +125,6 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {/* Global First Run Setup Wizard */}
       {!isLoading && !isInitialized && isLicensed && <FirstRunSetupModal isOpen={true} />}
 
-      {/* Global Staff Login Modal */}
-      {!isLoading && isInitialized && !isAuthenticated && isLicensed && <LoginModal isOpen={true} />}
     </div>
   );
 };
