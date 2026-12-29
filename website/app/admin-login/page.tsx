@@ -5,7 +5,7 @@
  * Success lands on /dashboard; already signed in goes straight
  * there. Back link returns to the /login role chooser.
  */
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoginModal } from "@/components/auth/LoginModal";
@@ -13,16 +13,27 @@ import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
 import { useLanguage } from "@/lib/i18n-context";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, safeNextPath } from "@/lib/routes";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, isInitialized } = useAuth();
   const { isLicensed, isLoadingLicense } = useLicensing();
   const { tl } = useLanguage();
+  const [nextPath, setNextPath] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setNextPath(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+    } catch { /* default to dashboard */ }
+  }, []);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) router.replace(ROUTES.dashboard);
+    if (isLoading || !isAuthenticated) return;
+    let next: string | null = null;
+    try {
+      next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    } catch { /* default to dashboard */ }
+    router.replace(next ?? ROUTES.dashboard);
   }, [isLoading, isAuthenticated, router]);
 
   return (
@@ -49,7 +60,7 @@ export default function AdminLoginPage() {
       {!isLoading && !isInitialized && isLicensed ? (
         <FirstRunSetupModal isOpen={true} />
       ) : !isLoading && !isLoadingLicense && !isAuthenticated ? (
-        <LoginModal isOpen={true} onClose={() => router.replace(ROUTES.dashboard)} onDismiss={() => router.push(ROUTES.chooser)} />
+        <LoginModal isOpen={true} onClose={() => router.replace(nextPath ?? ROUTES.dashboard)} onDismiss={() => router.push(ROUTES.chooser)} />
       ) : (
         <div role="status" aria-label={tl("Loading")} style={{ marginTop: "3rem", fontWeight: 700, color: "var(--color-text-secondary)" }}>
           {tl("Loading…")}

@@ -6,30 +6,42 @@
  * Student -> /student, Parent -> /parent.
  * Already signed in as staff: straight to /dashboard.
  */
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RoleChooser } from "@/components/auth/RoleChooser";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
 import { useLanguage } from "@/lib/i18n-context";
-import { LAST_ROLE_KEY, PORTAL_TOKEN_KEYS, ROUTES, resolveRootTarget, type PortalRole } from "@/lib/routes";
+import { LAST_ROLE_KEY, PORTAL_TOKEN_KEYS, ROUTES, resolveRootTarget, safeNextPath, type PortalRole } from "@/lib/routes";
 
 export default function LoginPage() {
   const router = useRouter();
   const { isAuthenticated, isLoading, isInitialized } = useAuth();
   const { isLicensed, isLoadingLicense } = useLicensing();
   const { tl } = useLanguage();
+  // Intended protected page carried from a signed-out redirect.
+  const [nextPath, setNextPath] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setNextPath(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+    } catch { /* stay on the chooser */ }
+  }, []);
 
   // Already signed in (staff or a portal): straight to that home,
   // so the PWA start_url /login lands correctly for every role.
   // Logout clears the token first, so /login then shows the chooser.
   useEffect(() => {
     if (isLoading) return;
+    let next: string | null = null;
+    try {
+      next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    } catch { /* no return target */ }
     if (isAuthenticated) {
-      router.replace(ROUTES.dashboard);
+      router.replace(next ?? ROUTES.dashboard);
       return;
     }
+    if (next) return; // staff destination pending: show chooser
     try {
       const portalTokens: Partial<Record<PortalRole, boolean>> = {};
       (Object.keys(PORTAL_TOKEN_KEYS) as PortalRole[]).forEach((role) => {
@@ -64,7 +76,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <RoleChooser onAdmin={() => router.push(ROUTES.adminLogin)} />
+      <RoleChooser onAdmin={() => router.push(nextPath ? `${ROUTES.adminLogin}?next=${encodeURIComponent(nextPath)}` : ROUTES.adminLogin)} />
       {!isInitialized && isLicensed && <FirstRunSetupModal isOpen={true} />}
     </>
   );

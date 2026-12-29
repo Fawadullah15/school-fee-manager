@@ -15,7 +15,7 @@ const { outputText } = ts.transpileModule(src, {
 });
 const mod = { exports: {} };
 new Function("module", "exports", "require", outputText)(mod, mod.exports, require);
-const { ROUTES, resolveRootTarget } = mod.exports;
+const { ROUTES, resolveRootTarget, safeNextPath, loginRedirectFor } = mod.exports;
 
 let passed = 0;
 function check(name, fn) {
@@ -95,6 +95,35 @@ check("internal links use the clear paths", () => {
     const page = readFileSync(new URL(`../app/${role}/page.tsx`, import.meta.url), "utf8");
     assert.ok(page.includes('window.location.href = "/login"'), `${role} logout to chooser`);
   }
+});
+
+check("signed-out protected page redirects to chooser with next", () => {
+  assert.equal(loginRedirectFor("/fee-generation"), "/login?next=%2Ffee-generation");
+  assert.equal(loginRedirectFor("/dashboard"), "/login?next=%2Fdashboard");
+  assert.equal(loginRedirectFor("/settings/users"), "/login?next=%2Fsettings%2Fusers");
+  assert.equal(loginRedirectFor("/login"), "/login");
+  assert.equal(loginRedirectFor(null), "/login");
+});
+
+check("next cannot become an open redirect or a loop", () => {
+  for (const bad of ["https://evil.example", "//evil.example", "\\evil.example",
+                     "/\\evil.example", "%2f%2fevil.example", "javascript:alert(1)",
+                     "/", "/login", "/admin-login", "/landing", "", null, undefined]) {
+    assert.equal(safeNextPath(bad), null, String(bad));
+  }
+  assert.equal(safeNextPath("/fee-generation"), "/fee-generation");
+  assert.equal(safeNextPath("/students?class=5"), "/students?class=5");
+});
+
+check("AppShell redirects signed out, no modal over protected page", () => {
+  const shell = readFileSync(new URL("../components/layout/AppShell.tsx", import.meta.url), "utf8");
+  assert.ok(shell.includes("router.replace(loginRedirectFor(pathname))"));
+  assert.ok(!shell.includes("LoginModal"), "no global staff login modal in AppShell");
+  assert.ok(!shell.includes("Authentication Required"), "no auth panel on protected URL");
+  const login = readFileSync(new URL("../app/login/page.tsx", import.meta.url), "utf8");
+  assert.ok(login.includes("safeNextPath"), "chooser validates next");
+  const admin = readFileSync(new URL("../app/admin-login/page.tsx", import.meta.url), "utf8");
+  assert.ok(admin.includes("safeNextPath"), "admin sign-in validates next");
 });
 
 console.log(`\n${passed} passed`);
