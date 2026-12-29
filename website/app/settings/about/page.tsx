@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { getSchoolProfile } from "@/lib/api";
+import { SupportContactCard } from "@/components/settings/SupportContactCard";
 import {
   Info,
   Building2,
@@ -21,8 +22,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function AboutSoftwarePage() {
+  const { tl } = useLanguage();
   const [schoolName, setSchoolName] = useState<string | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
 
@@ -36,7 +39,7 @@ export default function AboutSoftwarePage() {
         setSchoolName(null);
       }
     } catch (err) {
-      console.error("Failed to load school profile:", err);
+      console.error(tl("Failed to load school profile:"), err);
       setSchoolName(null);
     } finally {
       setIsLoadingProfile(false);
@@ -63,12 +66,12 @@ export default function AboutSoftwarePage() {
   return (
     <AppShell>
       <SettingsPageShell
-        title="About & Software Information"
-        description="Software identity, product information, developer attribution, institutional profile, and support channels."
+        title={tl("About & Software Information")}
+        description={tl("Software identity, product information, developer attribution, institutional profile, and support channels.")}
         icon={<Info size={24} color="#fff" />}
         accentColor="#475569"
         accentBg="#F1F5F9"
-        tag="System"
+        tag={tl("System")}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem", maxWidth: "960px" }}>
           
@@ -106,9 +109,7 @@ export default function AboutSoftwarePage() {
               </div>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <h2 style={{ fontSize: "1.4rem", fontWeight: 800, margin: 0, color: "var(--color-text)", letterSpacing: "-0.02em" }}>
-                    School Fee Manager
-                  </h2>
+                  <h2 style={{ fontSize: "1.4rem", fontWeight: 800, margin: 0, color: "var(--color-text)", letterSpacing: "-0.02em" }}>{tl("School Fee Manager")}</h2>
                   <span
                     style={{
                       fontSize: "0.75rem",
@@ -119,13 +120,10 @@ export default function AboutSoftwarePage() {
                       borderRadius: "var(--radius-full)",
                       border: "1px solid rgba(37, 99, 235, 0.2)",
                     }}
-                  >
-                    v1.0.0
-                  </span>
+                  >{tl("v1.0.0")}</span>
                 </div>
                 <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", margin: "0.3rem 0 0", fontWeight: 500 }}>
-                  School Fee Management System
-                </p>
+                  {tl("School Fee Management System")} </p>
               </div>
             </div>
           </div>
@@ -143,12 +141,10 @@ export default function AboutSoftwarePage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.85rem" }}>
               <Info size={18} color="var(--color-primary)" />
               <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                About the Software
-              </h3>
+                {tl("About the Software")} </h3>
             </div>
             <p style={{ fontSize: "0.9rem", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: 0 }}>
-              School Fee Manager is an offline-first school fee management system designed to simplify student management, fee collection, payment tracking, receipts, dues, and financial reporting.
-            </p>
+              {tl("School Fee Manager is an offline-first school fee management system designed to simplify student management, fee collection, payment tracking, receipts, dues, and financial reporting.")} </p>
           </div>
 
           {/* ── 3. School Information ── */}
@@ -165,8 +161,7 @@ export default function AboutSoftwarePage() {
               <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                 <School size={18} color="var(--color-primary)" />
                 <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                  School Information
-                </h3>
+                  {tl("School Information")} </h3>
               </div>
               <Link
                 href="/settings/profile"
@@ -180,7 +175,7 @@ export default function AboutSoftwarePage() {
                   gap: "0.25rem",
                 }}
               >
-                Configure in Profile <ExternalLink size={12} />
+                {tl("Configure in Profile")} <ExternalLink size={12} />
               </Link>
             </div>
 
@@ -212,10 +207,9 @@ export default function AboutSoftwarePage() {
               </div>
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                  School Name
-                </span>
+                  {tl("School Name")} </span>
                 <strong style={{ fontSize: "1.05rem", color: schoolName ? "var(--color-text)" : "var(--color-text-muted)", fontWeight: 700 }}>
-                  {isLoadingProfile ? "Loading..." : schoolName || "School name not configured"}
+                  {isLoadingProfile ? tl("Loading...") : schoolName || tl("School name not configured")}
                 </strong>
               </div>
             </div>
@@ -234,8 +228,7 @@ export default function AboutSoftwarePage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.25rem" }}>
               <Laptop size={18} color="var(--color-primary)" />
               <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Product Information
-              </h3>
+                {tl("Product Information")} </h3>
             </div>
 
             <div
@@ -259,11 +252,9 @@ export default function AboutSoftwarePage() {
                 <Laptop size={18} color="var(--color-text-muted)" />
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Application
-                  </span>
+                    {tl("Application")} </span>
                   <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                    Desktop Application
-                  </strong>
+                    {tl("Desktop Application")} </strong>
                 </div>
               </div>
 
@@ -281,11 +272,8 @@ export default function AboutSoftwarePage() {
                 <Database size={18} color="var(--color-text-muted)" />
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Database
-                  </span>
-                  <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                    SQLite
-                  </strong>
+                    {tl("Database")} </span>
+                  <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("SQLite")}</strong>
                 </div>
               </div>
 
@@ -303,11 +291,9 @@ export default function AboutSoftwarePage() {
                 <Shield size={18} color="var(--color-text-muted)" />
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Architecture
-                  </span>
+                    {tl("Architecture")} </span>
                   <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                    Offline-first
-                  </strong>
+                    {tl("Offline-first")} </strong>
                 </div>
               </div>
 
@@ -325,11 +311,9 @@ export default function AboutSoftwarePage() {
                 <HardDrive size={18} color="var(--color-text-muted)" />
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Data Storage
-                  </span>
+                    {tl("Data Storage")} </span>
                   <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                    Local
-                  </strong>
+                    {tl("Local")} </strong>
                 </div>
               </div>
 
@@ -348,11 +332,9 @@ export default function AboutSoftwarePage() {
                 <CloudUpload size={18} color="var(--color-text-muted)" />
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Backup
-                  </span>
+                    {tl("Backup")} </span>
                   <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                    Local + Google Drive (when Google Drive backup is configured)
-                  </strong>
+                    {tl("Local + Google Drive (when Google Drive backup is configured)")} </strong>
                 </div>
               </div>
             </div>
@@ -371,8 +353,7 @@ export default function AboutSoftwarePage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.25rem" }}>
               <Building2 size={18} color="var(--color-primary)" />
               <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Developed By
-              </h3>
+                {tl("Developed By")} </h3>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -393,11 +374,8 @@ export default function AboutSoftwarePage() {
                   }}
                 >
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Company Name
-                  </span>
-                  <strong style={{ fontSize: "1rem", color: "var(--color-text)" }}>
-                    QuantumAi
-                  </strong>
+                    {tl("Company Name")} </span>
+                  <strong style={{ fontSize: "1rem", color: "var(--color-text)" }}>{tl("QuantumAi")}</strong>
                 </div>
 
                 <div
@@ -409,8 +387,7 @@ export default function AboutSoftwarePage() {
                   }}
                 >
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Website
-                  </span>
+                    {tl("Website")} </span>
                   <a
                     href="https://quantumai-snowy.vercel.app/"
                     target="_blank"
@@ -425,8 +402,7 @@ export default function AboutSoftwarePage() {
                       gap: "0.35rem",
                       marginTop: "0.2rem",
                     }}
-                  >
-                    quantumai-snowy.vercel.app <ExternalLink size={13} />
+                  >{tl("quantumai-snowy.vercel.app")}{' '}<ExternalLink size={13} />
                   </a>
                 </div>
 
@@ -439,13 +415,10 @@ export default function AboutSoftwarePage() {
                   }}
                 >
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", display: "block" }}>
-                    Location
-                  </span>
+                    {tl("Location")} </span>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", marginTop: "0.2rem" }}>
                     <MapPin size={15} color="var(--color-text-muted)" />
-                    <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                      Peshawar
-                    </strong>
+                    <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Peshawar")}</strong>
                   </div>
                 </div>
               </div>
@@ -453,8 +426,7 @@ export default function AboutSoftwarePage() {
               {/* Contacts / WhatsApp Links */}
               <div>
                 <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.75rem" }}>
-                  Direct Contacts (WhatsApp Supported)
-                </span>
+                  {tl("Direct Contacts (WhatsApp Supported)")} </span>
                 <div
                   style={{
                     display: "grid",
@@ -487,9 +459,7 @@ export default function AboutSoftwarePage() {
                     }}
                   >
                     <div>
-                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block" }}>
-                        Fahad Khan
-                      </strong>
+                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block" }}>{tl("Fahad Khan")}</strong>
                       <span style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
                         03463389925
                       </span>
@@ -507,8 +477,7 @@ export default function AboutSoftwarePage() {
                         borderRadius: "var(--radius-sm)",
                       }}
                     >
-                      <MessageCircle size={13} /> WhatsApp
-                    </span>
+                      <MessageCircle size={13} />  {tl("WhatsApp")} </span>
                   </a>
 
                   <a
@@ -536,9 +505,7 @@ export default function AboutSoftwarePage() {
                     }}
                   >
                     <div>
-                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block" }}>
-                        Fawadullah Imraj
-                      </strong>
+                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block" }}>{tl("Fawadullah Imraj")}</strong>
                       <span style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
                         03141976210
                       </span>
@@ -556,8 +523,7 @@ export default function AboutSoftwarePage() {
                         borderRadius: "var(--radius-sm)",
                       }}
                     >
-                      <MessageCircle size={13} /> WhatsApp
-                    </span>
+                      <MessageCircle size={13} />  {tl("WhatsApp")} </span>
                   </a>
                 </div>
               </div>
@@ -577,13 +543,14 @@ export default function AboutSoftwarePage() {
               >
                 <AlertCircle size={18} color="#D97706" style={{ flexShrink: 0, marginTop: "2px" }} />
                 <div style={{ fontSize: "0.8125rem", lineHeight: 1.5 }}>
-                  <strong>Important Notice:</strong> Please contact us through <strong>WhatsApp first</strong>. Please do not call directly unless it is an emergency.
-                </div>
+                  <strong>{tl("Important Notice:")}</strong>{' '}{tl("Please contact us through")}{' '}<strong>{tl("WhatsApp first")}</strong>{tl(". Please do not call directly unless it is an emergency.")}</div>
               </div>
             </div>
           </div>
 
-          {/* ── 6. Support ── */}
+          <SupportContactCard />
+
+          {/* ── 6. Quantum AI Support ── */}
           <div
             style={{
               background: "var(--color-card)",
@@ -596,12 +563,10 @@ export default function AboutSoftwarePage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.85rem" }}>
               <MessageCircle size={18} color="#059669" />
               <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Support
-              </h3>
+                {tl("Support")} </h3>
             </div>
             <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem", lineHeight: 1.5 }}>
-              For technical queries, data recovery assistance, or feature requests, please reach out via WhatsApp or visit our website.
-            </p>
+              {tl("For technical queries, data recovery assistance, or feature requests, please reach out via WhatsApp or visit our website.")} </p>
 
             <div
               style={{
@@ -623,11 +588,9 @@ export default function AboutSoftwarePage() {
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)" }}>
-                    WhatsApp Support
-                  </span>
+                    {tl("WhatsApp Support")} </span>
                   <span style={{ fontSize: "0.7rem", color: "#059669", backgroundColor: "#ECFDF5", padding: "1px 6px", borderRadius: "4px", fontWeight: 600 }}>
-                    Recommended
-                  </span>
+                    {tl("Recommended")} </span>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                   <a
@@ -643,8 +606,7 @@ export default function AboutSoftwarePage() {
                       gap: "0.35rem",
                     }}
                   >
-                    <MessageCircle size={13} color="#059669" /> 03463389925 — Fahad Khan
-                  </a>
+                    <MessageCircle size={13} color="#059669" />{' '}{tl("03463389925 — Fahad Khan")}</a>
                   <a
                     href="https://wa.me/923141976210"
                     target="_blank"
@@ -658,12 +620,10 @@ export default function AboutSoftwarePage() {
                       gap: "0.35rem",
                     }}
                   >
-                    <MessageCircle size={13} color="#059669" /> 03141976210 — Fawadullah Imraj
-                  </a>
+                    <MessageCircle size={13} color="#059669" />{' '}{tl("03141976210 — Fawadullah Imraj")}</a>
                 </div>
                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-                  Please WhatsApp us first.
-                </span>
+                  {tl("Please WhatsApp us first.")} </span>
               </div>
 
               <div
@@ -680,11 +640,8 @@ export default function AboutSoftwarePage() {
               >
                 <div>
                   <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                    Online Portal
-                  </span>
-                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>
-                    Visit our official portal for documentation, product updates, and information.
-                  </p>
+                    {tl("Online Portal")} </span>
+                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>{tl("Visit our official portal for documentation, product updates, and information.")}</p>
                 </div>
                 <a
                   href="https://quantumai-snowy.vercel.app/"
@@ -700,7 +657,7 @@ export default function AboutSoftwarePage() {
                     gap: "0.35rem",
                   }}
                 >
-                  Visit Website <ExternalLink size={13} />
+                  {tl("Visit Website")} <ExternalLink size={13} />
                 </a>
               </div>
             </div>
@@ -718,9 +675,7 @@ export default function AboutSoftwarePage() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "1.25rem" }}>
               <FileText size={18} color="var(--color-primary)" />
-              <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Legal
-              </h3>
+              <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>{tl("Legal")}</h3>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -733,11 +688,8 @@ export default function AboutSoftwarePage() {
                 }}
               >
                 <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block", marginBottom: "0.25rem" }}>
-                  Privacy Policy
-                </strong>
-                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>
-                  School Fee Manager operates offline-first. All student records, fee vouchers, payment transactions, and accounting history are stored locally on your institution&apos;s computer. No telemetry, student profiles, or financial transactions are collected or transmitted to external servers. When Google Drive backup is configured, database snapshots are synced directly to your designated Google Drive folder via Google Drive for Desktop without passing through QuantumAi servers.
-                </p>
+                  {tl("Privacy Policy")} </strong>
+                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>{tl("School Fee Manager runs online for your school: Admin, Teacher, Student and Parent sign in through the browser, and your school data is stored in the hosted database for your school only. Your school owns its data and can download a full JSON backup/export at any time from Settings, Backup. Keep regular copies outside the system.")}</p>
               </div>
 
               <div
@@ -753,11 +705,8 @@ export default function AboutSoftwarePage() {
               >
                 <div>
                   <strong style={{ fontSize: "0.875rem", color: "var(--color-text)", display: "block", marginBottom: "0.25rem" }}>
-                    Terms of Use
-                  </strong>
-                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>
-                    This software is licensed for institutional fee accounting and student billing management. Redistribution, reverse engineering, or unauthorized sublicensing of this software without explicit permission from QuantumAi is strictly prohibited.
-                  </p>
+                    {tl("Terms of Use")} </strong>
+                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>{tl("This software is licensed for institutional fee accounting and student billing management. Redistribution, reverse engineering, or unauthorized sublicensing of this software without explicit permission from QuantumAi is strictly prohibited.")}</p>
                 </div>
 
                 <div
@@ -767,11 +716,8 @@ export default function AboutSoftwarePage() {
                   }}
                 >
                   <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                    Data Backup and Loss
-                  </strong>
-                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>
-                    QuantumAi takes reasonable measures to help protect your school data through the software&apos;s local backup and, where configured, cloud backup features. However, users are responsible for ensuring that backups are properly configured, successfully completed, available, and periodically verified. QuantumAi is not responsible for loss, corruption, or inability to recover school data resulting from user actions, failure to maintain or verify backups, hardware or software failure, operating-system issues, database corruption, third-party cloud-service failures, or other circumstances beyond our reasonable control.
-                  </p>
+                    {tl("Data Backup and Loss")} </strong>
+                  <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>{tl("QuantumAi takes reasonable measures to help protect your school data through the software&apos;s local backup and, where configured, cloud backup features. However, users are responsible for ensuring that backups are properly configured, successfully completed, available, and periodically verified. QuantumAi is not responsible for loss, corruption, or inability to recover school data resulting from user actions, failure to maintain or verify backups, hardware or software failure, operating-system issues, database corruption, third-party cloud-service failures, or other circumstances beyond our reasonable control.")}</p>
                 </div>
               </div>
 
@@ -789,8 +735,8 @@ export default function AboutSoftwarePage() {
                   color: "var(--color-text-muted)",
                 }}
               >
-                <span>© 2026 QuantumAi. All rights reserved.</span>
-                <span>Licensed for Institutional Use</span>
+                <span>{tl("© 2026 QuantumAi. All rights reserved.")}</span>
+                <span>{tl("Licensed for Institutional Use")}</span>
               </div>
             </div>
           </div>

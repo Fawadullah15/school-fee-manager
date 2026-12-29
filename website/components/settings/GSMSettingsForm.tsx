@@ -35,6 +35,7 @@ import {
   FileText,
   Sparkles,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 function SectionCard({
   icon,
@@ -124,6 +125,7 @@ function SectionCard({
 }
 
 export const GSMSettingsForm: React.FC = () => {
+  const { tl , tlf } = useLanguage();
   const { success: showSuccessToast, error: showErrorToast } = useToast();
 
   const [settings, setSettings] = useState<SMSSettings>({
@@ -207,9 +209,9 @@ export const GSMSettingsForm: React.FC = () => {
         setSchoolName(profile.school_name);
       }
     } catch (err: any) {
-      console.error("Failed to load GSM settings:", err);
+      console.error(tl("Failed to load GSM settings:"), err);
       showErrorToast(
-        "Unable to load GSM settings. Please ensure the backend server is running."
+        tl("Unable to load GSM settings. Please ensure the backend server is running.")
       );
     } finally {
       setIsLoading(false);
@@ -230,25 +232,25 @@ export const GSMSettingsForm: React.FC = () => {
       if (hw.is_connected) {
         setTestResult({
           success: true,
-          message: `GSM module connected successfully on port ${hw.port} (${hw.network_operator || "Network Ready"}).`,
+          message: tlf("GSM module connected successfully on port {0} ({1}).", hw.port, hw.network_operator || "Network Ready"),
         });
-        showSuccessToast("GSM module connected successfully.");
+        showSuccessToast(tl("GSM module connected successfully."));
       } else {
         setTestResult({
           success: false,
           message:
-            "GSM module could not be detected. Please check the physical USB/serial connection and COM port configuration.",
+            tl("GSM module could not be detected. Please check the physical USB/serial connection and COM port configuration."),
         });
-        showErrorToast("GSM module could not be detected. Please check the connection.");
+        showErrorToast(tl("GSM module could not be detected. Please check the connection."));
       }
     } catch (err: any) {
       setTestResult({
         success: false,
         message:
-          "GSM module could not be detected. Please check the connection and configuration.",
+          tl("GSM module could not be detected. Please check the connection and configuration."),
       });
       showErrorToast(
-        "GSM module could not be detected. Please check the connection and configuration."
+        tl("GSM module could not be detected. Please check the connection and configuration.")
       );
     } finally {
       setIsTesting(false);
@@ -281,13 +283,13 @@ export const GSMSettingsForm: React.FC = () => {
         });
       }
 
-      showSuccessToast("GSM configuration and SMS template saved successfully.");
+      showSuccessToast(tl("GSM configuration and SMS template saved successfully."));
     } catch (err: any) {
-      console.error("Failed to save GSM settings:", err);
+      console.error(tl("Failed to save GSM settings:"), err);
       const friendlyMsg =
         err?.detail ||
         err?.message ||
-        "Unable to save GSM settings. Please verify your inputs and try again.";
+        tl("Unable to save GSM settings. Please verify your inputs and try again.");
       showErrorToast(friendlyMsg);
     } finally {
       setIsSaving(false);
@@ -322,8 +324,7 @@ export const GSMSettingsForm: React.FC = () => {
           }}
         />
         <span style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
-          Loading GSM / SMS configuration...
-        </span>
+          {tl("Loading GSM / SMS configuration...")} </span>
       </div>
     );
   }
@@ -336,8 +337,8 @@ export const GSMSettingsForm: React.FC = () => {
         icon={<Radio size={18} />}
         iconColor="#0284C7"
         iconBg="#F0F9FF"
-        title="GSM SMS Master Switch"
-        description="Enable or disable offline SMS notifications through your local hardware GSM/LTE modem."
+        title={tl("GSM SMS Master Switch")}
+        description={tl("Enable or disable offline SMS notifications through your local hardware GSM/LTE modem.")}
       >
         <div
           style={{
@@ -352,12 +353,12 @@ export const GSMSettingsForm: React.FC = () => {
         >
           <div>
             <div style={{ fontWeight: 700, fontSize: "0.9375rem", color: "var(--color-text)" }}>
-              {settings.is_enabled ? "GSM SMS Subsystem Enabled" : "GSM SMS Subsystem Disabled"}
+              {settings.is_enabled ? tl("GSM SMS Subsystem Enabled") : tl("GSM SMS Subsystem Disabled")}
             </div>
             <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.2rem" }}>
               {settings.is_enabled
-                ? "Outbound SMS messages will be queued and transmitted via the connected GSM/LTE modem."
-                : "No SMS messages will be queued or sent. Fee collection and receipt printing operate normally."}
+                ? tl("Outbound SMS messages will be queued and transmitted via the connected GSM/LTE modem.")
+                : tl("No SMS messages will be queued or sent. Fee collection and receipt printing operate normally.")}
             </div>
           </div>
 
@@ -373,7 +374,7 @@ export const GSMSettingsForm: React.FC = () => {
               alignItems: "center",
               color: settings.is_enabled ? "#16A34A" : "#94A3B8",
             }}
-            title={settings.is_enabled ? "Disable GSM SMS" : "Enable GSM SMS"}
+            title={settings.is_enabled ? tl("Disable GSM SMS") : tl("Enable GSM SMS")}
           >
             {settings.is_enabled ? (
               <ToggleRight size={38} color="#16A34A" />
@@ -389,8 +390,8 @@ export const GSMSettingsForm: React.FC = () => {
         icon={<Cpu size={18} />}
         iconColor="#0D9488"
         iconBg="#F0FDFA"
-        title="Hardware Diagnostics & Connection Status"
-        description="Verify hardware communication between this computer and the GSM modem."
+        title={tl("Hardware Diagnostics & Connection Status")}
+        description={tl("Verify hardware communication between this computer and the GSM modem.")}
       >
         <div
           style={{
@@ -412,20 +413,17 @@ export const GSMSettingsForm: React.FC = () => {
             }}
           >
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 700 }}>
-              Modem Connection
-            </span>
+              {tl("Modem Connection")} </span>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.1rem" }}>
               {hardwareStatus?.is_connected ? (
                 <Badge variant="success" icon={<CheckCircle2 size={13} />}>
-                  Connected
-                </Badge>
+                  {tl("Connected")} </Badge>
               ) : (
                 <Badge variant="error" icon={<XCircle size={13} />}>
-                  Disconnected
-                </Badge>
+                  {tl("Disconnected")} </Badge>
               )}
               <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                {hardwareStatus ? `${hardwareStatus.port} (${hardwareStatus.baud_rate} baud)` : "Not detected"}
+                {hardwareStatus ? tlf("{0} ({1} baud)", hardwareStatus.port, hardwareStatus.baud_rate) : tl("Not detected")}
               </span>
             </div>
           </div>
@@ -443,13 +441,12 @@ export const GSMSettingsForm: React.FC = () => {
             }}
           >
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 700 }}>
-              Network & Operator
-            </span>
+              {tl("Network & Operator")} </span>
             <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--color-text)" }}>
-              {hardwareStatus?.network_operator || (hardwareStatus?.is_connected ? "Cellular Network" : "No Service")}
+              {hardwareStatus?.network_operator || (hardwareStatus?.is_connected ? tl("Cellular Network") : tl("No Service"))}
             </div>
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              {hardwareStatus?.signal_quality_label || "Signal Unavailable"}
+              {hardwareStatus?.signal_quality_label || tl("Signal Unavailable")}
             </span>
           </div>
         </div>
@@ -474,7 +471,7 @@ export const GSMSettingsForm: React.FC = () => {
             ) : (
               <AlertCircle size={18} color="#DC2626" style={{ flexShrink: 0 }} />
             )}
-            <div>{testResult.message}</div>
+            <div>{tl(String(testResult.message ?? ""))}</div>
           </div>
         )}
 
@@ -488,8 +485,7 @@ export const GSMSettingsForm: React.FC = () => {
             disabled={isTesting}
             onClick={handleTestConnection}
           >
-            Test Connection
-          </Button>
+            {tl("Test Connection")} </Button>
         </div>
       </SectionCard>
 
@@ -498,8 +494,8 @@ export const GSMSettingsForm: React.FC = () => {
         icon={<Settings2 size={18} />}
         iconColor="#7C3AED"
         iconBg="#F5F3FF"
-        title="Serial Port & Modem Configuration"
-        description="Select the USB/Serial COM port and communication baud rate for your modem."
+        title={tl("Serial Port & Modem Configuration")}
+        description={tl("Select the USB/Serial COM port and communication baud rate for your modem.")}
       >
         <div
           style={{
@@ -511,8 +507,7 @@ export const GSMSettingsForm: React.FC = () => {
           {/* COM Port */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
             <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-              Serial Port (COM Port)
-            </label>
+              {tl("Serial Port (COM Port)")} </label>
             <select
               value={settings.com_port}
               onChange={(e) => setSettings({ ...settings, com_port: e.target.value })}
@@ -528,20 +523,18 @@ export const GSMSettingsForm: React.FC = () => {
             >
               {availablePorts.map((p) => (
                 <option key={p} value={p}>
-                  {p === "AUTO" ? "AUTO (Scan First Active Port)" : p}
+                  {p === "AUTO" ? tl("AUTO (Scan First Active Port)") : p}
                 </option>
               ))}
             </select>
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              Select AUTO or a specific COM port recognized by Windows.
-            </span>
+              {tl("Select AUTO or a specific COM port recognized by Windows.")} </span>
           </div>
 
           {/* Baud Rate */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
             <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-              Baud Rate
-            </label>
+              {tl("Baud Rate")} </label>
             <select
               value={settings.baud_rate}
               onChange={(e) => setSettings({ ...settings, baud_rate: Number(e.target.value) })}
@@ -555,30 +548,27 @@ export const GSMSettingsForm: React.FC = () => {
                 outline: "none",
               }}
             >
-              <option value={9600}>9600 (Standard SIM800 / SIM900)</option>
+              <option value={9600}>{tl("9600 (Standard SIM800 / SIM900)")}</option>
               <option value={19200}>19200</option>
               <option value={38400}>38400</option>
               <option value={57600}>57600</option>
-              <option value={115200}>115200 (High Speed LTE Dongles)</option>
+              <option value={115200}>{tl("115200 (High Speed LTE Dongles)")}</option>
             </select>
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              Default for most GSM modules is 9600 baud.
-            </span>
+              {tl("Default for most GSM modules is 9600 baud.")} </span>
           </div>
 
           {/* Country Code */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
             <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-              Default Country Prefix
-            </label>
+              {tl("Default Country Prefix")} </label>
             <Input
               value={settings.country_code}
               onChange={(e) => setSettings({ ...settings, country_code: e.target.value })}
               placeholder="+92"
             />
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              Applied automatically to normalize local phone numbers (e.g. +92 for Pakistan).
-            </span>
+              {tl("Applied automatically to normalize local phone numbers (e.g. +92 for Pakistan).")} </span>
           </div>
         </div>
       </SectionCard>
@@ -588,20 +578,19 @@ export const GSMSettingsForm: React.FC = () => {
         icon={<FileText size={18} />}
         iconColor="#0284C7"
         iconBg="#F0F9FF"
-        title="SMS Message Template"
-        description="Configure the default text template and variable tokens sent to parent mobile numbers."
+        title={tl("SMS Message Template")}
+        description={tl("Configure the default text template and variable tokens sent to parent mobile numbers.")}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
           
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-              Template Text
-            </label>
+              {tl("Template Text")} </label>
             <textarea
               rows={5}
               value={messageTemplate}
               onChange={(e) => setMessageTemplate(e.target.value)}
-              placeholder="Enter SMS message template..."
+              placeholder={tl("Enter SMS message template...")}
               style={{
                 width: "100%",
                 padding: "0.875rem",
@@ -639,22 +628,21 @@ export const GSMSettingsForm: React.FC = () => {
                     fontFamily: "monospace",
                     border: "1px solid #E2E8F0",
                   }}
-                  title="Click to insert placeholder token into template"
+                  title={tl("Click to insert placeholder token into template")}
                 >
-                  {tok}
+                  {tl(String(tok ?? ""))}
                 </span>
               ))}
             </div>
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              Click any token above to automatically insert it into your SMS template.
-            </span>
+              {tl("Click any token above to automatically insert it into your SMS template.")} </span>
           </div>
 
           {/* Live Message Preview Box */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
             <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "flex", alignItems: "center", gap: "0.35rem" }}>
               <Sparkles size={14} color="#059669" />
-              <span>Live Sample Preview</span>
+              <span>{tl("Live Sample Preview")}</span>
             </label>
             <div
               style={{
@@ -671,8 +659,8 @@ export const GSMSettingsForm: React.FC = () => {
               {renderedTemplatePreview}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "0.1rem" }}>
-              <span>Characters: {renderedTemplatePreview.length}</span>
-              <span>SMS Segments: {Math.ceil(renderedTemplatePreview.length / 160) || 1}</span>
+              <span>{tl("Characters:")} {renderedTemplatePreview.length}</span>
+              <span>{tl("SMS Segments:")} {Math.ceil(renderedTemplatePreview.length / 160) || 1}</span>
             </div>
           </div>
 
@@ -696,8 +684,7 @@ export const GSMSettingsForm: React.FC = () => {
           isLoading={isSaving}
           disabled={isSaving}
         >
-          Save GSM Settings
-        </Button>
+          {tl("Save GSM Settings")} </Button>
       </div>
 
     </form>

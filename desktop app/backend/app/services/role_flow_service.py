@@ -413,7 +413,7 @@ def issue_credentials_if_missing(db, school_id, student):
             pin = _pin()
             parent = ParentAccount(
                 school_id=school_id, name=student.father_name or "Parent",
-                phone=phone, pin_hash=hash_pin(pin), is_active=True)
+                phone=phone, pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
             db.add(parent)
             db.flush()
             created = True
@@ -442,7 +442,7 @@ def issue_credentials_if_missing(db, school_id, student):
             school_id=school_id, student_id=student.id,
             username=_unique_student_username(
                 db, school_id, _slug(student.student_id, "s")),
-            pin_hash=hash_pin(pin), is_active=True)
+            pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
         db.add(account)
         db.flush()
         result["student"] = {
@@ -499,8 +499,16 @@ def first_voucher(db, school_id, student, admission_date=None):
     db.add(fee)
     db.flush()
     total = 0.0
+    _charged_one_time = {
+        row[0] for row in db.query(MonthlyFeeItem.fee_head_id)
+        .join(MonthlyFee, MonthlyFeeItem.monthly_fee_id == MonthlyFee.id)
+        .filter(MonthlyFee.student_id == student.id,
+                MonthlyFeeItem.fee_type == "One-Time").all()}
     for item in structure.items:
         head = db.query(FeeHead).filter(FeeHead.id == item.fee_head_id).first()
+        if head and head.fee_type == "One-Time" \
+                and item.fee_head_id in _charged_one_time:
+            continue
         amount = float(item.amount or 0)
         total += amount
         db.add(MonthlyFeeItem(

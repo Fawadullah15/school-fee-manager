@@ -38,6 +38,7 @@ import {
   RefreshCw,
   TrendingUp,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface OneClickFeeGenerationModalProps {
   isOpen: boolean;
@@ -80,6 +81,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
   onSuccess,
   availableClasses: initialClasses = [],
 }) => {
+  const { tl , tlf } = useLanguage();
   const { success, error: toastError, info } = useToast();
 
   const currentDate = new Date();
@@ -233,8 +235,8 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
       const payload = {
         billing_year: Number(selectedYear),
         billing_month: Number(selectedMonth),
-        class_name: filterScope === "full_school" ? "All" : selectedClass,
-        section: filterScope === "section" ? selectedSection : "All",
+        class_name: filterScope === "full_school" ? tl("All") : selectedClass,
+        section: filterScope === "section" ? selectedSection : tl("All"),
         student_ids: filterScope === "selected_students" ? selectedStudentIds : undefined,
         due_date: dueDate,
         remarks: `One-Click Fee Generation for ${preview.billing_period}`,
@@ -246,8 +248,8 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
       setGenerationResult(summary);
       success(
-        "Monthly Fees Generated",
-        `Successfully generated ${summary.fees_generated} fee vouchers for ${summary.billing_period}.`
+        tl("Monthly Fees Generated"),
+        tlf("Successfully generated {0} fee vouchers for {1}.", summary.fees_generated, summary.billing_period)
       );
 
       if (onSuccess) {
@@ -256,8 +258,8 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
     } catch (err: any) {
       clearInterval(progressTimer);
       console.error("Monthly fee generation execution error:", err);
-      toastError("Generation Failed", err?.message || "An error occurred during fee generation.");
-      setPreviewError(err?.message || "Generation failed. Please check your inputs.");
+      toastError(tl("Generation Failed"), err?.message || tl("An error occurred during fee generation."));
+      setPreviewError(err?.message || tl("Generation failed. Please check your inputs."));
     } finally {
       setIsGenerating(false);
     }
@@ -308,17 +310,14 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
             </div>
             <div>
               <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Generate Monthly Fees
-              </h2>
+                {tl("Generate Monthly Fees")} </h2>
               <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>
-                Calculate and generate monthly fee vouchers in one action with automatic duplicate protection and dues carry-forward.
-              </p>
+                {tl("Calculate and generate monthly fee vouchers in one action with automatic duplicate protection and dues carry-forward.")} </p>
             </div>
           </div>
 
           <Badge variant="info">
-            One-Click Generation
-          </Badge>
+            {tl("One-Click Generation")} </Badge>
         </div>
 
         {/* ── SUCCESS RESULT SCREEN ── */}
@@ -354,11 +353,8 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
             <div>
               <h3 style={{ fontSize: "1.35rem", fontWeight: 700, color: "#166534", margin: "0 0 0.5rem 0" }}>
-                Monthly Fees Generated Successfully
-              </h3>
-              <p style={{ fontSize: "0.9rem", color: "#15803D", maxWidth: "500px", margin: 0 }}>
-                All eligible student fee vouchers for <strong>{generationResult.billing_period}</strong> have been created and committed to the school financial ledger.
-              </p>
+                {tl("Monthly Fees Generated Successfully")} </h3>
+              <p style={{ fontSize: "0.9rem", color: "#15803D", maxWidth: "500px", margin: 0 }}>{tl("All eligible student fee vouchers for")}{' '}<strong>{generationResult.billing_period}</strong>{' '}{tl("have been created and committed to the school financial ledger.")}</p>
             </div>
 
             {/* Metrics Breakdown */}
@@ -373,21 +369,21 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
               }}
             >
               <div style={{ backgroundColor: "#FFFFFF", padding: "1rem", borderRadius: "8px", border: "1px solid #DCFCE7", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>FEES GENERATED</div>
+                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>{tl("FEES GENERATED")}</div>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#15803D" }}>
                   {generationResult.fees_generated}
                 </div>
               </div>
 
               <div style={{ backgroundColor: "#FFFFFF", padding: "1rem", borderRadius: "8px", border: "1px solid #DCFCE7", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>DUPLICATES PREVENTED</div>
+                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>{tl("DUPLICATES PREVENTED")}</div>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#D97706" }}>
                   {generationResult.already_existed}
                 </div>
               </div>
 
               <div style={{ backgroundColor: "#FFFFFF", padding: "1rem", borderRadius: "8px", border: "1px solid #DCFCE7", boxShadow: "0 1px 3px rgba(0,0,0,0.05)" }}>
-                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>TOTAL DUE AMOUNT</div>
+                <div style={{ fontSize: "0.75rem", color: "#166534", fontWeight: 600 }}>{tl("TOTAL DUE AMOUNT")}</div>
                 <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#1E3A8A" }}>
                   {generationResult.formatted_total_due}
                 </div>
@@ -401,8 +397,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
               onClick={handleClose}
               style={{ minWidth: "160px", marginTop: "1rem", fontWeight: 600 }}
             >
-              Done
-            </Button>
+              {tl("Done")} </Button>
           </div>
         ) : (
           <>
@@ -428,7 +423,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
               >
                 {/* Billing Month */}
                 <Select
-                  label="Billing Month"
+                  label={tl("Billing Month")}
                   value={selectedMonth}
                   onChange={(e) => handleMonthChange(e.target.value)}
                   options={MONTHS}
@@ -437,7 +432,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                 {/* Billing Year */}
                 <Select
-                  label="Billing Year"
+                  label={tl("Billing Year")}
                   value={selectedYear}
                   onChange={(e) => handleYearChange(e.target.value)}
                   options={YEARS}
@@ -446,7 +441,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                 {/* Due Date */}
                 <Input
-                  label="Payment Due Date"
+                  label={tl("Payment Due Date")}
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
@@ -455,14 +450,14 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                 {/* Filter Scope */}
                 <Select
-                  label="Filter Scope"
+                  label={tl("Filter Scope")}
                   value={filterScope}
                   onChange={(e) => setFilterScope(e.target.value as FilterScope)}
                   options={[
-                    { value: "full_school", label: "Full School (All Classes)" },
-                    { value: "class", label: "By Class" },
-                    { value: "section", label: "By Section" },
-                    { value: "selected_students", label: "Selected Students" },
+                    { value: "full_school", label: tl("Full School (All Classes)") },
+                    { value: "class", label: tl("By Class") },
+                    { value: "section", label: tl("By Section") },
+                    { value: "selected_students", label: tl("Selected Students") },
                   ]}
                   disabled={isGenerating}
                 />
@@ -473,14 +468,14 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                 <div style={{ display: "flex", gap: "0.875rem", flexWrap: "wrap" }}>
                   <div style={{ flex: 1, minWidth: "180px" }}>
                     <Select
-                      label="Select Class"
+                      label={tl("Select Class")}
                       value={selectedClass}
                       onChange={(e) => {
                         setSelectedClass(e.target.value);
                         setSelectedSection("All");
                       }}
                       options={[
-                        { value: "All", label: "All Classes" },
+                        { value: "All", label: tl("All Classes") },
                         ...classList.map((c) => ({ value: c, label: c })),
                       ]}
                       disabled={isGenerating}
@@ -490,12 +485,12 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                   {filterScope === "section" && (
                     <div style={{ flex: 1, minWidth: "180px" }}>
                       <Select
-                        label="Select Section"
+                        label={tl("Select Section")}
                         value={selectedSection}
                         onChange={(e) => setSelectedSection(e.target.value)}
                         options={[
-                          { value: "All", label: "All Sections" },
-                          ...availableSections.map((s) => ({ value: s, label: `Section ${s}` })),
+                          { value: "All", label: tl("All Sections") },
+                          ...availableSections.map((s) => ({ value: s, label: tlf("Section {0}", s) })),
                         ]}
                         disabled={isGenerating}
                       />
@@ -519,7 +514,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                 >
                   {/* Total In Scope */}
                   <div style={{ backgroundColor: "#FFFFFF", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--color-border)" }}>
-                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>STUDENTS</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>{tl("STUDENTS")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)" }}>
                       {preview.students_eligible}
                     </div>
@@ -527,15 +522,15 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                   {/* Already Generated */}
                   <div style={{ backgroundColor: preview.already_generated > 0 ? "#FEF3C7" : "#FFFFFF", padding: "0.75rem", borderRadius: "8px", border: "1px solid #FCD34D" }}>
-                    <div style={{ fontSize: "0.7rem", color: "#92400E", fontWeight: 600 }}>ALREADY GENERATED</div>
+                    <div style={{ fontSize: "0.7rem", color: "#92400E", fontWeight: 600 }}>{tl("ALREADY GENERATED")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#B45309" }}>
-                      {preview.already_generated} <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>(Skipped)</span>
+                      {preview.already_generated} <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>{tl("(Skipped)")}</span>
                     </div>
                   </div>
 
                   {/* To Generate */}
                   <div style={{ backgroundColor: "#EFF6FF", padding: "0.75rem", borderRadius: "8px", border: "1px solid #BFDBFE" }}>
-                    <div style={{ fontSize: "0.7rem", color: "#1E40AF", fontWeight: 600 }}>TO GENERATE</div>
+                    <div style={{ fontSize: "0.7rem", color: "#1E40AF", fontWeight: 600 }}>{tl("TO GENERATE")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#1D4ED8" }}>
                       {preview.to_generate}
                     </div>
@@ -543,7 +538,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                   {/* Previous Dues */}
                   <div style={{ backgroundColor: "#FFFFFF", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--color-border)" }}>
-                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>PREVIOUS DUES</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>{tl("PREVIOUS DUES")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#DC2626" }}>
                       {preview.with_previous_dues || 0}
                     </div>
@@ -551,7 +546,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                   {/* Penalty */}
                   <div style={{ backgroundColor: "#FFFFFF", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--color-border)" }}>
-                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>PENALTY</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>{tl("PENALTY")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#EA580C" }}>
                       {preview.with_penalty || 0}
                     </div>
@@ -559,7 +554,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
 
                   {/* Concessions */}
                   <div style={{ backgroundColor: "#FFFFFF", padding: "0.75rem", borderRadius: "8px", border: "1px solid var(--color-border)" }}>
-                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>CONCESSIONS</div>
+                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>{tl("CONCESSIONS")}</div>
                     <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#16A34A" }}>
                       {preview.with_concession || 0}
                     </div>
@@ -582,14 +577,14 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "1.25rem", flexWrap: "wrap" }}>
-                    <span><strong>Current Fees:</strong> {preview.formatted_estimated_current}</span>
-                    <span><strong>Arrears / Dues:</strong> {preview.formatted_estimated_arrears}</span>
+                    <span><strong>{tl("Current Fees:")}</strong> {preview.formatted_estimated_current}</span>
+                    <span><strong>{tl("Arrears / Dues:")}</strong> {preview.formatted_estimated_arrears}</span>
                     {preview.formatted_estimated_late_fee && preview.formatted_estimated_late_fee !== "Rs. 0" && (
-                      <span><strong>Late Penalties:</strong> {preview.formatted_estimated_late_fee}</span>
+                      <span><strong>{tl("Late Penalties:")}</strong> {preview.formatted_estimated_late_fee}</span>
                     )}
                   </div>
                   <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#1E3A8A" }}>
-                    Estimated Total: {preview.formatted_estimated_total}
+                    {tl("Estimated Total:")} {preview.formatted_estimated_total}
                   </div>
                 </div>
               </div>
@@ -634,8 +629,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                       backgroundColor: tabFilter === "all" ? "var(--color-primary)" : "transparent",
                       color: tabFilter === "all" ? "#FFFFFF" : "var(--color-text-secondary)",
                     }}
-                  >
-                    All ({preview?.student_items?.length || 0})
+                  >{tl("All (")}{preview?.student_items?.length || 0})
                   </button>
 
                   <button
@@ -651,8 +645,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                       backgroundColor: tabFilter === "to_generate" ? "#2563EB" : "transparent",
                       color: tabFilter === "to_generate" ? "#FFFFFF" : "var(--color-text-secondary)",
                     }}
-                  >
-                    To Generate ({preview?.to_generate || 0})
+                  >{tl("To Generate (")}{preview?.to_generate || 0})
                   </button>
 
                   <button
@@ -668,8 +661,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                       backgroundColor: tabFilter === "already_generated" ? "#D97706" : "transparent",
                       color: tabFilter === "already_generated" ? "#FFFFFF" : "var(--color-text-secondary)",
                     }}
-                  >
-                    Already Generated ({preview?.already_generated || 0})
+                  >{tl("Already Generated (")}{preview?.already_generated || 0})
                   </button>
                 </div>
 
@@ -687,7 +679,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                   />
                   <input
                     type="text"
-                    placeholder="Search student, ID, class..."
+                    placeholder={tl("Search student, ID, class...")}
                     value={tableSearch}
                     onChange={(e) => setTableSearch(e.target.value)}
                     style={{
@@ -707,24 +699,22 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                 {isPreviewLoading ? (
                   <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
                     <RefreshCw size={20} className="spin" style={{ margin: "0 auto 0.5rem auto" }} />
-                    Calculating fee preview from database...
-                  </div>
+                    {tl("Calculating fee preview from database...")} </div>
                 ) : displayedStudents.length === 0 ? (
                   <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-                    No students match the active filter criteria.
-                  </div>
+                    {tl("No students match the active filter criteria.")} </div>
                 ) : (
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
                     <thead>
                       <tr style={{ backgroundColor: "#F1F5F9", color: "var(--color-text-secondary)", textAlign: "left" }}>
-                        <th style={{ padding: "8px 12px", fontWeight: 600 }}>Student</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600 }}>Class</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Monthly Fee</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Previous Dues</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Penalty</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Concession</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Total</th>
-                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "center" }}>Status</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Student")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Class")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Monthly Fee")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Previous Dues")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Penalty")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Concession")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Total")}</th>
+                        <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "center" }}>{tl("Status")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -743,26 +733,21 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                           <td style={{ padding: "8px 12px" }}>
                             {s.class_name} {s.section && s.section !== "—" ? `- ${s.section}` : ""}
                           </td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 600 }}>
-                            Rs. {s.monthly_fee.toLocaleString()}
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 600 }}>{tl("Rs.")}{' '}{s.monthly_fee.toLocaleString()}
                           </td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.previous_dues > 0 ? "#DC2626" : "inherit" }}>
-                            Rs. {s.previous_dues.toLocaleString()}
+                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.previous_dues > 0 ? "#DC2626" : "inherit" }}>{tl("Rs.")}{' '}{s.previous_dues.toLocaleString()}
                           </td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.penalty > 0 ? "#EA580C" : "inherit" }}>
-                            Rs. {s.penalty.toLocaleString()}
+                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.penalty > 0 ? "#EA580C" : "inherit" }}>{tl("Rs.")}{' '}{s.penalty.toLocaleString()}
                           </td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.concession > 0 ? "#16A34A" : "inherit" }}>
-                            Rs. {s.concession.toLocaleString()}
+                          <td style={{ padding: "8px 12px", textAlign: "right", color: s.concession > 0 ? "#16A34A" : "inherit" }}>{tl("Rs.")}{' '}{s.concession.toLocaleString()}
                           </td>
-                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#1E3A8A" }}>
-                            Rs. {s.total.toLocaleString()}
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#1E3A8A" }}>{tl("Rs.")}{' '}{s.total.toLocaleString()}
                           </td>
                           <td style={{ padding: "8px 12px", textAlign: "center" }}>
                             {s.already_generated ? (
-                              <Badge variant="warning">Already Generated</Badge>
+                              <Badge variant="warning">{tl("Already Generated")}</Badge>
                             ) : (
-                              <Badge variant="success">Ready</Badge>
+                              <Badge variant="success">{tl("Ready")}</Badge>
                             )}
                           </td>
                         </tr>
@@ -787,7 +772,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.85rem", fontWeight: 600, color: "#1E40AF" }}>
-                  <span>Generating monthly fees...</span>
+                  <span>{tl("Generating monthly fees...")}</span>
                   <span>{progressCount} / {progressTotal}</span>
                 </div>
                 <div style={{ width: "100%", height: "8px", borderRadius: "4px", backgroundColor: "#DBEAFE", overflow: "hidden" }}>
@@ -818,15 +803,14 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
               <div style={{ fontSize: "0.9rem", color: "var(--color-text)" }}>
                 {preview ? (
                   <span>
-                    <strong>{preview.to_generate}</strong> fees will be generated for <strong>{preview.billing_period}</strong>.
+                    <strong>{preview.to_generate}</strong>{' '}{tl("fees will be generated for")}{' '}<strong>{preview.billing_period}</strong>.
                     {preview.already_generated > 0 && (
                       <span style={{ color: "#D97706", marginLeft: "6px" }}>
-                        ({preview.already_generated} existing vouchers will be skipped).
-                      </span>
+                        ({preview.already_generated}{' '}{tl("existing vouchers will be skipped).")}</span>
                     )}
                   </span>
                 ) : (
-                  <span>Select month and parameters above to preview.</span>
+                  <span>{tl("Select month and parameters above to preview.")}</span>
                 )}
               </div>
 
@@ -837,8 +821,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                   onClick={handleClose}
                   disabled={isGenerating}
                 >
-                  Cancel
-                </Button>
+                  {tl("Cancel")} </Button>
 
                 <Button
                   variant="primary"
@@ -851,7 +834,7 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
                     boxShadow: "0 2px 4px rgba(37, 99, 235, 0.2)",
                   }}
                 >
-                  {isGenerating ? "Generating..." : `Generate Fees (${preview?.to_generate || 0})`}
+                  {isGenerating ? tl("Generating...") : tlf("Generate Fees ({0})", preview?.to_generate || 0)}
                 </Button>
               </div>
             </div>

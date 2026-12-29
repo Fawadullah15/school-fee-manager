@@ -21,6 +21,7 @@ import {
   GraduationCap,
   Users2,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface AddSiblingModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
   onEnrollSibling,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<StudentSiblingItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -77,8 +79,8 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
       // Filter out the target student themselves
       setSearchResults(results.filter((s) => s.id !== targetStudent?.id));
     } catch (err: any) {
-      console.error("Search error:", err);
-      setErrorMsg(err.message || "Failed to search students.");
+      console.error(tl("Search error:"), err);
+      setErrorMsg(err.message || tl("Failed to search students."));
     } finally {
       setIsSearching(false);
     }
@@ -123,7 +125,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             }));
           }
         })
-        .catch((err) => console.error("Failed to load classes:", err));
+        .catch((err) => console.error(tl("Failed to load classes:"), err));
     }
   }, [isOpen, targetStudent, doSearch]);
 
@@ -140,20 +142,20 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
       await onLinkSibling(targetStudent.id, siblingStudentId);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to link sibling.");
+      setErrorMsg(err.message || tl("Failed to link sibling."));
     }
   };
 
   const validateEnrollForm = () => {
     const errs: Record<string, string> = {};
-    if (!formData.student_id.trim()) errs.student_id = "Student ID is required.";
-    if (!formData.first_name.trim()) errs.first_name = "First name is required.";
-    if (!formData.father_name.trim()) errs.father_name = "Father / Guardian name is required.";
-    if (!formData.guardian_phone.trim()) errs.guardian_phone = "Guardian phone is required.";
-    if (!formData.class_name.trim()) errs.class_name = "Class selection is required.";
-    if (formData.monthly_fee < 0) errs.monthly_fee = "Monthly fee cannot be negative.";
-    if (formData.discount < 0) errs.discount = "Discount cannot be negative.";
-    if (formData.discount > formData.monthly_fee) errs.discount = "Discount cannot exceed monthly fee.";
+    if (!formData.student_id.trim()) errs.student_id = tl("Student ID is required.");
+    if (!formData.first_name.trim()) errs.first_name = tl("First name is required.");
+    if (!formData.father_name.trim()) errs.father_name = tl("Father / Guardian name is required.");
+    if (!formData.guardian_phone.trim()) errs.guardian_phone = tl("Guardian phone is required.");
+    if (!formData.class_name.trim()) errs.class_name = tl("Class selection is required.");
+    if (formData.monthly_fee < 0) errs.monthly_fee = tl("Monthly fee cannot be negative.");
+    if (formData.discount < 0) errs.discount = tl("Discount cannot be negative.");
+    if (formData.discount > formData.monthly_fee) errs.discount = tl("Discount cannot exceed monthly fee.");
 
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
@@ -169,7 +171,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
       await onEnrollSibling(targetStudent.id, formData);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to enroll new sibling.");
+      setErrorMsg(err.message || tl("Failed to enroll new sibling."));
     }
   };
 
@@ -185,7 +187,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <UserPlus size={18} color="var(--color-primary)" />
-          <span>Add Sibling</span>
+          <span>{tl("Add Sibling")}</span>
         </div>
       }
       maxWidth="680px"
@@ -194,7 +196,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
           {mode === "search" ? (
             <>
               <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-                Can't find the sibling?{" "}
+                {tl("Can't find the sibling?")}{" "}
                 <button
                   type="button"
                   onClick={() => setMode("enroll")}
@@ -208,25 +210,20 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                     padding: 0,
                   }}
                 >
-                  + Enroll New Student
-                </button>
+                  {tl("+ Enroll New Student")} </button>
               </div>
               <Button variant="outline" type="button" onClick={onClose} disabled={isLoading}>
-                Close
-              </Button>
+                {tl("Close")} </Button>
             </>
           ) : (
             <>
               <Button variant="outline" type="button" onClick={() => setMode("search")} disabled={isLoading}>
-                Back to Search
-              </Button>
+                {tl("Back to Search")} </Button>
               <div style={{ display: "flex", gap: "0.75rem" }}>
                 <Button variant="outline" type="button" onClick={onClose} disabled={isLoading}>
-                  Cancel
-                </Button>
+                  {tl("Cancel")} </Button>
                 <Button variant="primary" type="button" onClick={handleEnrollSubmit} isLoading={isLoading} disabled={isLoading}>
-                  Enroll & Link Sibling
-                </Button>
+                  {tl("Enroll & Link Sibling")} </Button>
               </div>
             </>
           )}
@@ -248,10 +245,9 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
         >
           <div>
             <div style={{ fontSize: "0.75rem", textTransform: "uppercase", fontWeight: 700, color: "var(--color-primary)" }}>
-              Adding Sibling For:
-            </div>
+              {tl("Adding Sibling For:")} </div>
             <div style={{ fontSize: "1rem", fontWeight: 800, color: "var(--color-text)", marginTop: "2px" }}>
-              {sanitizeText(targetStudent.full_name) || "Student"}{" "}
+              {sanitizeText(targetStudent.full_name) || tl("Student")}{" "}
               <span style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>
                 ({sanitizeText(targetStudent.student_id)})
               </span>
@@ -260,10 +256,10 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
           <div style={{ textAlign: "right", fontSize: "0.8125rem", color: "var(--color-text)" }}>
             <div>
-              Class: <strong>{sanitizeText(targetStudent.class_name)}{targetStudent.section ? `-${sanitizeText(targetStudent.section)}` : ""}</strong>
+              {tl("Class:")} <strong>{sanitizeText(targetStudent.class_name)}{targetStudent.section ? `-${sanitizeText(targetStudent.section)}` : ""}</strong>
             </div>
             <div style={{ color: "var(--color-text-secondary)", fontSize: "0.75rem" }}>
-              Father: {sanitizeText(targetStudent.father_name) || "—"}
+              {tl("Father:")} {sanitizeText(targetStudent.father_name) || "—"}
             </div>
           </div>
         </div>
@@ -294,7 +290,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
               <Input
                 value={search}
                 onChange={handleSearchChange}
-                placeholder="Search student by name, ID, class, father name, or phone..."
+                placeholder={tl("Search student by name, ID, class, father name, or phone...")}
                 leftIcon={<Search size={16} color="var(--color-text-muted)" />}
                 autoFocus
               />
@@ -312,13 +308,12 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             >
               {isSearching ? (
                 <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.875rem" }}>
-                  Searching students...
-                </div>
+                  {tl("Searching students...")} </div>
               ) : searchResults.length === 0 ? (
                 <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-                  <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>No matching students found</div>
+                  <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>{tl("No matching students found")}</div>
                   <p style={{ fontSize: "0.8125rem", marginTop: "0.25rem" }}>
-                    Can't find the sibling in existing records?{" "}
+                    {tl("Can't find the sibling in existing records?")}{" "}
                     <button
                       type="button"
                       onClick={() => setMode("enroll")}
@@ -332,8 +327,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                         padding: 0,
                       }}
                     >
-                      Enroll New Student
-                    </button>
+                      {tl("Enroll New Student")} </button>
                   </p>
                 </div>
               ) : (
@@ -373,13 +367,13 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
                           <div>
                             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
-                              {sanitizeText(s.full_name) || "Student"}{" "}
+                              {sanitizeText(s.full_name) || tl("Student")}{" "}
                               <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--color-text-secondary)" }}>
                                 ({sanitizeText(s.student_id)})
                               </span>
                             </div>
                             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                              Class: <strong>{sanitizeText(s.class_name)}{s.section ? `-${sanitizeText(s.section)}` : ""}</strong> • Father: {sanitizeText(s.father_name) || "—"} • Phone: {sanitizeText(s.guardian_phone) || "—"}
+                              {tl("Class:")} <strong>{sanitizeText(s.class_name)}{s.section ? `-${sanitizeText(s.section)}` : ""}</strong>  {tl("• Father:")} {sanitizeText(s.father_name) || "—"}  {tl("• Phone:")} {sanitizeText(s.guardian_phone) || "—"}
                             </div>
                           </div>
                         </div>
@@ -387,11 +381,10 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                           <div style={{ textAlign: "right" }}>
                             <div style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                              {formatCurrency(s.monthly_fee)}/mo
-                            </div>
+                              {formatCurrency(s.monthly_fee)}{"/mo"}</div>
                             {s.sibling_count > 0 && (
                               <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>
-                                {s.sibling_count} {s.sibling_count === 1 ? "sibling" : "siblings"}
+                                {s.sibling_count} {s.sibling_count === 1 ? tl("sibling") : tl("siblings")}
                               </div>
                             )}
                           </div>
@@ -410,8 +403,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                                 fontWeight: 700,
                               }}
                             >
-                              <Check size={13} /> Sibling
-                            </span>
+                              <Check size={13} />  {tl("Sibling")} </span>
                           ) : (
                             <Button
                               size="sm"
@@ -419,8 +411,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                               onClick={() => handleLink(s.id)}
                               disabled={isLoading}
                             >
-                              + Add
-                            </Button>
+                              {tl("+ Add")} </Button>
                           )}
                         </div>
                       </div>
@@ -442,19 +433,18 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
                 fontSize: "0.8125rem",
                 color: "var(--color-text)",
               }}
-            >
-              Enrolling new student and linking them as sibling to <strong>{sanitizeText(targetStudent.full_name) || "Student"}</strong>.
+            >{tl("Enrolling new student and linking them as sibling to")}{' '}<strong>{sanitizeText(targetStudent.full_name) || tl("Student")}</strong>.
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Student ID / Roll # <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("Student ID / Roll #")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Input
                   value={formData.student_id}
                   onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
-                  placeholder="e.g. ST-2026-092"
+                  placeholder={tl("e.g. ST-2026-092")}
                   error={formErrors.student_id}
                   disabled={isLoading}
                   autoFocus
@@ -463,8 +453,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Admission Date
-                </label>
+                  {tl("Admission Date")} </label>
                 <Input
                   type="date"
                   value={formData.admission_date}
@@ -477,12 +466,12 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  First Name <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("First Name")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Input
                   value={formData.first_name}
                   onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                  placeholder="e.g. Sara"
+                  placeholder={tl("e.g. Sara")}
                   error={formErrors.first_name}
                   disabled={isLoading}
                 />
@@ -490,12 +479,11 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Last / Family Name
-                </label>
+                  {tl("Last / Family Name")} </label>
                 <Input
                   value={formData.last_name}
                   onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                  placeholder="e.g. Ahmed"
+                  placeholder={tl("e.g. Ahmed")}
                   disabled={isLoading}
                 />
               </div>
@@ -504,7 +492,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Father / Guardian Name <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("Father / Guardian Name")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Input
                   value={formData.father_name}
@@ -516,7 +504,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Guardian Phone <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("Guardian Phone")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Input
                   value={formData.guardian_phone}
@@ -530,7 +518,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Class / Grade <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("Class / Grade")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Select
                   value={formData.class_name}
@@ -548,13 +536,12 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Section
-                </label>
+                  {tl("Section")} </label>
                 <Select
                   value={formData.section || ""}
                   onChange={(e) => setFormData({ ...formData, section: e.target.value })}
                   options={[
-                    { label: "None / General", value: "" },
+                    { label: tl("None / General"), value: "" },
                     ...availableSections.map((s) => ({ label: s.name, value: s.name })),
                   ]}
                   disabled={isLoading}
@@ -565,7 +552,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Monthly Tuition Fee (PKR) <span style={{ color: "var(--color-danger)" }}>*</span>
+                  {tl("Monthly Tuition Fee (PKR)")} <span style={{ color: "var(--color-danger)" }}>*</span>
                 </label>
                 <Input
                   type="number"
@@ -577,8 +564,7 @@ export const AddSiblingModal: React.FC<AddSiblingModalProps> = ({
 
               <div>
                 <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.3rem" }}>
-                  Initial Concession (PKR)
-                </label>
+                  {tl("Initial Concession (PKR)")} </label>
                 <Input
                   type="number"
                   value={formData.discount}

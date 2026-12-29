@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -51,6 +52,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
   requestPayload,
   title = "Bulk Payment Receipts",
 }) => {
+  const { tl, tlf } = useLanguage();
   const [template, setTemplate] = useState<VoucherTemplate | null>(null);
   const [profile, setProfile] = useState<SchoolProfile | null>(null);
   const [format, setFormat] = useState<ReceiptFormat>("a4");
@@ -173,7 +175,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
 
   const receipts = bulkData?.receipts || [];
   const total_receipts = bulkData?.total_receipts || 0;
-  const formatted_total_amount = bulkData?.formatted_total_amount || "Rs. 0";
+  const formatted_total_amount = bulkData?.formatted_total_amount || tl("Rs. 0");
   const students_with_payments_count = bulkData?.students_with_payments_count;
   const students_without_payments_count = bulkData?.students_without_payments_count || 0;
   const selected_students_count = bulkData?.selected_students_count;
@@ -210,7 +212,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
       window.open(url, "_blank");
     } catch (err: any) {
       console.error("Failed to generate bulk PDF:", err);
-      setPdfError(err?.message || "Unable to generate bulk receipts PDF.");
+      setPdfError(err?.message || tl("Unable to generate bulk receipts PDF."));
     } finally {
       setIsGeneratingPDF(false);
     }
@@ -257,7 +259,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
               }}
             >
               <FileText size={13} />
-              <span>Standard A4 ({gridMetrics.receiptsPerPage}-Up)</span>
+              <span>{tl("Standard A4 (")}{gridMetrics.receiptsPerPage}{tl("-Up)")}</span>
             </button>
 
             <button
@@ -279,7 +281,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
               }}
             >
               <Smartphone size={13} />
-              <span>Thermal 80mm</span>
+              <span>{tl("Thermal 80mm")}</span>
             </button>
 
             <button
@@ -301,7 +303,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
               }}
             >
               <Smartphone size={13} />
-              <span>Thermal 58mm</span>
+              <span>{tl("Thermal 58mm")}</span>
             </button>
           </div>
 
@@ -324,8 +326,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
               icon={<Printer size={16} />}
               onClick={handlePrint}
               disabled={total_receipts === 0}
-            >
-              Print Batch ({total_receipts} receipts • {format === "a4" ? `${receiptPages.length} pages` : "thermal"})
+            >{tl("Print Batch (")}{total_receipts}{' '}{tl("receipts •")}{' '}{format === "a4" ? `${receiptPages.length} pages` : "thermal"})
             </Button>
           </div>
         </div>
@@ -353,9 +354,9 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
                 {title}
               </h2>
               <p style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)", margin: "0.15rem 0 0 0" }}>
-                <strong>{total_receipts}</strong> receipts • Total Amount: <strong>{formatted_total_amount}</strong>
+                <strong>{total_receipts}</strong>{' '}{tl("receipts • Total Amount:")}{' '}<strong>{formatted_total_amount}</strong>
                 {format === "a4" && (
-                  <span> • Layout: <strong>{gridMetrics.receiptsPerPage} per page</strong> ({receiptPages.length} physical page{receiptPages.length === 1 ? "" : "s"})</span>
+                  <span>{' '}{tl("• Layout:")}{' '}<strong>{gridMetrics.receiptsPerPage}{' '}{tl("per page")}</strong> ({receiptPages.length}{' '}{tl("physical page")}{receiptPages.length === 1 ? "" : "s"})</span>
                 )}
               </p>
             </div>
@@ -364,7 +365,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
           <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
             {format === "a4" && (
               <Badge variant="info">
-                {gridMetrics.paperW}×{gridMetrics.paperH} mm ({template?.paper_size || "A4"} {template?.orientation || "Portrait"})
+                {gridMetrics.paperW}×{gridMetrics.paperH}{' '}{tl("mm (")}{template?.paper_size || tl("A4")} {template?.orientation || tl("Portrait")})
               </Badge>
             )}
             <Badge variant="success">
@@ -391,8 +392,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
           >
             <AlertCircle size={18} style={{ flexShrink: 0 }} />
             <span>
-              <strong>Notice:</strong> <strong>{students_with_payments_count}</strong> of the <strong>{selected_students_count}</strong> selected students made payments in this period. <strong>{students_without_payments_count}</strong> students had no payments and were excluded from receipt generation.
-            </span>
+              <strong>{tl("Notice:")}</strong> <strong>{students_with_payments_count}</strong>{' '}{tl("of the")}{' '}<strong>{selected_students_count}</strong>{' '}{tl("selected students made payments in this period.")}{' '}<strong>{students_without_payments_count}</strong>{' '}{tl("students had no payments and were excluded from receipt generation.")}</span>
           </div>
         )}
 
@@ -429,9 +429,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
           }}
         >
           {receipts.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-              No paid receipts found for the selected filter criteria.
-            </div>
+            <div style={{ textAlign: "center", padding: "3rem 1rem", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>{tl("No paid receipts found for the selected filter criteria.")}</div>
           ) : format === "a4" ? (
             /* Multi-Up Physical Sheet Rendering */
             receiptPages.map((pageReceipts, pageIdx) => (
@@ -458,8 +456,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
                     borderRadius: "12px",
                     boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
                   }}
-                >
-                  Physical Sheet {pageIdx + 1} of {receiptPages.length} ({pageReceipts.length} receipt{pageReceipts.length === 1 ? "" : "s"})
+                >{tl("Physical Sheet")}{' '}{pageIdx + 1}{' '}{tl("of")}{' '}{receiptPages.length} ({pageReceipts.length}{' '}{tl("receipt")}{pageReceipts.length === 1 ? "" : "s"})
                 </div>
 
                 {/* The Physical Sheet */}
@@ -514,7 +511,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
                               parent_name: rec.father_name,
                               father_name: rec.father_name,
                               class: rec.class_name,
-                              class_section: `${rec.class_name || ""} ${rec.section && rec.section !== "—" ? `- Sec ${rec.section}` : ""}`.trim(),
+                              class_section: `${rec.class_name || ""} ${rec.section && rec.section !== "—" ? tlf("- Sec {0}", rec.section) : ""}`.trim(),
                               section: rec.section,
                               student_id: rec.student_id_code,
                               student_id_str: rec.student_id_code,
@@ -523,7 +520,7 @@ export const BulkReceiptPrintModal: React.FC<BulkReceiptPrintModalProps> = ({
                               receipt_no: rec.receipt_number,
                               payment_date: rec.payment_date,
                               payment_time: rec.payment_time,
-                              payment_method: rec.payment_method || "Cash",
+                              payment_method: rec.payment_method || tl("Cash"),
                               amount_paid: rec.amount_paid,
                               amount: rec.amount_paid,
                               previous_balance: rec.previous_balance,

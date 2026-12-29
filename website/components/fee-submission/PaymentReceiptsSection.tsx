@@ -44,8 +44,10 @@ import {
   Save,
   X,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export const PaymentReceiptsSection: React.FC = () => {
+  const { tl , tlf } = useLanguage();
   const { success: toastSuccess, error: toastError } = useToast();
 
 
@@ -170,8 +172,8 @@ export const PaymentReceiptsSection: React.FC = () => {
       setTotalPayments(res.total);
       setTotalCollected(res.total_collected || 0);
     } catch (err: any) {
-      console.error("Failed to load payments:", err);
-      setError(err?.message || "Failed to load payment transactions.");
+      console.error(tl("Failed to load payments:"), err);
+      setError(err?.message || tl("Failed to load payment transactions."));
     } finally {
       setIsLoading(false);
     }
@@ -210,13 +212,13 @@ export const PaymentReceiptsSection: React.FC = () => {
         notes: editNotes.trim() || undefined,
       });
 
-      toastSuccess("Payment Updated", `Payment ${updated.receipt_number} updated to ${updated.payment_method}.`);
+      toastSuccess(tl("Payment Updated"), tlf("Payment {0} updated to {1}.", updated.receipt_number, updated.payment_method));
       handleCloseEditPayment();
       fetchPayments();
     } catch (err: any) {
-      console.error("Failed to update payment:", err);
-      setEditModalError(err?.message || "Failed to update payment.");
-      toastError("Update Failed", err?.message || "Could not update payment transaction.");
+      console.error(tl("Failed to update payment:"), err);
+      setEditModalError(err?.message || tl("Failed to update payment."));
+      toastError(tl("Update Failed"), err?.message || tl("Could not update payment transaction."));
     } finally {
       setIsSavingEdit(false);
     }
@@ -277,17 +279,17 @@ export const PaymentReceiptsSection: React.FC = () => {
 
       const res = await getBulkPaymentReceipts(payload);
       if (res.total_receipts === 0) {
-        setBulkErrorNotice("None of the selected students have a recorded payment in this period.");
+        setBulkErrorNotice(tl("None of the selected students have a recorded payment in this period."));
         return;
       }
 
       setBulkData(res);
       setBulkRequestPayload(payload);
-      setBulkModalTitle(`Selected Payment Receipts (${res.total_receipts})`);
+      setBulkModalTitle(tlf("Selected Payment Receipts ({0})", res.total_receipts));
       setIsBulkReceiptOpen(true);
     } catch (err: any) {
-      console.error("Failed to prepare selected receipts:", err);
-      setBulkErrorNotice(err?.message || "Failed to prepare receipts.");
+      console.error(tl("Failed to prepare selected receipts:"), err);
+      setBulkErrorNotice(err?.message || tl("Failed to prepare receipts."));
     } finally {
       setIsPreparingBulk(false);
     }
@@ -310,19 +312,19 @@ export const PaymentReceiptsSection: React.FC = () => {
 
       const res = await getBulkPaymentReceipts(payload);
       if (res.total_receipts === 0) {
-        setBulkErrorNotice(`No payments found for ${selectedClass !== "All" ? selectedClass : "any class"} during the selected date period.`);
+        setBulkErrorNotice(tlf("No payments found for {0} during the selected date period.", selectedClass !== "All" ? selectedClass : "any class"));
         return;
       }
 
       setBulkData(res);
       setBulkRequestPayload(payload);
       setBulkModalTitle(
-        `Class Receipts - ${selectedClass !== "All" ? selectedClass : "All Classes"} ${selectedSection !== "All" ? `(Sec ${selectedSection})` : ""} (${res.total_receipts})`
+        tlf("Class Receipts - {0} {1} ({2})", selectedClass !== "All" ? selectedClass : "All Classes", selectedSection !== "All" ? tlf("(Sec {0})", selectedSection) : "", res.total_receipts)
       );
       setIsBulkReceiptOpen(true);
     } catch (err: any) {
-      console.error("Failed to prepare class receipts:", err);
-      setBulkErrorNotice(err?.message || "Failed to prepare class receipts.");
+      console.error(tl("Failed to prepare class receipts:"), err);
+      setBulkErrorNotice(err?.message || tl("Failed to prepare class receipts."));
     } finally {
       setIsPreparingBulk(false);
     }
@@ -343,17 +345,17 @@ export const PaymentReceiptsSection: React.FC = () => {
 
       const res = await getBulkPaymentReceipts(payload);
       if (res.total_receipts === 0) {
-        setBulkErrorNotice("No payment transactions found across the school for the selected date period.");
+        setBulkErrorNotice(tl("No payment transactions found across the school for the selected date period."));
         return;
       }
 
       setBulkData(res);
       setBulkRequestPayload(payload);
-      setBulkModalTitle(`All School Paid Receipts (${res.total_receipts})`);
+      setBulkModalTitle(tlf("All School Paid Receipts ({0})", res.total_receipts));
       setIsBulkReceiptOpen(true);
     } catch (err: any) {
-      console.error("Failed to prepare whole-school receipts:", err);
-      setBulkErrorNotice(err?.message || "Failed to prepare receipts.");
+      console.error(tl("Failed to prepare whole-school receipts:"), err);
+      setBulkErrorNotice(err?.message || tl("Failed to prepare receipts."));
     } finally {
       setIsPreparingBulk(false);
     }
@@ -369,11 +371,10 @@ export const PaymentReceiptsSection: React.FC = () => {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Receipt size={18} color="var(--color-primary)" />
               <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-                Payment Receipts & Bulk Printing
-              </span>
+                {tl("Payment Receipts & Bulk Printing")} </span>
             </div>
           }
-          subtitle="Generate, preview, bulk print, and download official payment receipts for individual students, classes, or the entire school."
+          subtitle={tl("Generate, preview, bulk print, and download official payment receipts for individual students, classes, or the entire school.")}
           action={
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               <Button
@@ -383,8 +384,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                 onClick={handlePrintClassReceipts}
                 disabled={isPreparingBulk}
               >
-                Print Class Receipts
-              </Button>
+                {tl("Print Class Receipts")} </Button>
 
               <Button
                 variant="primary"
@@ -393,8 +393,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                 onClick={handlePrintAllPaidReceipts}
                 disabled={isPreparingBulk}
               >
-                Print All Paid Receipts
-              </Button>
+                {tl("Print All Paid Receipts")} </Button>
             </div>
           }
         />
@@ -413,15 +412,15 @@ export const PaymentReceiptsSection: React.FC = () => {
             >
               {/* Date Preset */}
               <Select
-                label="Date Period"
+                label={tl("Date Period")}
                 value={datePreset}
                 onChange={(e) => setDatePreset(e.target.value)}
                 options={[
-                  { value: "today", label: "Today" },
-                  { value: "this_week", label: "This Week" },
-                  { value: "this_month", label: "This Month" },
-                  { value: "all", label: "All Time" },
-                  { value: "custom", label: "Custom Date Range" },
+                  { value: "today", label: tl("Today") },
+                  { value: "this_week", label: tl("This Week") },
+                  { value: "this_month", label: tl("This Month") },
+                  { value: "all", label: tl("All Time") },
+                  { value: "custom", label: tl("Custom Date Range") },
                 ]}
               />
 
@@ -429,13 +428,13 @@ export const PaymentReceiptsSection: React.FC = () => {
               {datePreset === "custom" && (
                 <>
                   <Input
-                    label="From Date"
+                    label={tl("From Date")}
                     type="date"
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
                   />
                   <Input
-                    label="To Date"
+                    label={tl("To Date")}
                     type="date"
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
@@ -445,54 +444,54 @@ export const PaymentReceiptsSection: React.FC = () => {
 
               {/* Class Filter */}
               <Select
-                label="Class"
+                label={tl("Class")}
                 value={selectedClass}
                 onChange={(e) => {
                   setSelectedClass(e.target.value);
                   setCurrentPage(1);
                 }}
                 options={[
-                  { value: "All", label: "All Classes" },
+                  { value: "All", label: tl("All Classes") },
                   ...availableClasses.map((c) => ({ value: c, label: c })),
                 ]}
               />
 
               {/* Section Filter */}
               <Select
-                label="Section"
+                label={tl("Section")}
                 value={selectedSection}
                 onChange={(e) => {
                   setSelectedSection(e.target.value);
                   setCurrentPage(1);
                 }}
                 options={[
-                  { value: "All", label: "All Sections" },
-                  ...availableSections.map((s) => ({ value: s, label: `Section ${s}` })),
+                  { value: "All", label: tl("All Sections") },
+                  ...availableSections.map((s) => ({ value: s, label: tlf("Section {0}", s) })),
                 ]}
               />
 
               {/* Payment Method Filter */}
               <Select
-                label="Payment Method"
+                label={tl("Payment Method")}
                 value={selectedPaymentMethod}
                 onChange={(e) => {
                   setSelectedPaymentMethod(e.target.value);
                   setCurrentPage(1);
                 }}
                 options={[
-                  { value: "All", label: "All Methods" },
-                  { value: "Cash", label: "Cash" },
-                  { value: "Bank", label: "Bank" },
-                  { value: "Easypaisa", label: "Easypaisa" },
-                  { value: "Other", label: "Other" },
+                  { value: "All", label: tl("All Methods") },
+                  { value: "Cash", label: tl("Cash") },
+                  { value: "Bank", label: tl("Bank") },
+                  { value: "Easypaisa", label: tl("Easypaisa") },
+                  { value: "Other", label: tl("Other") },
                 ]}
               />
 
               {/* Search Box */}
               <div style={{ position: "relative" }}>
                 <Input
-                  label="Search Student / Receipt #"
-                  placeholder="e.g. Ali, STU-001, PAY-..."
+                  label={tl("Search Student / Receipt #")}
+                  placeholder={tl("e.g. Ali, STU-001, PAY-...")}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -538,15 +537,14 @@ export const PaymentReceiptsSection: React.FC = () => {
                   ) : (
                     <Square size={16} />
                   )}
-                  <span>{selectedPaymentIds.length === payments.length ? "Deselect All" : "Select All On Page"}</span>
+                  <span>{selectedPaymentIds.length === payments.length ? tl("Deselect All") : tl("Select All On Page")}</span>
                 </button>
 
                 {selectedPaymentIds.length > 0 && (
                   <>
                     <span style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>•</span>
                     <Badge variant="info">
-                      {selectedPaymentIds.length} Selected
-                    </Badge>
+                      {selectedPaymentIds.length}  {tl("Selected")} </Badge>
                     <button
                       type="button"
                       onClick={handleClearSelection}
@@ -559,8 +557,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                         textDecoration: "underline",
                       }}
                     >
-                      Clear Selection
-                    </button>
+                      {tl("Clear Selection")} </button>
                   </>
                 )}
               </div>
@@ -572,8 +569,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                   icon={<Printer size={14} />}
                   onClick={handlePrintSelected}
                   disabled={isPreparingBulk}
-                >
-                  Print Selected Receipts ({selectedPaymentIds.length})
+                >{tl("Print Selected Receipts (")}{selectedPaymentIds.length})
                 </Button>
               )}
             </div>
@@ -606,11 +602,10 @@ export const PaymentReceiptsSection: React.FC = () => {
         <CardHeader
           title={
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-              <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-                Payment Transactions ({totalPayments})
+              <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{tl("Payment Transactions (")}{totalPayments})
               </span>
               <div style={{ fontSize: "0.85rem", color: "#15803D", fontWeight: 700 }}>
-                Total Collected: {formatCurrency(totalCollected)}
+                {tl("Total Collected:")} {formatCurrency(totalCollected)}
               </div>
             </div>
           }
@@ -618,16 +613,15 @@ export const PaymentReceiptsSection: React.FC = () => {
 
         <CardBody style={{ padding: 0 }}>
           {isLoading ? (
-            <LoadingState message="Loading payment transactions and receipts..." />
+            <LoadingState message={tl("Loading payment transactions and receipts...")} />
           ) : error ? (
             <div style={{ padding: "2rem", textAlign: "center", color: "#DC2626", fontSize: "0.85rem" }}>
               <AlertCircle size={22} style={{ margin: "0 auto 0.5rem auto" }} />
-              {error}
+              {tl(String(error ?? ""))}
             </div>
           ) : payments.length === 0 ? (
             <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-              No payment transactions found matching the selected filters.
-            </div>
+              {tl("No payment transactions found matching the selected filters.")} </div>
           ) : (
             <Table>
               <Thead>
@@ -640,13 +634,13 @@ export const PaymentReceiptsSection: React.FC = () => {
                       style={{ cursor: "pointer" }}
                     />
                   </Th>
-                  <Th>Receipt #</Th>
-                  <Th>Student Name</Th>
-                  <Th>Class & Section</Th>
-                  <Th>Payment Date</Th>
-                  <Th style={{ textAlign: "right" }}>Amount Paid</Th>
-                  <Th style={{ textAlign: "center" }}>Mode</Th>
-                  <Th style={{ textAlign: "right" }}>Actions</Th>
+                  <Th>{tl("Receipt #")}</Th>
+                  <Th>{tl("Student Name")}</Th>
+                  <Th>{tl("Class & Section")}</Th>
+                  <Th>{tl("Payment Date")}</Th>
+                  <Th style={{ textAlign: "right" }}>{tl("Amount Paid")}</Th>
+                  <Th style={{ textAlign: "center" }}>{tl("Mode")}</Th>
+                  <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -685,7 +679,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                         {p.formatted_amount}
                       </Td>
                       <Td style={{ textAlign: "center" }}>
-                        <Badge variant="info">{p.payment_method || "Cash"}</Badge>
+                        <Badge variant="info">{p.payment_method || tl("Cash")}</Badge>
                       </Td>
                       <Td style={{ textAlign: "right" }}>
                         <div style={{ display: "flex", gap: "0.4rem", justifyContent: "flex-end" }}>
@@ -695,16 +689,14 @@ export const PaymentReceiptsSection: React.FC = () => {
                             icon={<Edit size={13} />}
                             onClick={() => handleOpenEditPayment(p)}
                           >
-                            Edit
-                          </Button>
+                            {tl("Edit")} </Button>
                           <Button
                             variant="secondary"
                             size="sm"
                             icon={<Printer size={13} />}
                             onClick={() => handleOpenSingleReceipt(p.id)}
                           >
-                            Print Receipt
-                          </Button>
+                            {tl("Print Receipt")} </Button>
                         </div>
                       </Td>
                     </Tr>
@@ -749,10 +741,9 @@ export const PaymentReceiptsSection: React.FC = () => {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
                 <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--color-text)" }}>
-                  Edit Payment Transaction
-                </div>
+                  {tl("Edit Payment Transaction")} </div>
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  Receipt #: <strong>{editingPayment.receipt_number}</strong> • Student: <strong>{editingPayment.student_name}</strong>
+                  {tl("Receipt #:")} <strong>{editingPayment.receipt_number}</strong>  {tl("• Student:")} <strong>{editingPayment.student_name}</strong>
                 </div>
               </div>
               <button
@@ -790,36 +781,36 @@ export const PaymentReceiptsSection: React.FC = () => {
 
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <div style={{ backgroundColor: "#F8FAFC", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)", fontSize: "0.825rem", display: "flex", justifyContent: "space-between" }}>
-                <span>Amount Paid:</span>
+                <span>{tl("Amount Paid:")}</span>
                 <strong style={{ color: "#16A34A" }}>{editingPayment.formatted_amount}</strong>
               </div>
 
               {/* Payment Method Selector */}
               <Select
-                label="Payment Method"
+                label={tl("Payment Method")}
                 value={editMethod}
                 onChange={(e) => setEditMethod(e.target.value as PaymentMethod)}
                 options={[
-                  { value: "Cash", label: "Cash" },
-                  { value: "Bank", label: "Bank" },
-                  { value: "Easypaisa", label: "Easypaisa" },
-                  { value: "Other", label: "Other" },
+                  { value: "Cash", label: tl("Cash") },
+                  { value: "Bank", label: tl("Bank") },
+                  { value: "Easypaisa", label: tl("Easypaisa") },
+                  { value: "Other", label: tl("Other") },
                 ]}
                 required
               />
 
               {/* Reference Number */}
               <Input
-                label="Reference / Transaction / Slip #"
-                placeholder="e.g. Bank slip or transaction ID"
+                label={tl("Reference / Transaction / Slip #")}
+                placeholder={tl("e.g. Bank slip or transaction ID")}
                 value={editReference}
                 onChange={(e) => setEditReference(e.target.value)}
               />
 
               {/* Notes */}
               <Input
-                label="Cashier Remarks / Notes"
-                placeholder="e.g. Updated payment details"
+                label={tl("Cashier Remarks / Notes")}
+                placeholder={tl("e.g. Updated payment details")}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
               />
@@ -827,8 +818,7 @@ export const PaymentReceiptsSection: React.FC = () => {
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", paddingTop: "0.75rem", borderTop: "1px solid var(--color-border)" }}>
               <Button variant="secondary" onClick={handleCloseEditPayment} disabled={isSavingEdit}>
-                Cancel
-              </Button>
+                {tl("Cancel")} </Button>
               <Button
                 variant="primary"
                 icon={<Save size={14} />}
@@ -836,7 +826,7 @@ export const PaymentReceiptsSection: React.FC = () => {
                 isLoading={isSavingEdit}
                 disabled={isSavingEdit}
               >
-                {isSavingEdit ? "Saving..." : "Save Changes"}
+                {isSavingEdit ? tl("Saving...") : tl("Save Changes")}
               </Button>
             </div>
           </div>

@@ -91,7 +91,11 @@ def test_portals_and_flows_recheck(client, db, W):
     scb=gen("student",b1.id); pcb=gen("parent",b1.id,create_parent_for_student=True)
     def login(kind,cred):
         body={"phone":cred["username"],"pin":cred["pin"]} if kind=="parent" else {"username":cred["username"],"pin":cred["pin"]}
-        r=client.post(f"/api/v1/{kind}/login",json=body);assert r.status_code==200,r.text;return r.json()["access_token"]
+        r=client.post(f"/api/v1/{kind}/login",json=body);assert r.status_code==200,r.text
+        # Issued PINs force a first-login change (Phase 2): do it for real.
+        assert r.json()["must_change_pin"] is True
+        r=client.post(f"/api/v1/{kind}/change-pin",headers=th(r.json()["access_token"]),json={"current_pin":cred["pin"],"new_pin":"112233","confirm_pin":"112233"})
+        assert r.status_code==200,r.text;return r.json()["access_token"]
     TH,SH,PH=th(login("teacher",tc)),th(login("student",sc)),th(login("parent",pc))
     SHB,PHB=th(login("student",scb)),th(login("parent",pcb))
     rec("portal logins x5",True)

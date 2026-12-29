@@ -45,7 +45,7 @@ from backend.app.services.licensing_service import STATE_ACTIVE
 TEST_MARKER = "TEST_SEED"
 
 
-def get_target_db_urls(target: str = "all") -> list:
+def get_target_db_urls(target: str = "dev") -> list:
     """
     Resolves the database URL(s) to seed:
     - 'dev': backend/data/school_fees.db
@@ -785,10 +785,27 @@ if __name__ == "__main__":
     parser.add_argument(
         "--target",
         choices=["all", "dev", "appdata"],
-        default="all",
-        help="Target database location ('dev', 'appdata', or 'all' - default: 'all')",
+        default="dev",
+        help="Target database location (default: 'dev' only). "
+             "'appdata'/'all' also seed the installed production "
+             "database and reset staff PINs to known test values.",
+    )
+    parser.add_argument(
+        "--i-understand-this-seeds-production",
+        action="store_true",
+        help="Required for --target appdata/all. Never use on a "
+             "client database.",
     )
     args = parser.parse_args()
+    if args.target != "dev" and not (
+            args.i_understand_this_seeds_production
+            and os.getenv("SFM_ALLOW_SEED_PRODUCTION") == "1"):
+        parser.error(
+            "--target appdata/all seeds the production database and "
+            "resets staff PINs. Refusing without "
+            "--i-understand-this-seeds-production and "
+            "SFM_ALLOW_SEED_PRODUCTION=1. Never run this on a "
+            "client database.")
 
     target_dbs = get_target_db_urls(args.target)
 

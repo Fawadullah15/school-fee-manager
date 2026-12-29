@@ -628,7 +628,7 @@ def convert_admission(db, school_id, admission_id, data: dict) -> dict:
             **chain}
 
 
-def admission_letter_pdf(db, school_id, admission_id) -> bytes:
+def admission_letter_pdf(db, school_id, admission_id, lang="en") -> bytes:
     row = _get_admission(db, school_id, admission_id)
     if row.status not in ("Approved", "Converted"):
         _409("An admission letter can only be issued for an approved "
@@ -640,6 +640,8 @@ def admission_letter_pdf(db, school_id, admission_id) -> bytes:
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
 
     def esc(t):
         return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
@@ -653,7 +655,41 @@ def admission_letter_pdf(db, school_id, admission_id) -> bytes:
     styles = getSampleStyleSheet()
     centre = ParagraphStyle("c", parent=styles["Title"], alignment=1)
     body = ParagraphStyle("b", parent=styles["BodyText"], leading=18)
-    story = [Paragraph(esc(school_name), centre),
+    if lang == "ur":
+        # System letter text in Urdu; names/class/school unchanged.
+        plain = lambda t: str(t or "").replace("<", "").replace(">", "")
+        story = [
+            pdf_i18n.paragraph(school_name, centre, lang),
+            pdf_i18n.paragraph("Admission Offer Letter", centre, lang),
+            Spacer(1, 8 * mm),
+            pdf_i18n.paragraph(
+                f"{pdf_i18n.translate_label('Reference', lang)}: "
+                f"{plain(row.reference_code)} | "
+                f"{pdf_i18n.translate_label('Date', lang)}: "
+                f"{date.today().isoformat()}", body, lang),
+            Spacer(1, 4 * mm),
+            pdf_i18n.paragraph(f"محترم {plain(row.guardian_name)}،",
+                               body, lang),
+            Spacer(1, 3 * mm),
+            pdf_i18n.paragraph(
+                f"ہمیں خوشی ہے کہ {plain(child)} کو {plain(school_name)} "
+                f"میں {plain(row.class_applying_for)} میں داخلے کی "
+                f"پیشکش کی جاتی ہے۔ براہ کرم داخلہ مکمل کرنے کے لیے یہ "
+                f"خط اور بچے کے دستاویزات لے کر اسکول دفتر تشریف لائیں۔",
+                body, lang),
+            Spacer(1, 6 * mm),
+            pdf_i18n.paragraph("Principal", body, lang),
+            pdf_i18n.paragraph(
+                school_name,
+                ParagraphStyle("br", parent=body, alignment=2), lang,
+                align=2)]
+        doc.build(story)
+        return buf.getvalue()
+    school_flow = lambda style: (
+        pdf_i18n.paragraph(school_name, style, lang)
+        if pdf_i18n.has_arabic(school_name)
+        else Paragraph(esc(school_name), style))
+    story = [school_flow(centre),
              Paragraph("Admission Offer Letter", centre), Spacer(1, 8 * mm),
              Paragraph(f"Reference: {esc(row.reference_code)} &nbsp;|&nbsp; "
                        f"Date: {date.today().isoformat()}", body),
@@ -668,7 +704,7 @@ def admission_letter_pdf(db, school_id, admission_id) -> bytes:
                  f"enrolment.", body),
              Spacer(1, 6 * mm),
              Paragraph("Principal", body),
-             Paragraph(esc(school_name), body)]
+             school_flow(body)]
     doc.build(story)
     return buf.getvalue()
 

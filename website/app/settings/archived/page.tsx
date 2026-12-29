@@ -33,6 +33,7 @@ import {
   ChevronRight,
   Eye,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type ArchiveTab = "all" | "Graduated" | "Left";
 
@@ -51,6 +52,7 @@ function formatArchiveDate(isoDate?: string | null): string {
 }
 
 export default function ArchivedStudentsPage() {
+  const { tl , tlf } = useLanguage();
   const [students, setStudents] = useState<Student[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [graduatedTotal, setGraduatedTotal] = useState<number>(0);
@@ -102,7 +104,7 @@ export default function ArchivedStudentsPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const queryStatus = tab === "all" ? "Archived" : tab;
+      const queryStatus = tab === "all" ? tl("Archived") : tab;
       const res = await getStudents({
         search: debouncedSearch || undefined,
         class_name: selectedClass !== "All" ? selectedClass : undefined,
@@ -118,8 +120,8 @@ export default function ArchivedStudentsPage() {
       setTotalPages(res.total_pages);
 
     } catch (err: any) {
-      console.error("Failed to fetch archived students:", err);
-      setError(err?.message || "Unable to load archived students. Please try again.");
+      console.error(tl("Failed to fetch archived students:"), err);
+      setError(err?.message || tl("Unable to load archived students. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -134,8 +136,8 @@ export default function ArchivedStudentsPage() {
     try {
       await restoreStudent(restoreTarget.id);
       success(
-        "Student Restored",
-        `${restoreTarget.full_name} has been restored to Active status.`
+        tl("Student Restored"),
+        tlf("{0} has been restored to Active status.", restoreTarget.full_name)
       );
       setRestoreTarget(null);
       if (selectedStudent?.id === restoreTarget.id) {
@@ -143,7 +145,7 @@ export default function ArchivedStudentsPage() {
       }
       fetchArchived();
     } catch (err: any) {
-      toastError("Restore Failed", err?.message || "Could not restore student.");
+      toastError(tl("Restore Failed"), err?.message || tl("Could not restore student."));
     }
   };
 
@@ -154,23 +156,23 @@ export default function ArchivedStudentsPage() {
     try {
       const result = await graduateClass(graduateClassTarget);
       success(
-        "Class Graduated",
-        `${result.graduated_count} student(s) in ${result.class_name} have been graduated and archived.`
+        tl("Class Graduated"),
+        tlf("{0} student(s) in {1} have been graduated and archived.", result.graduated_count, result.class_name)
       );
       setIsGraduateClassDialogOpen(false);
       setGraduateClassTarget("");
       fetchArchived();
     } catch (err: any) {
-      toastError("Graduate Class Failed", err?.message || "Could not graduate class.");
+      toastError(tl("Graduate Class Failed"), err?.message || tl("Could not graduate class."));
     } finally {
       setIsGraduating(false);
     }
   };
 
   const tabConfig: { key: ArchiveTab; label: string; icon: React.ReactNode }[] = [
-    { key: "all", label: "All Archived", icon: <Archive size={14} /> },
-    { key: "Graduated", label: "Graduated", icon: <GraduationCap size={14} /> },
-    { key: "Left", label: "Left School", icon: <LogOut size={14} /> },
+    { key: "all", label: tl("All Archived"), icon: <Archive size={14} /> },
+    { key: "Graduated", label: tl("Graduated"), icon: <GraduationCap size={14} /> },
+    { key: "Left", label: tl("Left School"), icon: <LogOut size={14} /> },
   ];
 
 
@@ -200,11 +202,9 @@ export default function ArchivedStudentsPage() {
               </div>
               <div>
                 <h1 style={{ color: "#111827", fontWeight: 800, fontSize: "1.4rem", letterSpacing: "-0.025em", margin: 0, lineHeight: 1.2 }}>
-                  Archived Students
-                </h1>
+                  {tl("Archived Students")} </h1>
                 <p style={{ color: "var(--color-text-secondary)", fontSize: "0.8125rem", marginTop: "0.2rem", fontWeight: 400 }}>
-                  Students who have graduated or left school. All records and payment history are preserved.
-                </p>
+                  {tl("Students who have graduated or left school. All records and payment history are preserved.")} </p>
               </div>
             </div>
 
@@ -215,8 +215,7 @@ export default function ArchivedStudentsPage() {
               onClick={() => setIsGraduateClassDialogOpen(true)}
               style={{ borderColor: "var(--color-border)", color: "#111827", backgroundColor: "#FFFFFF" }}
             >
-              Graduate Entire Class
-            </Button>
+              {tl("Graduate Entire Class")} </Button>
           </div>
         </div>
 
@@ -258,7 +257,7 @@ export default function ArchivedStudentsPage() {
                 }}
               >
                 {t.icon}
-                {t.label}
+                {tl(t.label)}
               </button>
             ))}
           </div>
@@ -267,7 +266,7 @@ export default function ArchivedStudentsPage() {
           <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ width: "220px" }}>
               <Input
-                placeholder="Search by name or ID..."
+                placeholder={tl("Search by name or ID...")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 leftIcon={<Search size={14} />}
@@ -289,7 +288,7 @@ export default function ArchivedStudentsPage() {
                 value={selectedClass}
                 onChange={(e) => { setSelectedClass(e.target.value); setPage(1); }}
                 options={[
-                  { value: "All", label: "All Classes" },
+                  { value: "All", label: tl("All Classes") },
                   ...availableClasses.map((c) => ({ value: c, label: c })),
                 ]}
               />
@@ -303,9 +302,9 @@ export default function ArchivedStudentsPage() {
             {error ? (
               <div style={{ padding: "2.5rem", textAlign: "center" }}>
                 <AlertCircle size={28} color="var(--color-error)" style={{ margin: "0 auto 0.75rem auto", display: "block" }} />
-                <p style={{ color: "var(--color-error)", fontWeight: 600, marginBottom: "0.5rem" }}>Unable to load archived students</p>
-                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>{error}</p>
-                <Button variant="primary" size="sm" icon={<RefreshCw size={14} />} onClick={fetchArchived}>Retry</Button>
+                <p style={{ color: "var(--color-error)", fontWeight: 600, marginBottom: "0.5rem" }}>{tl("Unable to load archived students")}</p>
+                <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>{tl(String(error ?? ""))}</p>
+                <Button variant="primary" size="sm" icon={<RefreshCw size={14} />} onClick={fetchArchived}>{tl("Retry")}</Button>
               </div>
             ) : isLoading && students.length === 0 ? (
               <div style={{ padding: "1.5rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -316,8 +315,8 @@ export default function ArchivedStudentsPage() {
               <div style={{ padding: "3rem 1.5rem" }}>
                 <EmptyState
                   icon={<Archive size={28} />}
-                  title="No archived students"
-                  description={tab === "all" ? "No students have been graduated or marked as left school yet." : tab === "Graduated" ? "No graduated students found." : "No students marked as left school found."}
+                  title={tl("No archived students")}
+                  description={tab === "all" ? tl("No students have been graduated or marked as left school yet.") : tab === "Graduated" ? tl("No graduated students found.") : tl("No students marked as left school found.")}
                 />
               </div>
             ) : (
@@ -325,14 +324,14 @@ export default function ArchivedStudentsPage() {
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Student ID</Th>
-                      <Th>Student Name</Th>
-                      <Th>Father / Guardian</Th>
-                      <Th>Class</Th>
-                      <Th>Phone</Th>
-                      <Th>Archive Reason</Th>
-                      <Th>Archived On</Th>
-                      <Th style={{ textAlign: "right" }}>Actions</Th>
+                      <Th>{tl("Student ID")}</Th>
+                      <Th>{tl("Student Name")}</Th>
+                      <Th>{tl("Father / Guardian")}</Th>
+                      <Th>{tl("Class")}</Th>
+                      <Th>{tl("Phone")}</Th>
+                      <Th>{tl("Archive Reason")}</Th>
+                      <Th>{tl("Archived On")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -347,7 +346,7 @@ export default function ArchivedStudentsPage() {
                           <div
                             style={{ display: "flex", alignItems: "center", gap: "0.55rem", cursor: "pointer" }}
                             onClick={() => setSelectedStudent(student)}
-                            title="Click to view archived profile and payment history"
+                            title={tl("Click to view archived profile and payment history")}
                           >
                             <div style={{ width: "30px", height: "30px", borderRadius: "50%", backgroundColor: "#E2E8F0", color: "#64748B", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", fontWeight: 700, flexShrink: 0 }}>
                               {`${student.first_name?.[0] || ""}${student.last_name?.[0] || ""}`.toUpperCase()}
@@ -356,7 +355,7 @@ export default function ArchivedStudentsPage() {
                               <div style={{ fontWeight: 600, color: "var(--color-primary)", textDecoration: "underline", textUnderlineOffset: "2px" }}>
                                 {student.full_name}
                               </div>
-                              {student.gender && <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>{student.gender}</div>}
+                              {student.gender && <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>{tl(String(student.gender ?? ""))}</div>}
                             </div>
                           </div>
                         </Td>
@@ -370,13 +369,11 @@ export default function ArchivedStudentsPage() {
                           {student.archive_reason === "Graduated" ? (
                             <Badge variant="warning">
                               <GraduationCap size={11} style={{ marginRight: "3px" }} />
-                              Graduated
-                            </Badge>
+                              {tl("Graduated")} </Badge>
                           ) : (
                             <Badge variant="neutral">
                               <LogOut size={11} style={{ marginRight: "3px" }} />
-                              Left School
-                            </Badge>
+                              {tl("Left School")} </Badge>
                           )}
                         </Td>
                         <Td style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
@@ -390,17 +387,15 @@ export default function ArchivedStudentsPage() {
                               icon={<Eye size={12} />}
                               onClick={() => setSelectedStudent(student)}
                             >
-                              Profile
-                            </Button>
+                              {tl("Profile")} </Button>
                             <Button
                               variant="secondary"
                               size="sm"
                               icon={<RotateCcw size={12} />}
                               onClick={() => setRestoreTarget(student)}
-                              title="Restore to Active"
+                              title={tl("Restore to Active")}
                             >
-                              Restore
-                            </Button>
+                              {tl("Restore")} </Button>
                           </div>
                         </Td>
                       </Tr>
@@ -414,11 +409,10 @@ export default function ArchivedStudentsPage() {
             {totalPages > 1 && !isLoading && !error && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1rem 1.5rem", borderTop: "1px solid var(--color-border)", backgroundColor: "var(--color-surface)" }}>
                 <div style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
-                  Showing {(page - 1) * pageSize + 1} – {Math.min(page * pageSize, total)} of {total} archived students
-                </div>
+                  {tl("Showing")} {(page - 1) * pageSize + 1} – {Math.min(page * pageSize, total)}  {tl("of")} {total}  {tl("archived students")} </div>
                 <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <Button variant="outline" size="sm" icon={<ChevronLeft size={14} />} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>Previous</Button>
-                  <Button variant="outline" size="sm" icon={<ChevronRight size={14} />} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>Next</Button>
+                  <Button variant="outline" size="sm" icon={<ChevronLeft size={14} />} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>{tl("Previous")}</Button>
+                  <Button variant="outline" size="sm" icon={<ChevronRight size={14} />} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>{tl("Next")}</Button>
                 </div>
               </div>
             )}
@@ -442,10 +436,10 @@ export default function ArchivedStudentsPage() {
           isOpen={Boolean(restoreTarget)}
           onClose={() => setRestoreTarget(null)}
           onConfirm={handleRestore}
-          title="Restore Student to Active"
-          message={`Are you sure you want to restore ${restoreTarget?.full_name} (${restoreTarget?.student_id}) to Active status? They will reappear in the main Student Directory and become eligible for fee generation.`}
-          confirmLabel="Restore Student"
-          cancelLabel="Cancel"
+          title={tl("Restore Student to Active")}
+          message={tlf("Are you sure you want to restore {0} ({1}) to Active status? They will reappear in the main Student Directory and become eligible for fee generation.", restoreTarget?.full_name, restoreTarget?.student_id)}
+          confirmLabel={tl("Restore Student")}
+          cancelLabel={tl("Cancel")}
           variant="primary"
         />
 
@@ -478,17 +472,14 @@ export default function ArchivedStudentsPage() {
                 <div style={{ width: "40px", height: "40px", borderRadius: "var(--radius-md)", backgroundColor: "#FEF3C7", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   <GraduationCap size={20} color="#D97706" />
                 </div>
-                <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>Graduate Entire Class</h2>
+                <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>{tl("Graduate Entire Class")}</h2>
               </div>
 
-              <p style={{ fontSize: "0.8375rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem", lineHeight: 1.6 }}>
-                Select a class to graduate all current students at once. They will be archived as "Graduated" and removed from active fee generation. This action cannot be undone without manually restoring each student.
-              </p>
+              <p style={{ fontSize: "0.8375rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem", lineHeight: 1.6 }}>{tl("Select a class to graduate all current students at once. They will be archived as \"Graduated\" and removed from active fee generation. This action cannot be undone without manually restoring each student.")}</p>
 
               <div style={{ marginBottom: "1.25rem" }}>
                 <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.4rem" }}>
-                  Select Class to Graduate
-                </label>
+                  {tl("Select Class to Graduate")} </label>
                 <Select
                   value={graduateClassInput}
                   onChange={(e) => setGraduateClassInput(e.target.value)}
@@ -500,7 +491,7 @@ export default function ArchivedStudentsPage() {
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem" }}>
-                <Button variant="outline" onClick={() => setIsGraduateClassDialogOpen(false)}>Cancel</Button>
+                <Button variant="outline" onClick={() => setIsGraduateClassDialogOpen(false)}>{tl("Cancel")}</Button>
                 <Button
                   variant="primary"
                   icon={<GraduationCap size={14} />}
@@ -512,8 +503,7 @@ export default function ArchivedStudentsPage() {
                   }}
                   style={{ backgroundColor: "#D97706", borderColor: "#D97706" }}
                 >
-                  Graduate Class
-                </Button>
+                  {tl("Graduate Class")} </Button>
               </div>
             </div>
           </div>

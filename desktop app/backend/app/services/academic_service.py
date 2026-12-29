@@ -646,37 +646,63 @@ class AcademicService:
                 detail="Invalid administrator PIN. Factory reset cancelled.",
             )
 
+        # Phase 2: reset is scoped to the admin's own school. Bulk
+        # deletes bypass the tenancy select filter, so every delete
+        # carries an explicit school_id condition -- a school admin
+        # must never wipe another school, and installation-global
+        # settings/secrets (auth secret, installation code, backup
+        # settings, platform support contact) always survive.
+        from backend.app.db.tenancy import active_tenant
+        school_id = (active_tenant(db)
+                     or getattr(current_admin, "school_id", None) or 1)
         try:
+            def _wipe(model):
+                return (db.query(model)
+                        .filter(model.school_id == school_id)
+                        .delete(synchronize_session=False))
+
             # 1. Financial Allocations & Payments
-            db.query(PaymentAllocation).delete()
-            db.query(Payment).delete()
+            _wipe(PaymentAllocation)
+            _wipe(Payment)
 
             # 2. Monthly Fees & Items & Batches
-            db.query(MonthlyFeeItem).delete()
-            db.query(MonthlyFee).delete()
-            db.query(FeeGenerationBatch).delete()
+            _wipe(MonthlyFeeItem)
+            _wipe(MonthlyFee)
+            _wipe(FeeGenerationBatch)
 
             # 3. Concessions & Fee Structures
-            db.query(StudentConcession).delete()
-            db.query(FeeStructureItem).delete()
-            db.query(FeeStructure).delete()
-            db.query(FeeHead).delete()
+            _wipe(StudentConcession)
+            _wipe(FeeStructureItem)
+            _wipe(FeeStructure)
+            _wipe(FeeHead)
 
             # 4. Students
-            db.query(Student).delete()
+            _wipe(Student)
 
             # 5. Academic Classes & Sections
-            db.query(SchoolSection).delete()
-            db.query(SchoolClass).delete()
+            _wipe(SchoolSection)
+            _wipe(SchoolClass)
 
-            # 6. Audit Logs
-            db.query(AuditLog).delete()
+            # 6. Audit Logs (this school only)
+            _wipe(AuditLog)
 
-            # 7. System Settings (Reset profile & appearance)
-            db.query(SystemSetting).delete()
+            # 7. This school's settings only (profile, theme, late
+            # fee, SMS, WhatsApp, security, support contact...)
+            from backend.app.db.tenancy import setting_belongs_to_school
+            own_keys = [k for (k,) in db.query(SystemSetting.key).all()
+                        if setting_belongs_to_school(k, school_id)]
+            if own_keys:
+                (db.query(SystemSetting)
+                 .filter(SystemSetting.key.in_(own_keys))
+                 .delete(synchronize_session=False))
 
-            # 8. Staff / Users (delete all to return application to First-Run Setup)
-            db.query(User).delete()
+            # 8. This school's staff/users (single-school installs
+            # return to First-Run Setup; other schools keep theirs).
+            # The platform super-admin account is never deleted here.
+            (db.query(User)
+             .filter(User.school_id == school_id,
+                     User.is_super_admin.is_(False))
+             .delete(synchronize_session=False))
 
             db.commit()
             logger.info("Factory Reset successfully executed. System returned to initial setup state.")
