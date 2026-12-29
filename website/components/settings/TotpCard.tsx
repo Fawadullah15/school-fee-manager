@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { getTotpStatus, setupTotp, enableTotp, disableTotp } from "@/lib/api";
 import { ShieldCheck, ShieldOff } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 function isEnabled(data: any): boolean {
   return Boolean(data?.enabled ?? data?.is_enabled ?? data?.totp_enabled ?? data?.active);
 }
 
 export function TotpCard() {
+  const { tl } = useLanguage();
   const { success, error: toastError } = useToast();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [secret, setSecret] = useState<string>("");
@@ -38,7 +40,7 @@ export function TotpCard() {
       setSecret(data.secret || "");
       setOtpauthUri(data.otpauth_uri || "");
     } catch (err: any) {
-      toastError("Setup Failed", err?.message || "Two-step verification could not be set up.");
+      toastError(tl("Setup Failed"), err?.message || tl("Two-step verification could not be set up."));
     } finally {
       setBusy(null);
     }
@@ -48,13 +50,13 @@ export function TotpCard() {
     setBusy("enable");
     try {
       await enableTotp(code.trim());
-      success("Two-Step Verification On", "You will now enter a 6-digit authenticator code when signing in.");
+      success(tl("Two-Step Verification On"), tl("You will now enter a 6-digit authenticator code when signing in."));
       setSecret("");
       setOtpauthUri("");
       setCode("");
       await loadStatus();
     } catch (err: any) {
-      toastError("Code Not Accepted", err?.message || "Check the 6-digit code and try again.");
+      toastError(tl("Code Not Accepted"), err?.message || tl("Check the 6-digit code and try again."));
     } finally {
       setBusy(null);
     }
@@ -64,11 +66,11 @@ export function TotpCard() {
     setBusy("disable");
     try {
       await disableTotp(code.trim());
-      success("Two-Step Verification Off", "Signing in now needs only your PIN.");
+      success(tl("Two-Step Verification Off"), tl("Signing in now needs only your PIN."));
       setCode("");
       await loadStatus();
     } catch (err: any) {
-      toastError("Code Not Accepted", err?.message || "Check the 6-digit code and try again.");
+      toastError(tl("Code Not Accepted"), err?.message || tl("Check the 6-digit code and try again."));
     } finally {
       setBusy(null);
     }
@@ -77,8 +79,7 @@ export function TotpCard() {
   const codeInput = (id: string) => (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
       <label htmlFor={id} style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-        6-digit authenticator code
-      </label>
+        {tl("6-digit authenticator code")} </label>
       <input
         id={id}
         type="text"
@@ -101,7 +102,7 @@ export function TotpCard() {
 
   return (
     <section
-      aria-label="Two-step verification"
+      aria-label={tl("Two-step verification")}
       style={{
         backgroundColor: "#FFFFFF",
         border: "1px solid var(--color-border)",
@@ -119,32 +120,26 @@ export function TotpCard() {
         ) : (
           <ShieldOff size={20} color="var(--color-text-secondary)" aria-hidden="true" />
         )}
-        <h2 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0 }}>Two-Step Verification</h2>
+        <h2 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0 }}>{tl("Two-Step Verification")}</h2>
         <span className={`badge ${enabled ? "badge-success" : "badge-neutral"}`}>
-          {enabled === null ? "Status unavailable" : enabled ? "On" : "Off"}
+          {enabled === null ? tl("Status unavailable") : enabled ? tl("On") : tl("Off")}
         </span>
       </div>
       <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>
-        Add a second step to your own sign-in: after your PIN, enter the 6-digit code from an
-        authenticator app (such as Google Authenticator) on your phone.
-      </p>
+        {tl("Add a second step to your own sign-in: after your PIN, enter the 6-digit code from an authenticator app (such as Google Authenticator) on your phone.")} </p>
 
       {!enabled && !secret && (
         <div>
           <Button variant="primary" onClick={handleSetup} isLoading={busy === "setup"}>
-            Set Up Two-Step Verification
-          </Button>
+            {tl("Set Up Two-Step Verification")} </Button>
         </div>
       )}
 
       {!enabled && secret && (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
-          <p style={{ fontSize: "0.8125rem", margin: 0 }}>
-            In your authenticator app, add an account using this secret key, then enter the 6-digit
-            code it shows to finish:
-          </p>
+          <p style={{ fontSize: "0.8125rem", margin: 0 }}>{tl("In your authenticator app, add an account using this secret key, then enter the 6-digit code it shows to finish:")}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-            <label htmlFor="totp-secret" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>Secret key</label>
+            <label htmlFor="totp-secret" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>{tl("Secret key")}</label>
             <input
               id="totp-secret"
               type="text"
@@ -157,8 +152,7 @@ export function TotpCard() {
           {otpauthUri && (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
               <label htmlFor="totp-uri" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-                Setup link (otpauth URI)
-              </label>
+                {tl("Setup link (otpauth URI)")} </label>
               <input
                 id="totp-uri"
                 type="text"
@@ -172,8 +166,7 @@ export function TotpCard() {
           <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" }}>
             {codeInput("totp-enable-code")}
             <Button variant="primary" onClick={handleEnable} disabled={code.length !== 6} isLoading={busy === "enable"}>
-              Turn On
-            </Button>
+              {tl("Turn On")} </Button>
           </div>
         </div>
       )}
@@ -182,8 +175,7 @@ export function TotpCard() {
         <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" }}>
           {codeInput("totp-disable-code")}
           <Button variant="danger" onClick={handleDisable} disabled={code.length !== 6} isLoading={busy === "disable"}>
-            Turn Off Two-Step Verification
-          </Button>
+            {tl("Turn Off Two-Step Verification")} </Button>
         </div>
       )}
     </section>

@@ -89,7 +89,7 @@ def test_legacy_token_without_pv_rejected(client, db, admin):
         "Authorization": f"Bearer {minted}"}).status_code == 200
     r = client.post(f"/api/v1/users/{victim.id}/reset-pin",
                     headers=_h(admin),
-                    json={"pin": "4321", "confirm_pin": "4321"})
+                    json={"pin": "654321", "confirm_pin": "654321"})  # Phase 2: issued PINs are 6+ digits
     assert r.status_code == 200, r.text
     assert client.get("/api/v1/students", headers={
         "Authorization": f"Bearer {minted}"}).status_code == 401

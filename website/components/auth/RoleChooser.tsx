@@ -29,7 +29,7 @@ const STR = {
     studentDesc: "My homework, results, timetable and notices",
     parent: "Parent",
     parentDesc: "My child's fees, attendance, results and notices",
-    urdu: "اردو",
+    urdu: "Urdu",
     help: "Don't have a login? Ask the school office — they will give you a username and PIN.",
   },
   ur: {
@@ -51,7 +51,7 @@ const STR = {
 } as const;
 
 export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language, toggleLanguage , tl, tlf } = useLanguage();
   const s = STR[language === "ur" ? "ur" : "en"];
   const [lastRole, setLastRole] = useState<RoleKey | null>(null);
   const [schoolName, setSchoolName] = useState<string | null>(null);
@@ -78,30 +78,30 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
 
   const cardStyle: React.CSSProperties = {
     display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "0.65rem",
-    background: "#fff", border: "1px solid #E5E7EB", borderRadius: 24,
+    background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 24,
     padding: "1.4rem 1.3rem", textAlign: "start", cursor: "pointer",
-    textDecoration: "none", color: "#111827", width: "100%", minHeight: 168,
+    textDecoration: "none", color: "var(--color-text)", width: "100%", minHeight: 168,
     boxShadow: "0 1px 3px rgba(16,24,40,.06)", font: "inherit",
   };
 
   return (
-    <div style={{ minHeight: "100dvh", background: "#F6F7F9", display: "flex", flexDirection: "column", alignItems: "center", padding: "1.25rem 1rem 2.5rem", boxSizing: "border-box" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--color-bg)", display: "flex", flexDirection: "column", alignItems: "center", padding: "1.25rem 1rem 2.5rem", boxSizing: "border-box" }}>
       <div style={{ width: "100%", maxWidth: 880, display: "flex", justifyContent: "flex-end" }}>
-        <button type="button" onClick={toggleLanguage} aria-label="Switch language"
-          style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0.5rem 1rem", borderRadius: 999, border: "1px solid #E5E7EB", background: "#fff", fontWeight: 700, cursor: "pointer", font: "inherit" }}>
+        <button type="button" onClick={toggleLanguage} aria-label={tl("Switch language")}
+          style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0.5rem 1rem", borderRadius: 999, border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-text)", fontWeight: 700, cursor: "pointer", font: "inherit" }}>
           <Languages size={17} /> {s.urdu}
         </button>
       </div>
 
       <div style={{ textAlign: "center", margin: "1.2rem 0 1.8rem", maxWidth: 560 }}>
-        <div aria-hidden style={{ width: 64, height: 64, margin: "0 auto 0.9rem", borderRadius: 20, background: "#111827", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🎓</div>
-        <p style={{ margin: 0, fontWeight: 700, color: "#6B7280", fontSize: "0.85rem", letterSpacing: ".04em" }}>
-          {schoolName || "School Fee Manager"}
+        <div aria-hidden style={{ width: 64, height: 64, margin: "0 auto 0.9rem", borderRadius: 20, background: "var(--color-ink)", color: "var(--color-on-primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🎓</div>
+        <p style={{ margin: 0, fontWeight: 700, color: "var(--color-text-secondary)", fontSize: "0.85rem", letterSpacing: ".04em" }}>
+          {schoolName || tl("School Fee Manager")}
         </p>
-        <h1 style={{ margin: "0.35rem 0 0.4rem", fontSize: "clamp(1.7rem,5vw,2.4rem)", fontWeight: 850, letterSpacing: "-0.02em", color: "#111827" }}>
+        <h1 style={{ margin: "0.35rem 0 0.4rem", fontSize: "clamp(1.7rem,5vw,2.4rem)", fontWeight: 850, letterSpacing: "-0.02em", color: "var(--color-text)" }}>
           {s.welcome} — {s.choose}
         </h1>
-        <p style={{ margin: 0, color: "#6B7280", fontSize: "1rem" }}>{s.sub}</p>
+        <p style={{ margin: 0, color: "var(--color-text-secondary)", fontSize: "1rem" }}>{s.sub}</p>
       </div>
 
       <div style={{ width: "100%", maxWidth: 880, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "1rem" }}>
@@ -112,11 +112,11 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
               <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span style={{ fontSize: "1.3rem", fontWeight: 800 }}>{c.title}</span>
                 {lastRole === c.key && (
-                  <span style={{ fontSize: "0.72rem", fontWeight: 800, background: "#111827", color: "#fff", borderRadius: 999, padding: "0.18rem 0.6rem" }}>{s.last}</span>
+                  <span style={{ fontSize: "0.72rem", fontWeight: 800, background: "var(--color-ink)", color: "var(--color-on-primary)", borderRadius: 999, padding: "0.18rem 0.6rem" }}>{s.last}</span>
                 )}
               </span>
-              <span style={{ color: "#6B7280", fontSize: "0.95rem", lineHeight: 1.5, flex: 1 }}>{c.desc}</span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 800, color: "#111827" }}>
+              <span style={{ color: "var(--color-text-secondary)", fontSize: "0.95rem", lineHeight: 1.5, flex: 1 }}>{tl(String(c.desc ?? ""))}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 800, color: "var(--color-text)" }}>
                 {c.title} <ArrowRight size={17} className="rtl-flip" />
               </span>
             </>
@@ -129,7 +129,7 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
         })}
       </div>
 
-      <p style={{ marginTop: "1.8rem", color: "#6B7280", fontSize: "0.9rem", textAlign: "center", maxWidth: 520 }}>{s.help}</p>
+      <p style={{ marginTop: "1.8rem", color: "var(--color-text-secondary)", fontSize: "0.9rem", textAlign: "center", maxWidth: 520 }}>{s.help}</p>
     </div>
   );
 }

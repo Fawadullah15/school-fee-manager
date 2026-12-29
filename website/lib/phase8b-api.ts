@@ -1,7 +1,7 @@
 /** Phase 8B API client: academic setup, student records, curriculum,
  * departments/job letters, date sheet, bank challan, reminders, Excel
  * exports, owner reports. */
-import { fetchBlobFromApi, fetchFromApi } from "@/lib/api";
+import { currentPdfLang, fetchBlobFromApi, fetchFromApi } from "@/lib/api";
 
 export type Rec = Record<string, any>;
 const qs = (p?: Rec) => {
@@ -88,19 +88,19 @@ export const deleteDepartment = (id: number) => del(`/departments/${id}`);
 export const getJobLetters = () => fetchFromApi<Rec[]>("/departments/job-letters");
 export const createJobLetter = (b: Rec) => post("/departments/job-letters", b);
 export const openJobLetterPdf = (id: number) =>
-  openBlob(`/departments/job-letters/${id}/pdf`);
+  openBlob(`/departments/job-letters/${id}/pdf?lang=${currentPdfLang()}`);
 
 // Date sheet
 export const getDateSheet = (p?: Rec) => fetchFromApi<Rec[]>(`/date-sheet${qs(p)}`);
 export const createDateSheetEntry = (b: Rec) => post("/date-sheet", b);
 export const deleteDateSheetEntry = (id: number) => del(`/date-sheet/${id}`);
-export const openDateSheetPrint = (p?: Rec) => openBlob(`/date-sheet/print${qs(p)}`);
+export const openDateSheetPrint = (p?: Rec) => openBlob(`/date-sheet/print${qs({ lang: currentPdfLang(), ...p })}`);
 
 // Bank challan
 export const getChallanSettings = () => fetchFromApi<Rec>("/challan/settings");
 export const putChallanSettings = (b: Rec) => put("/challan/settings", b);
 export const getChallan = (feeId: number) => fetchFromApi<Rec>(`/challan/${feeId}`);
-export const openChallanPrint = (feeId: number) => openBlob(`/challan/${feeId}/print`);
+export const openChallanPrint = (feeId: number) => openBlob(`/challan/${feeId}/print?lang=${currentPdfLang()}`);
 
 // Reminders
 export const getReminderRules = () => fetchFromApi<Rec[]>("/reminders/rules");

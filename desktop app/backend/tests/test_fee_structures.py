@@ -74,16 +74,18 @@ def test_create_class_fee_structure_transaction():
     res = client.post("/api/v1/fee-structures", json=payload)
     assert res.status_code == 201
     data = res.json()
-    assert data["class_name"] == "Class 5"
+    assert data["class_name"] == "Grade 5"  # canonicalised from legacy "Class 5"
     assert len(data["items"]) == 3
     assert data["total_recurring_amount"] == 6100.0
     assert data["formatted_total_recurring"] == "Rs. 6,100"
 
 
 def test_structure_atomic_rollback_on_invalid_head():
+    import uuid as _uuid
+    cls_name = f"Grade 8-Rollback-{_uuid.uuid4().hex[:8]}"
     payload = {
-        "class_name": "Class 8",
-        "name": "Class 8 Invalid Structure",
+        "class_name": cls_name,
+        "name": "Invalid Structure",
         "effective_from": "2026-08-01",
         "items": [
             {"fee_head_id": 999999, "amount": 5000.0},  # Non-existent ID
@@ -92,8 +94,8 @@ def test_structure_atomic_rollback_on_invalid_head():
     res = client.post("/api/v1/fee-structures", json=payload)
     assert res.status_code == 400
 
-    # Ensure nothing was saved for Class 8
-    check_res = client.get("/api/v1/fee-structures?class_name=Class 8")
+    # Ensure nothing was saved for the unique class
+    check_res = client.get(f"/api/v1/fee-structures?class_name={cls_name}")
     assert check_res.status_code == 200
     assert len(check_res.json()) == 0
 
@@ -153,10 +155,12 @@ def test_duplicate_class_fee_structure_rejected():
     heads_res = client.get("/api/v1/fee-heads")
     tuition_head = next(h for h in heads_res.json() if h["name"] == "Tuition Fee")
 
-    # 2. Create initial configuration for Grade 1
+    # 2. Create initial configuration for a unique class (shared DB)
+    import uuid as _uuid
+    cls_name = f"Grade 1-Dup-{_uuid.uuid4().hex[:8]}"
     create_payload = {
-        "class_name": "Grade 1",
-        "name": "Grade 1 Standard Fee",
+        "class_name": cls_name,
+        "name": "Standard Fee",
         "effective_from": "2026-08-01",
         "is_active": True,
         "items": [
@@ -169,7 +173,7 @@ def test_duplicate_class_fee_structure_rejected():
 
     # 3. Attempt to create duplicate active configuration for Grade 1 via API
     duplicate_payload = {
-        "class_name": "Grade 1",
+        "class_name": cls_name,
         "name": "Grade 1 Duplicate Fee",
         "effective_from": "2026-08-01",
         "is_active": True,
@@ -194,7 +198,7 @@ def test_duplicate_class_fee_structure_rejected():
 
     # 5. Create Grade 2 configuration (different class) works normally
     grade2_payload = {
-        "class_name": "Grade 2",
+        "class_name": f"Grade 2-{_uuid.uuid4().hex[:8]}",
         "name": "Grade 2 Standard Fee",
         "effective_from": "2026-08-01",
         "is_active": True,

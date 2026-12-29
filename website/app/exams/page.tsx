@@ -8,8 +8,10 @@ import {
   createExamSubject, getMarksSheet, saveMarks, getExamResults,
   fetchResultCardObjectUrl,
 } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function ExamsPage() {
+  const { tl } = useLanguage();
   const { success, error } = useToast();
   const [classes, setClasses] = useState<string[]>([]);
   const [className, setClassName] = useState("");
@@ -38,8 +40,8 @@ export default function ExamsPage() {
     getAvailableClasses().then((c) => {
       setClasses(c);
       if (c.length) setClassName(c[0]);
-    }).catch(() => error("Could not load classes"));
-    loadTerms().catch(() => error("Could not load exam terms"));
+    }).catch(() => error(tl("Could not load classes")));
+    loadTerms().catch(() => error(tl("Could not load exam terms")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -65,7 +67,7 @@ export default function ExamsPage() {
         a[s.id] = !!s.is_absent;
       });
       setMarks(m); setAbsentIds(a);
-    }).catch(() => error("Could not load marks sheet"));
+    }).catch(() => error(tl("Could not load marks sheet")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectId]);
 
@@ -74,8 +76,8 @@ export default function ExamsPage() {
     try {
       const t = await createExamTerm({ name: termName.trim() });
       setTermName(""); await loadTerms(); setTermId(t.id);
-      success("Exam term created");
-    } catch { error("Could not create exam term"); }
+      success(tl("Exam term created"));
+    } catch { error(tl("Could not create exam term")); }
   };
 
   const addSubject = async () => {
@@ -87,8 +89,8 @@ export default function ExamsPage() {
         pass_marks: passMarks,
       });
       setSubjectName(""); await loadSubjects();
-      success("Subject added");
-    } catch { error("Could not add subject"); }
+      success(tl("Subject added"));
+    } catch { error(tl("Could not add subject")); }
   };
 
   const save = async () => {
@@ -102,9 +104,9 @@ export default function ExamsPage() {
         is_absent: !!absentIds[s.id],
       }));
       await saveMarks({ exam_subject_id: subjectId, entries });
-      success("Marks saved");
+      success(tl("Marks saved"));
       await loadSubjects();
-    } catch { error("Could not save marks — check values are within total marks"); }
+    } catch { error(tl("Could not save marks — check values are within total marks")); }
     setBusy(false);
   };
 
@@ -113,7 +115,7 @@ export default function ExamsPage() {
     try {
       const url = await fetchResultCardObjectUrl(studentId, termId);
       window.open(url, "_blank");
-    } catch { error("Could not open result card"); }
+    } catch { error(tl("Could not open result card")); }
   };
 
   const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px]";
@@ -121,35 +123,31 @@ export default function ExamsPage() {
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Exams &amp; Results</h1>
+        <h1 className="text-2xl font-bold">{tl("Exams & Results")}</h1>
 
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="text-sm">Class
-            <select className={inputCls} value={className}
+          <label className="text-sm">{tl("Class")} <select className={inputCls} value={className}
               onChange={(e) => setClassName(e.target.value)}>
-              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+              {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
             </select>
           </label>
-          <label className="text-sm">Exam term
-            <select className={inputCls} value={termId ?? ""}
+          <label className="text-sm">{tl("Exam term")} <select className={inputCls} value={termId ?? ""}
               onChange={(e) => setTermId(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">{terms.length ? "Select term" : "No terms yet"}</option>
+              <option value="">{terms.length ? tl("Select term") : tl("No terms yet")}</option>
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </label>
-          <label className="text-sm">New exam term
-            <input className={inputCls} value={termName}
-              placeholder="e.g. First Term 2026"
+          <label className="text-sm">{tl("New exam term")} <input className={inputCls} value={termName}
+              placeholder={tl("e.g. First Term 2026")}
               onChange={(e) => setTermName(e.target.value)} />
           </label>
-          <Button onClick={addTerm}>Add Term</Button>
+          <Button onClick={addTerm}>{tl("Add Term")}</Button>
         </div>
 
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="text-sm">Subject
-            <select className={inputCls} value={subjectId ?? ""}
+          <label className="text-sm">{tl("Subject")} <select className={inputCls} value={subjectId ?? ""}
               onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">{subjects.length ? "Select subject" : "No subjects yet"}</option>
+              <option value="">{subjects.length ? tl("Select subject") : tl("No subjects yet")}</option>
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} (/{s.total_marks})
@@ -157,29 +155,26 @@ export default function ExamsPage() {
               ))}
             </select>
           </label>
-          <label className="text-sm">New subject
-            <input className={inputCls} value={subjectName}
-              placeholder="e.g. English"
+          <label className="text-sm">{tl("New subject")} <input className={inputCls} value={subjectName}
+              placeholder={tl("e.g. English")}
               onChange={(e) => setSubjectName(e.target.value)} />
           </label>
-          <label className="text-sm">Total marks
-            <input type="number" className={inputCls} value={totalMarks}
+          <label className="text-sm">{tl("Total marks")} <input type="number" className={inputCls} value={totalMarks}
               onChange={(e) => setTotalMarks(Number(e.target.value))} />
           </label>
-          <label className="text-sm">Pass marks
-            <input type="number" className={inputCls} value={passMarks}
+          <label className="text-sm">{tl("Pass marks")} <input type="number" className={inputCls} value={passMarks}
               onChange={(e) => setPassMarks(Number(e.target.value))} />
           </label>
-          <Button onClick={addSubject}>Add Subject</Button>
+          <Button onClick={addSubject}>{tl("Add Subject")}</Button>
         </div>
 
         <section>
-          <h2 className="text-lg font-semibold mb-2">Marks entry</h2>
+          <h2 className="text-lg font-semibold mb-2">{tl("Marks entry")}</h2>
           <div className="overflow-x-auto border rounded">
             <table className="w-full text-sm">
               <thead><tr className="text-left border-b">
-                <th className="p-3">Student</th><th className="p-3">ID</th>
-                <th className="p-3">Marks obtained</th><th className="p-3">Absent</th>
+                <th className="p-3">{tl("Student")}</th><th className="p-3">{tl("ID")}</th>
+                <th className="p-3">{tl("Marks obtained")}</th><th className="p-3">{tl("Absent")}</th>
               </tr></thead>
               <tbody>
                 {sheet.map((s) => (
@@ -201,28 +196,26 @@ export default function ExamsPage() {
                 ))}
                 {!sheet.length && (
                   <tr><td className="p-3" colSpan={4}>
-                    Add a subject for this class to enter marks.
-                  </td></tr>
+                    {tl("Add a subject for this class to enter marks.")} </td></tr>
                 )}
               </tbody>
             </table>
           </div>
           <div className="mt-3">
             <Button onClick={save} disabled={busy || subjectId == null}>
-              Save Marks
-            </Button>
+              {tl("Save Marks")} </Button>
           </div>
         </section>
 
         <section>
-          <h2 className="text-lg font-semibold mb-2">Class results</h2>
+          <h2 className="text-lg font-semibold mb-2">{tl("Class results")}</h2>
           <div className="overflow-x-auto border rounded">
             <table className="w-full text-sm">
               <thead><tr className="text-left border-b">
-                <th className="p-3">Position</th><th className="p-3">Student</th>
-                <th className="p-3">Obtained / Total</th>
-                <th className="p-3">%</th><th className="p-3">Grade</th>
-                <th className="p-3">Result</th><th className="p-3">Result card</th>
+                <th className="p-3">{tl("Position")}</th><th className="p-3">{tl("Student")}</th>
+                <th className="p-3">{tl("Obtained / Total")}</th>
+                <th className="p-3">%</th><th className="p-3">{tl("Grade")}</th>
+                <th className="p-3">{tl("Result")}</th><th className="p-3">{tl("Result card")}</th>
               </tr></thead>
               <tbody>
                 {results.map((r) => (
@@ -236,13 +229,12 @@ export default function ExamsPage() {
                     <td className="p-3">
                       <button type="button" className="underline min-h-[44px]"
                         onClick={() => openCard(r.id)}>
-                        Print / PDF
-                      </button>
+                        {tl("Print / PDF")} </button>
                     </td>
                   </tr>
                 ))}
                 {!results.length && (
-                  <tr><td className="p-3" colSpan={7}>No results yet.</td></tr>
+                  <tr><td className="p-3" colSpan={7}>{tl("No results yet.")}</td></tr>
                 )}
               </tbody>
             </table>

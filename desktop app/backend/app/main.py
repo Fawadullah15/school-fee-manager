@@ -57,7 +57,13 @@ async def lifespan(app: FastAPI):
     logger.info(f"FastAPI startup: initializing database connection against {_redacted_db_target(db_url)}")
     try:
         init_db()
-        logger.info("Database schema and migrations verified successfully.")
+        from backend.app.db import session as _session
+        if getattr(_session, "last_migration_error", None):
+            logger.error(
+                "Database migration FAILED at startup; /health reports "
+                "degraded until fixed: %s", _session.last_migration_error)
+        else:
+            logger.info("Database schema and migrations verified successfully.")
     except Exception as e:
         logger.error(f"Database initialization error during startup on {_redacted_db_target(db_url)}: {e}", exc_info=True)
     yield
@@ -144,8 +150,11 @@ app.include_router(pwa_router)
 @app.get("/health", tags=["Health"])
 async def root_health():
     """Fast lightweight root health check endpoint for desktop launcher verification."""
+    from backend.app.db import session as _session
+    migrations_ok = getattr(_session, "last_migration_error", None) is None
     return {
-        "status": "ok",
+        "status": "ok" if migrations_ok else "degraded",
+        "migrations_ok": migrations_ok,
         "app_name": settings.APP_NAME,
         "version": settings.VERSION,
     }

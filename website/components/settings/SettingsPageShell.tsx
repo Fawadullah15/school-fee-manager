@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 interface SettingsPageShellProps {
   title: string;
@@ -29,18 +30,21 @@ export function SettingsPageShell({
   adminOnly = false,
 }: SettingsPageShellProps) {
   const { isAdmin, isViewer, isLoading: isAuthLoading } = useAuth();
+  const { language, t , tl} = useLanguage();
 
   if (!isAuthLoading && isViewer) {
     return (
-      <div style={{ padding: "4rem 1.5rem", textAlign: "center", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-lg)", border: "1px solid var(--color-border)", margin: "2rem auto", maxWidth: "600px" }}>
+      <div style={{ padding: "4rem 1.5rem", textAlign: "center", backgroundColor: "var(--color-card)", borderRadius: "var(--radius-lg)", border: "1px solid var(--color-border)", margin: "2rem auto", maxWidth: "600px" }}>
         <div style={{ width: "56px", height: "56px", borderRadius: "50%", backgroundColor: "#FEF2F2", color: "#DC2626", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem auto" }}>
           <ShieldAlert size={28} />
         </div>
         <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-          Access Restricted
+          {t("accessRestricted")}
         </h2>
         <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-          Your account has a <strong>Viewer</strong> role and does not have permission to view or configure settings.
+          {language === "ur"
+            ? tl("آپ کے اکاؤنٹ کا کردار ناظر (Viewer) ہے اور آپ کو ترتیبات دیکھنے یا ترتیب دینے کی اجازت نہیں ہے۔")
+            : <>{tl("Your account has a")}{' '}<strong>{tl("Viewer")}</strong>{' '}{tl("role and does not have permission to view or configure settings.")}</>}
         </p>
       </div>
     );
@@ -48,15 +52,17 @@ export function SettingsPageShell({
 
   if (!isAuthLoading && adminOnly && !isAdmin) {
     return (
-      <div style={{ padding: "4rem 1.5rem", textAlign: "center", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-lg)", border: "1px solid var(--color-border)", margin: "2rem auto", maxWidth: "600px" }}>
+      <div style={{ padding: "4rem 1.5rem", textAlign: "center", backgroundColor: "var(--color-card)", borderRadius: "var(--radius-lg)", border: "1px solid var(--color-border)", margin: "2rem auto", maxWidth: "600px" }}>
         <div style={{ width: "56px", height: "56px", borderRadius: "50%", backgroundColor: "#FEF2F2", color: "#DC2626", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem auto" }}>
           <ShieldAlert size={28} />
         </div>
         <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-          Administrator Privileges Required
+          {translateLabel("Administrator Privileges Required", language)}
         </h2>
         <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-          This configuration area contains sensitive administrative controls and requires an <strong>Admin</strong> account.
+          {language === "ur"
+            ? "اس ترتیب شعبے میں حساس انتظامی کنٹرول ہیں اور اس کے لیے ایڈمن اکاؤنٹ درکار ہے۔"
+            : <>{tl("This configuration area contains sensitive administrative controls and requires an")}{' '}<strong>{tl("Admin")}</strong>{' '}{tl("account.")}</>}
         </p>
       </div>
     );
@@ -67,7 +73,7 @@ export function SettingsPageShell({
       {/* ── Page Header Banner ── */}
       <div
         style={{
-          background: "#FFFFFF",
+          background: "var(--color-card)",
           border: "1px solid var(--color-border)",
           borderRadius: "var(--radius-lg)",
           padding: "1.5rem 1.75rem",
@@ -96,7 +102,7 @@ export function SettingsPageShell({
                 href="/settings"
                 style={{
                   display: "inline-flex", alignItems: "center", gap: "0.375rem",
-                  fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)", minHeight: 32, padding: "0.35rem 0",
+                  fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)", minHeight: 44, padding: "0.35rem 0",
                   textDecoration: "none", letterSpacing: "0.01em",
                   transition: "color 0.15s",
                 }}
@@ -104,7 +110,7 @@ export function SettingsPageShell({
                 onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
               >
                 <ArrowLeft size={13} />
-                Back to Settings
+                {language === "ur" ? "ترتیبات پر واپس" : tl("Back to Settings")}
               </Link>
 
               <div style={{ display: "flex", alignItems: "center", gap: "0.875rem" }}>
@@ -120,25 +126,25 @@ export function SettingsPageShell({
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", marginBottom: "0.25rem" }}>
                     <h1 style={{
-                      color: "#111827", fontWeight: 800, fontSize: "1.375rem",
+                      color: "var(--color-text)", fontWeight: 800, fontSize: "1.375rem",
                       letterSpacing: "-0.025em", lineHeight: 1.2, margin: 0,
                     }}>
-                      {title}
+                      {translateLabel(title, language)}
                     </h1>
                     <span style={{
                       fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.1em",
-                      textTransform: "uppercase", color: "#111827",
+                      textTransform: "uppercase", color: "var(--color-text)",
                       background: accentBg, padding: "2px 8px",
                       borderRadius: "var(--radius-full)", whiteSpace: "nowrap",
                     }}>
-                      {tag}
+                      {translateLabel(tag, language)}
                     </span>
                   </div>
                   <p style={{
                     color: "var(--color-text-secondary)", fontSize: "0.8125rem",
                     margin: 0, fontWeight: 400, maxWidth: "520px",
                   }}>
-                    {description}
+                    {translateLabel(description, language)}
                   </p>
                 </div>
               </div>

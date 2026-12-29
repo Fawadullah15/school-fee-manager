@@ -20,6 +20,7 @@ import {
   Filter,
   Printer,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface PaymentHistoryTableProps {
   payments: Payment[];
@@ -52,6 +53,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
   emptyTitle,
   emptyDescription,
 }) => {
+  const { tl } = useLanguage();
   const { canCollectPayment } = useAuth();
 
   return (
@@ -75,7 +77,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1, minWidth: "260px" }}>
             <Input
-              placeholder="Search by receipt #, student name, admission ID..."
+              placeholder={tl("Search by receipt #, student name, admission ID...")}
               value={filters.search || ""}
               onChange={(e) => onFilterChange({ ...filters, search: e.target.value, page: 1 })}
               leftIcon={<Search size={16} />}
@@ -87,13 +89,13 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
 
       {/* Table Content */}
       {isLoading ? (
-        <ListSkeleton rows={4} label="Loading payments" />
+        <ListSkeleton rows={4} label={tl("Loading payments")} />
       ) : payments.length === 0 ? (
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
             icon={<Receipt size={28} />}
-            title={emptyTitle || "No payment transactions found"}
-            description={emptyDescription || "Recorded cash payments will appear in this ledger."}
+            title={emptyTitle || tl("No payment transactions found")}
+            description={emptyDescription || tl("Recorded cash payments will appear in this ledger.")}
           />
         </div>
       ) : (
@@ -101,14 +103,14 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
           <Table>
             <Thead>
               <Tr>
-                <Th>Receipt #</Th>
-                <Th>Payment Date</Th>
-                <Th>Student</Th>
-                <Th>Class</Th>
-                <Th>Fee Period</Th>
-                <Th style={{ textAlign: "right" }}>Amount Paid</Th>
-                <Th>Status</Th>
-                <Th style={{ textAlign: "right" }}>Actions</Th>
+                <Th>{tl("Receipt #")}</Th>
+                <Th>{tl("Payment Date")}</Th>
+                <Th>{tl("Student")}</Th>
+                <Th>{tl("Class")}</Th>
+                <Th>{tl("Fee Period")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Amount Paid")}</Th>
+                <Th>{tl("Status")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -151,7 +153,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                   <Td style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
                     {p.allocations && p.allocations.length > 0
                       ? p.allocations.map((a) => a.billing_period).join(", ")
-                      : "Direct Payment"}
+                      : tl("Direct Payment")}
                   </Td>
 
                   {/* Amount Paid */}
@@ -170,9 +172,9 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                   {/* Status */}
                   <Td>
                     {p.is_reversed ? (
-                      <Badge variant="error">Reversed</Badge>
+                      <Badge variant="error">{tl("Reversed")}</Badge>
                     ) : (
-                      <Badge variant="success">Received</Badge>
+                      <Badge variant="success">{tl("Received")}</Badge>
                     )}
                   </Td>
 
@@ -181,7 +183,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                     <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
                       <button
                         onClick={() => onPrintReceipt(p)}
-                        title="Print Receipt"
+                        title={tl("Print Receipt")}
                         style={{
                           padding: "0.3rem 0.55rem",
                           borderRadius: "var(--radius-xs)",
@@ -197,12 +199,12 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                         }}
                       >
                         <Printer size={12} />
-                        <span>Receipt</span>
+                        <span>{tl("Receipt")}</span>
                       </button>
 
                       <button
                         onClick={() => onViewDetails(p)}
-                        title="View Details"
+                        title={tl("View Details")}
                         style={{
                           padding: "0.3rem 0.55rem",
                           borderRadius: "var(--radius-xs)",
@@ -218,13 +220,13 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                         }}
                       >
                         <Eye size={12} />
-                        <span>Details</span>
+                        <span>{tl("Details")}</span>
                       </button>
 
                       {!p.is_reversed && canCollectPayment && (
                         <button
                           onClick={() => onInitiateReversal(p)}
-                          title="Reverse Payment"
+                          title={tl("Reverse Payment")}
                           style={{
                             padding: "0.3rem 0.55rem",
                             borderRadius: "var(--radius-xs)",
@@ -240,7 +242,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                           }}
                         >
                           <RotateCcw size={12} />
-                          <span>Reverse</span>
+                          <span>{tl("Reverse")}</span>
                         </button>
                       )}
 
@@ -266,8 +268,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
               }}
             >
               <span>
-                Showing Page {page} of {totalPages} ({total} total transactions)
-              </span>
+                {tl("Showing Page")} {page}  {tl("of")} {totalPages} ({total}{' '}{tl("total transactions)")}</span>
 
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button
@@ -276,8 +277,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                   onClick={() => onFilterChange({ ...filters, page: page - 1 })}
                   disabled={page <= 1}
                 >
-                  Previous
-                </Button>
+                  {tl("Previous")} </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -285,8 +285,7 @@ export const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({
                   onClick={() => onFilterChange({ ...filters, page: page + 1 })}
                   disabled={page >= totalPages}
                 >
-                  Next
-                </Button>
+                  {tl("Next")} </Button>
               </div>
             </div>
           )}

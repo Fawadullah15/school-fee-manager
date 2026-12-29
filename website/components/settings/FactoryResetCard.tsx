@@ -13,8 +13,10 @@ import {
   CheckCircle2,
   Lock,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export function FactoryResetCard() {
+  const { tl } = useLanguage();
   const { success, warning, error, info } = useToast();
   const [adminPin, setAdminPin] = useState("");
   const [confirmPhrase, setConfirmPhrase] = useState("");
@@ -28,9 +30,9 @@ export function FactoryResetCard() {
     try {
       await createBackup("Local");
       setBackupCreated(true);
-      success("Safety Snapshot Created", "A complete database backup was saved before resetting.");
+      success(tl("Safety Snapshot Created"), tl("A complete database backup was saved before resetting."));
     } catch (err: any) {
-      warning("Backup Notice", "Could not complete local backup, but you may still proceed if needed.");
+      warning(tl("Backup Notice"), tl("Could not complete local backup, but you may still proceed if needed."));
     } finally {
       setIsBackingUp(false);
     }
@@ -39,11 +41,11 @@ export function FactoryResetCard() {
   const handleExecuteReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (confirmPhrase.trim().toUpperCase() !== "RESET") {
-      warning("Confirmation Phrase Mismatch", "You must type exactly 'RESET' in uppercase to confirm.");
+      warning(tl("Confirmation Phrase Mismatch"), tl("You must type exactly 'RESET' in uppercase to confirm."));
       return;
     }
     if (!adminPin.trim()) {
-      warning("PIN Required", "Please enter your administrator PIN.");
+      warning(tl("PIN Required"), tl("Please enter your administrator PIN."));
       return;
     }
 
@@ -54,15 +56,15 @@ export function FactoryResetCard() {
         confirmation_phrase: confirmPhrase.trim().toUpperCase(),
       });
       if (res.success) {
-        success("Factory Reset Completed", "All school records have been cleared. Reloading initial setup...");
+        success(tl("Factory Reset Completed"), tl("All school records have been cleared. Reloading initial setup..."));
         setTimeout(() => {
-          window.location.href = "/";
+          window.location.href = "/login";
         }, 1500);
       } else {
-        error("Reset Failed", res.message);
+        error(tl("Reset Failed"), res.message);
       }
     } catch (err: any) {
-      error("Reset Error", err.message || "Failed to execute factory reset. Verify your administrator PIN.");
+      error(tl("Reset Error"), err.message || tl("Failed to execute factory reset. Verify your administrator PIN."));
     } finally {
       setIsResetting(false);
     }
@@ -106,11 +108,9 @@ export function FactoryResetCard() {
         </div>
         <div>
           <h3 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, color: "#991B1B" }}>
-            Danger Zone: Software Factory Reset
-          </h3>
+            {tl("Danger Zone: Software Factory Reset")} </h3>
           <p style={{ fontSize: "0.78125rem", color: "#B91C1C", marginTop: "0.15rem", marginBottom: 0 }}>
-            Completely purges all student records, fee vouchers, payments, classes, and staff accounts.
-          </p>
+            {tl("Completely purges all student records, fee vouchers, payments, classes, and staff accounts.")} </p>
         </div>
       </div>
 
@@ -127,14 +127,14 @@ export function FactoryResetCard() {
             lineHeight: 1.5,
           }}
         >
-          <strong>What happens during a Factory Reset:</strong>
+          <strong>{tl("What happens during a Factory Reset:")}</strong>
           <ul style={{ margin: "0.5rem 0 0 1.25rem", padding: 0 }}>
-            <li>All student enrollment profiles and contact details are deleted.</li>
-            <li>All fee structures, fee generation batches, and monthly vouchers are deleted.</li>
-            <li>All historical payment receipts and audit trail logs are purged.</li>
-            <li>All custom classes, sections, and school branding preferences are reset.</li>
-            <li>Staff and administrator accounts are removed to allow a fresh first-time setup.</li>
-            <li><strong>Note:</strong> Your software license registration and backup files are safely preserved.</li>
+            <li>{tl("All student enrollment profiles and contact details are deleted.")}</li>
+            <li>{tl("All fee structures, fee generation batches, and monthly vouchers are deleted.")}</li>
+            <li>{tl("All historical payment receipts and audit trail logs are purged.")}</li>
+            <li>{tl("All custom classes, sections, and school branding preferences are reset.")}</li>
+            <li>{tl("Staff and administrator accounts are removed to allow a fresh first-time setup.")}</li>
+            <li><strong>{tl("Note:")}</strong>  {tl("Your software license registration and backup files are safely preserved.")}</li>
           </ul>
         </div>
 
@@ -151,8 +151,7 @@ export function FactoryResetCard() {
           }}
         >
           <div style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>
-            <strong>Recommended Step:</strong> Create a safety backup snapshot before proceeding.
-          </div>
+            <strong>{tl("Recommended Step:")}</strong>  {tl("Create a safety backup snapshot before proceeding.")} </div>
           <Button
             type="button"
             variant="outline"
@@ -161,7 +160,7 @@ export function FactoryResetCard() {
             icon={backupCreated ? <CheckCircle2 size={14} color="var(--color-success)" /> : <Save size={14} />}
             onClick={handlePreBackup}
           >
-            {backupCreated ? "Snapshot Created ✓" : isBackingUp ? "Creating Snapshot..." : "Create Backup Snapshot"}
+            {backupCreated ? tl("Snapshot Created ✓") : isBackingUp ? tl("Creating Snapshot...") : tl("Create Backup Snapshot")}
           </Button>
         </div>
 
@@ -184,8 +183,7 @@ export function FactoryResetCard() {
                 fontWeight: 600,
               }}
             >
-              Initiate Factory Reset...
-            </Button>
+              {tl("Initiate Factory Reset...")} </Button>
           </div>
         ) : (
           <form
@@ -202,18 +200,16 @@ export function FactoryResetCard() {
             }}
           >
             <div style={{ fontWeight: 700, fontSize: "0.875rem", color: "#9F1239" }}>
-              Final Security Verification Required
-            </div>
+              {tl("Final Security Verification Required")} </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
               <div>
                 <label style={{ display: "block", fontSize: "0.78125rem", fontWeight: 600, color: "#881337", marginBottom: "0.35rem" }}>
-                  Type "RESET" to confirm:
-                </label>
+                  {tl("Type \"RESET\" to confirm:")} </label>
                 <Input
                   name="factory_reset_phrase_input"
                   autoComplete="off"
-                  placeholder="Type RESET here"
+                  placeholder={tl("Type RESET here")}
                   value={confirmPhrase}
                   onChange={(e) => setConfirmPhrase(e.target.value)}
                   required
@@ -222,13 +218,12 @@ export function FactoryResetCard() {
               </div>
               <div>
                 <label style={{ display: "block", fontSize: "0.78125rem", fontWeight: 600, color: "#881337", marginBottom: "0.35rem" }}>
-                  Administrator PIN:
-                </label>
+                  {tl("Administrator PIN:")} </label>
                 <Input
                   type="password"
                   name="factory_reset_admin_security_pin"
                   autoComplete="new-password"
-                  placeholder="Enter administrator PIN"
+                  placeholder={tl("Enter administrator PIN")}
                   maxLength={8}
                   value={adminPin}
                   onChange={(e) => setAdminPin(e.target.value)}
@@ -249,8 +244,7 @@ export function FactoryResetCard() {
                   setAdminPin("");
                 }}
               >
-                Cancel
-              </Button>
+                {tl("Cancel")} </Button>
               <Button
                 type="submit"
                 variant="primary"
@@ -262,7 +256,7 @@ export function FactoryResetCard() {
                   color: "#FFFFFF",
                 }}
               >
-                {isResetting ? "Purging System Data..." : "Confirm & Permanently Reset All Data"}
+                {isResetting ? tl("Purging System Data...") : tl("Confirm & Permanently Reset All Data")}
               </Button>
             </div>
           </form>

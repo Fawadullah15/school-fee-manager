@@ -135,7 +135,8 @@ class StudentQrCode(TenantMixin, Base):
     __tablename__ = "student_qr_codes"
     __table_args__ = (
         UniqueConstraint("student_id", name="uq_student_qr_code_student"),
-        UniqueConstraint("code", name="uq_student_qr_code_code"),
+        UniqueConstraint("school_id", "code",
+                         name="uq_student_qr_school_code"),
     )
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)

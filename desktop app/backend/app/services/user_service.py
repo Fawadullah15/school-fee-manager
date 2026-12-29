@@ -63,8 +63,14 @@ class UserService:
     ) -> UserResponse:
         clean_username = data.username.strip().lower()
 
-        # Uniqueness check
-        existing = db.query(User).filter(User.username == clean_username).first()
+        # Uniqueness check, per school (migration 020): the tenant
+        # filter scopes this to the active school; be explicit anyway.
+        from backend.app.db.tenancy import active_tenant
+        tenant = active_tenant(db)
+        q = db.query(User).filter(User.username == clean_username)
+        if tenant is not None:
+            q = q.filter(User.school_id == tenant)
+        existing = q.first()
         if existing:
             raise AppException("That username is already in use.", status_code=400)
 
@@ -72,6 +78,7 @@ class UserService:
             name=data.name.strip(),
             username=clean_username,
             pin_hash=hash_pin(data.pin),
+            must_change_pin=True,
             role=data.role,
             is_active=True,
             created_at=datetime.now(timezone.utc),
@@ -162,6 +169,7 @@ class UserService:
         user = UserService.get_user_by_id(db, user_id)
         UserService._guard_super_admin(user, actor)
         user.pin_hash = hash_pin(new_pin)
+        user.must_change_pin = True
         user.failed_attempts = 0
         user.locked_until = None
         user.updated_at = datetime.now(timezone.utc)

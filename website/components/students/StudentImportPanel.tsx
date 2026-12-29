@@ -10,6 +10,7 @@ import {
   StudentImportMode,
 } from "@/lib/api";
 import { Download, Upload, X, AlertCircle, Copy } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ImportRow {
   rowNumber: string;
@@ -49,14 +50,14 @@ function normalizeRows(data: any): ImportRow[] {
   });
 }
 
-function summaryText(data: any): string {
-  if (!data || typeof data !== "object") return "Import finished.";
+function summaryText(data: any, tl: (s: string) => string): string {
+  if (!data || typeof data !== "object") return tl("Import finished.");
   if (typeof data.message === "string" && data.message) return data.message;
   const parts: string[] = [];
   const pick = (label: string, ...keys: string[]) => {
     for (const k of keys) {
       if (typeof data[k] === "number") {
-        parts.push(`${label}: ${data[k]}`);
+        parts.push(`${tl(label)}: ${data[k]}`);
         return;
       }
     }
@@ -67,7 +68,7 @@ function summaryText(data: any): string {
   pick("Duplicates", "duplicates", "duplicate_count");
   pick("Errors", "errors", "error_count", "failed", "failed_count");
   pick("Total rows", "total", "total_rows");
-  return parts.length ? parts.join(" · ") : "Import finished.";
+  return parts.length ? parts.join(" · ") : tl("Import finished.");
 }
 
 export function StudentImportPanel({
@@ -77,6 +78,7 @@ export function StudentImportPanel({
   onClose: () => void;
   onImported: () => void;
 }) {
+  const { tl , tlf } = useLanguage();
   const { success, error: toastError } = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<StudentImportMode>("skip_duplicates");
@@ -90,7 +92,7 @@ export function StudentImportPanel({
     try {
       await downloadStudentImportTemplate();
     } catch (err: any) {
-      toastError("Template Download Failed", err?.message || "Could not download the template.");
+      toastError(tl("Template Download Failed"), err?.message || tl("Could not download the template."));
     } finally {
       setBusy(null);
     }
@@ -103,9 +105,9 @@ export function StudentImportPanel({
     try {
       const data = await previewStudentImport(file);
       setRows(normalizeRows(data));
-      setPreviewSummary(summaryText(data));
+      setPreviewSummary(summaryText(data, tl));
     } catch (err: any) {
-      toastError("Preview Failed", err?.message || "Could not read that file.");
+      toastError(tl("Preview Failed"), err?.message || "Could not read that file.");
     } finally {
       setBusy(null);
     }
@@ -116,12 +118,12 @@ export function StudentImportPanel({
     setBusy("import");
     try {
       const data = await importStudents(file, mode);
-      const text = summaryText(data);
+      const text = summaryText(data, tl);
       setResult(text);
-      success("Student Import Complete", text);
+      success(tl("Student Import Complete"), text);
       onImported();
     } catch (err: any) {
-      toastError("Import Failed", err?.message || "Students could not be imported.");
+      toastError(tl("Import Failed"), err?.message || tl("Students could not be imported."));
     } finally {
       setBusy(null);
     }
@@ -132,7 +134,7 @@ export function StudentImportPanel({
 
   return (
     <section
-      aria-label="Import students"
+      aria-label={tl("Import students")}
       style={{
         backgroundColor: "#FFFFFF",
         border: "1px solid var(--color-border)",
@@ -146,15 +148,14 @@ export function StudentImportPanel({
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "1rem" }}>
         <div>
-          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0 }}>Import Students</h2>
+          <h2 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0 }}>{tl("Import Students")}</h2>
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>
-            Download the template, fill it in, then preview before importing. Nothing is saved during preview.
-          </p>
+            {tl("Download the template, fill it in, then preview before importing. Nothing is saved during preview.")} </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close import panel"
+          aria-label={tl("Close import panel")}
           style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)", padding: "0.25rem" }}
         >
           <X size={18} aria-hidden="true" />
@@ -163,13 +164,11 @@ export function StudentImportPanel({
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end" }}>
         <Button variant="outline" icon={<Download size={14} />} onClick={handleTemplate} isLoading={busy === "template"}>
-          Download Template
-        </Button>
+          {tl("Download Template")} </Button>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
           <label htmlFor="student-import-file" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-            Student file (CSV or Excel)
-          </label>
+            {tl("Student file (CSV or Excel)")} </label>
           <input
             id="student-import-file"
             type="file"
@@ -183,9 +182,7 @@ export function StudentImportPanel({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-          <label htmlFor="student-import-mode" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-            If a student already exists
-          </label>
+          <label htmlFor="student-import-mode" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>{tl("If a student already exists")}</label>
           <select
             id="student-import-mode"
             value={mode}
@@ -197,14 +194,13 @@ export function StudentImportPanel({
               backgroundColor: "#FFFFFF",
             }}
           >
-            <option value="skip_duplicates">Skip duplicates</option>
-            <option value="update">Update existing students</option>
+            <option value="skip_duplicates">{tl("Skip duplicates")}</option>
+            <option value="update">{tl("Update existing students")}</option>
           </select>
         </div>
 
         <Button variant="outline" onClick={handlePreview} disabled={!file} isLoading={busy === "preview"}>
-          Preview
-        </Button>
+          {tl("Preview")} </Button>
         <Button
           variant="primary"
           icon={<Upload size={14} />}
@@ -212,22 +208,19 @@ export function StudentImportPanel({
           disabled={!file || rows === null}
           isLoading={busy === "import"}
         >
-          Import Students
-        </Button>
+          {tl("Import Students")} </Button>
       </div>
 
       {rows !== null && (
         <div>
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0 0 0.5rem" }}>
-            {rows.length} row{rows.length === 1 ? "" : "s"} in file
-            {errorCount > 0 ? ` · ${errorCount} with errors` : ""}
+            {rows.length}  {tl("row")}{rows.length === 1 ? "" : "s"}{' '}{tl("in file")}{errorCount > 0 ? tlf(" · {0} with errors", errorCount) : ""}
             {duplicateCount > 0 ? ` · ${duplicateCount} duplicate${duplicateCount === 1 ? "" : "s"}` : ""}
             {previewSummary && previewSummary !== "Import finished." ? ` · ${previewSummary}` : ""}
           </p>
           {rows.length === 0 ? (
             <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>
-              No student rows were found in this file. Check it against the template and preview again.
-            </p>
+              {tl("No student rows were found in this file. Check it against the template and preview again.")} </p>
           ) : (
             <div style={{ overflowX: "auto", maxHeight: "360px", overflowY: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
@@ -239,7 +232,7 @@ export function StudentImportPanel({
                         scope="col"
                         style={{ textAlign: "start", padding: "0.5rem", borderBottom: "1px solid var(--color-border)", color: "var(--color-text-secondary)" }}
                       >
-                        {h}
+                        {tl(String(h ?? ""))}
                       </th>
                     ))}
                   </tr>
@@ -258,10 +251,9 @@ export function StudentImportPanel({
                           </span>
                         ) : r.duplicate ? (
                           <span className="badge badge-warning">
-                            <Copy size={12} aria-hidden="true" /> Duplicate
-                          </span>
+                            <Copy size={12} aria-hidden="true" />  {tl("Duplicate")} </span>
                         ) : (
-                          <span className="badge badge-success">{r.status || "Ready"}</span>
+                          <span className="badge badge-success">{r.status || tl("Ready")}</span>
                         )}
                       </td>
                     </tr>

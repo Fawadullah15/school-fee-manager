@@ -213,6 +213,7 @@ class CustomVoucherPDFRequest(BaseModel):
     section: Optional[str] = None
     billing_month: Optional[str] = None
     is_sample_preview: bool = False
+    lang: str = "en"  # PDF labels: en|ur, invalid -> en
     template_override: Optional[Dict[str, Any]] = None
 
 

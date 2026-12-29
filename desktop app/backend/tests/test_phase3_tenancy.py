@@ -85,7 +85,7 @@ def world(client, db):
             "plan": "Basic",
             "admin_name": "B Admin",
             "admin_username": f"p3_b_admin_{SUFFIX}",
-            "admin_pin": "5678",
+            "admin_pin": "567890",
         },
     )
     assert resp.status_code == 201, resp.text
@@ -94,6 +94,9 @@ def world(client, db):
         User.username == f"p3_b_admin_{SUFFIX}"
     ).first()
     assert admin_b is not None and admin_b.school_id == school_b["id"]
+    admin_b.must_change_pin = False  # first-login PIN change done
+    db.expire_on_commit = False
+    db.commit()
     _WORLD.update({"super": super_admin, "school_b": school_b, "admin_b": admin_b})
     return _WORLD
 

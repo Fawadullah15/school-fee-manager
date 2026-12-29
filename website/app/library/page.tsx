@@ -12,10 +12,12 @@ import {
   getBooks, createBook, getMembers, createMember, issueBook, returnBook,
   getIssuedBooks, getOverdueBooks, getLibrarySummary,
 } from "@/lib/phase6c-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function LibraryPage() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const [books, setBooks] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
@@ -38,7 +40,7 @@ export default function LibraryPage() {
         getIssuedBooks(), getOverdueBooks(), getLibrarySummary(),
       ]);
       setBooks(b); setMembers(m); setIssued(i); setOverdue(o); setSummary(s);
-    } catch { error("Could not load library"); }
+    } catch { error(tl("Could not load library")); }
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch]);
@@ -47,15 +49,15 @@ export default function LibraryPage() {
   const run = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
     try { await fn(); success(msg); load(); }
-    catch (e: any) { error(e?.message || "Action failed"); }
+    catch (e: any) { error(e?.message || tl("Action failed")); }
     setBusy(false);
   };
 
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Library</h1>
-        {loading && !summary && <PageSkeleton cards={4} rows={4} label="Loading library" />}
+        <h1 className="text-2xl font-bold">{tl("Library")}</h1>
+        {loading && !summary && <PageSkeleton cards={4} rows={4} label={tl("Loading library")} />}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Titles", summary.total_titles], ["Copies", summary.total_copies],
@@ -72,110 +74,109 @@ export default function LibraryPage() {
         <form className="border rounded p-4 space-y-3 bg-white" onSubmit={(e) => {
           e.preventDefault();
           run(() => createBook({ ...bookForm, author: bookForm.author || null,
-            isbn: bookForm.isbn || null, category: bookForm.category || null }), "Book added");
+            isbn: bookForm.isbn || null, category: bookForm.category || null }), tl("Book added"));
         }}>
-          <h2 className="text-lg font-semibold">Add Book</h2>
+          <h2 className="text-lg font-semibold">{tl("Add Book")}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <label className="text-sm">Title<input required className={inputCls} value={bookForm.title}
+            <label className="text-sm">{tl("Title")}<input required className={inputCls} value={bookForm.title}
               onChange={(e) => setBookForm({ ...bookForm, title: e.target.value })} /></label>
-            <label className="text-sm">Author<input className={inputCls} value={bookForm.author}
+            <label className="text-sm">{tl("Author")}<input className={inputCls} value={bookForm.author}
               onChange={(e) => setBookForm({ ...bookForm, author: e.target.value })} /></label>
-            <label className="text-sm">ISBN<input className={inputCls} value={bookForm.isbn}
+            <label className="text-sm">{tl("ISBN")}<input className={inputCls} value={bookForm.isbn}
               onChange={(e) => setBookForm({ ...bookForm, isbn: e.target.value })} /></label>
-            <label className="text-sm">Category<input className={inputCls} value={bookForm.category}
+            <label className="text-sm">{tl("Category")}<input className={inputCls} value={bookForm.category}
               onChange={(e) => setBookForm({ ...bookForm, category: e.target.value })} /></label>
-            <label className="text-sm">Copies<input type="number" min={0} className={inputCls}
+            <label className="text-sm">{tl("Copies")}<input type="number" min={0} className={inputCls}
               value={bookForm.total_copies}
               onChange={(e) => setBookForm({ ...bookForm, total_copies: Number(e.target.value) })} /></label>
           </div>
-          <Button type="submit" disabled={busy}>Add Book</Button>
+          <Button type="submit" disabled={busy}>{tl("Add Book")}</Button>
         </form>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <form className="border rounded p-4 space-y-3 bg-white" onSubmit={(e) => {
             e.preventDefault();
             run(() => createMember({ ...memberForm, class_name: memberForm.class_name || null,
-              phone: memberForm.phone || null }), "Member added");
+              phone: memberForm.phone || null }), tl("Member added"));
           }}>
-            <h2 className="text-lg font-semibold">Add Member</h2>
-            <label className="text-sm">Type<select className={inputCls} value={memberForm.member_type}
+            <h2 className="text-lg font-semibold">{tl("Add Member")}</h2>
+            <label className="text-sm">{tl("Type")}<select className={inputCls} value={memberForm.member_type}
               onChange={(e) => setMemberForm({ ...memberForm, member_type: e.target.value })}>
-              <option value="student">Student</option><option value="staff">Staff</option></select></label>
+              <option value="student">{tl("Student")}</option><option value="staff">{tl("Staff")}</option></select></label>
             {memberForm.member_type === "student" ? (
-              <label className="text-sm">Student
-                <StudentPicker value={pickedMember} onPick={(s) => { setPickedMember(s);
+              <label className="text-sm">{tl("Student")} <StudentPicker value={pickedMember} onPick={(s) => { setPickedMember(s);
                   setMemberForm({ ...memberForm, name: s ? s.full_name : "",
                     class_name: s?.class_name || "" }); }} /></label>
             ) : (
-              <label className="text-sm">Name<input required className={inputCls} value={memberForm.name}
+              <label className="text-sm">{tl("Name")}<input required className={inputCls} value={memberForm.name}
                 onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })} /></label>
             )}
-            <label className="text-sm">Class<input className={inputCls} value={memberForm.class_name}
+            <label className="text-sm">{tl("Class")}<input className={inputCls} value={memberForm.class_name}
               onChange={(e) => setMemberForm({ ...memberForm, class_name: e.target.value })} /></label>
-            <Button type="submit" disabled={busy}>Add Member</Button>
+            <Button type="submit" disabled={busy}>{tl("Add Member")}</Button>
           </form>
 
           <form className="border rounded p-4 space-y-3 bg-white" onSubmit={(e) => {
             e.preventDefault();
             run(() => issueBook({ book_id: Number(issueForm.book_id),
               member_id: Number(issueForm.member_id),
-              loan_days: issueForm.loan_days, fine_per_day: issueForm.fine_per_day }), "Book issued");
+              loan_days: issueForm.loan_days, fine_per_day: issueForm.fine_per_day }), tl("Book issued"));
           }}>
-            <h2 className="text-lg font-semibold">Issue Book</h2>
-            <label className="text-sm">Book<select required className={inputCls} value={issueForm.book_id}
+            <h2 className="text-lg font-semibold">{tl("Issue Book")}</h2>
+            <label className="text-sm">{tl("Book")}<select required className={inputCls} value={issueForm.book_id}
               onChange={(e) => setIssueForm({ ...issueForm, book_id: e.target.value })}>
-              <option value="">Select book</option>
+              <option value="">{tl("Select book")}</option>
               {books.map((b) => <option key={b.id} value={b.id} disabled={b.available_copies < 1}>
-                {b.title} ({b.available_copies} available)</option>)}
+                {b.title} ({b.available_copies}{' '}{tl("available)")}</option>)}
             </select></label>
-            <label className="text-sm">Member<select required className={inputCls} value={issueForm.member_id}
+            <label className="text-sm">{tl("Member")}<select required className={inputCls} value={issueForm.member_id}
               onChange={(e) => setIssueForm({ ...issueForm, member_id: e.target.value })}>
-              <option value="">Select member</option>
+              <option value="">{tl("Select member")}</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.member_type})</option>)}
             </select></label>
             <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm">Loan days<input type="number" min={1} className={inputCls}
+              <label className="text-sm">{tl("Loan days")}<input type="number" min={1} className={inputCls}
                 value={issueForm.loan_days}
                 onChange={(e) => setIssueForm({ ...issueForm, loan_days: Number(e.target.value) })} /></label>
-              <label className="text-sm">Fine / day<input type="number" min={0} className={inputCls}
+              <label className="text-sm">{tl("Fine / day")}<input type="number" min={0} className={inputCls}
                 value={issueForm.fine_per_day}
                 onChange={(e) => setIssueForm({ ...issueForm, fine_per_day: Number(e.target.value) })} /></label>
             </div>
-            <Button type="submit" disabled={busy}>Issue</Button>
+            <Button type="submit" disabled={busy}>{tl("Issue")}</Button>
           </form>
         </div>
 
         <div className="flex gap-3 items-end">
-          <label className="text-sm flex-1">Search books<input className={inputCls} value={search}
-            onChange={(e) => setSearch(e.target.value)} placeholder="Title, author or ISBN" /></label>
-          <Button variant="outline" onClick={load}>Refresh</Button>
+          <label className="text-sm flex-1">{tl("Search books")}<input className={inputCls} value={search}
+            onChange={(e) => setSearch(e.target.value)} placeholder={tl("Title, author or ISBN")} /></label>
+          <Button variant="outline" onClick={load}>{tl("Refresh")}</Button>
         </div>
         <div className="overflow-x-auto border rounded bg-white">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left">
-              <th className="p-3">Title</th><th className="p-3">Author</th>
-              <th className="p-3">ISBN</th><th className="p-3">Category</th>
-              <th className="p-3">Copies</th><th className="p-3">Issued</th>
-              <th className="p-3">Available</th></tr></thead>
+              <th className="p-3">{tl("Title")}</th><th className="p-3">{tl("Author")}</th>
+              <th className="p-3">{tl("ISBN")}</th><th className="p-3">{tl("Category")}</th>
+              <th className="p-3">{tl("Copies")}</th><th className="p-3">{tl("Issued")}</th>
+              <th className="p-3">{tl("Available")}</th></tr></thead>
             <tbody>{books.map((b) => (
               <tr key={b.id} className="border-b">
                 <td className="p-3">{b.title}</td><td className="p-3">{b.author || "-"}</td>
                 <td className="p-3">{b.isbn || "-"}</td><td className="p-3">{b.category || "-"}</td>
                 <td className="p-3">{b.total_copies}</td><td className="p-3">{b.issued_copies}</td>
                 <td className="p-3">{b.available_copies}</td></tr>))}
-              {!loading && books.length === 0 && <tr><td className="p-3" colSpan={7}><EmptyState title={search ? "No books match your search" : "No books yet"} description={search ? "Try a different title, author or ISBN." : "Add your first book using the Add Book form above."} /></td></tr>}
+              {!loading && books.length === 0 && <tr><td className="p-3" colSpan={7}><EmptyState title={search ? tl("No books match your search") : tl("No books yet")} description={search ? tl("Try a different title, author or ISBN.") : tl("Add your first book using the Add Book form above.")} /></td></tr>}
             </tbody>
           </table>
         </div>
 
-        <h2 className="text-lg font-semibold">Currently Issued ({issued.length})
-          {overdue.length > 0 && <span className="text-red-600"> — {overdue.length} overdue</span>}</h2>
+        <h2 className="text-lg font-semibold">{tl("Currently Issued (")}{issued.length})
+          {overdue.length > 0 && <span className="text-red-600"> — {overdue.length}  {tl("overdue")}</span>}</h2>
         <div className="overflow-x-auto border rounded bg-white">
           <table className="w-full text-sm">
             <thead><tr className="border-b text-left">
-              <th className="p-3">Book</th><th className="p-3">Member</th>
-              <th className="p-3">Issued</th><th className="p-3">Due</th>
-              <th className="p-3">Fine so far</th><th className="p-3">Action</th></tr></thead>
+              <th className="p-3">{tl("Book")}</th><th className="p-3">{tl("Member")}</th>
+              <th className="p-3">{tl("Issued")}</th><th className="p-3">{tl("Due")}</th>
+              <th className="p-3">{tl("Fine so far")}</th><th className="p-3">{tl("Action")}</th></tr></thead>
             <tbody>{issued.map((i) => (
               <tr key={i.id} className={`border-b ${i.is_overdue ? "bg-red-50" : ""}`}>
                 <td className="p-3">{i.book_title}</td>
@@ -185,9 +186,9 @@ export default function LibraryPage() {
                 <td className="p-3"><Button variant="outline" disabled={busy}
                   onClick={() => run(async () => {
                     const r = await returnBook(i.id, {});
-                    if (r.fine_amount > 0) success(`Fine: ${r.fine_amount}`);
-                  }, "Book returned")}>Return</Button></td></tr>))}
-              {!loading && issued.length === 0 && <tr><td className="p-3" colSpan={6}><EmptyState title="Nothing issued" description="Issue a book to a member using the Issue Book form above." /></td></tr>}
+                    if (r.fine_amount > 0) success(tlf("Fine: {0}", r.fine_amount));
+                  }, tl("Book returned"))}>{tl("Return")}</Button></td></tr>))}
+              {!loading && issued.length === 0 && <tr><td className="p-3" colSpan={6}><EmptyState title={tl("Nothing issued")} description={tl("Issue a book to a member using the Issue Book form above.")} /></td></tr>}
             </tbody>
           </table>
         </div>

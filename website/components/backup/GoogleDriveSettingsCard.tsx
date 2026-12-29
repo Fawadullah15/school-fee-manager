@@ -5,6 +5,7 @@ import { Cloud, CheckCircle, XCircle, Folder, Save, Trash2, AlertTriangle, Info 
 import type { GoogleDriveStatusResponse } from "@/types/backup";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface GoogleDriveSettingsCardProps {
   status: GoogleDriveStatusResponse | null;
@@ -19,6 +20,7 @@ export function GoogleDriveSettingsCard({
   onClearPath,
   isLoading,
 }: GoogleDriveSettingsCardProps) {
+  const { tl } = useLanguage();
   const [folderPathInput, setFolderPathInput] = useState("");
   const [isDirty, setIsDirty] = useState(false);
 
@@ -89,11 +91,8 @@ export function GoogleDriveSettingsCard({
           </div>
           <div>
             <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-              Google Drive Backup
-            </h3>
-            <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.125rem 0 0" }}>
-              Mirror database backups to Google Drive for Desktop for cloud redundancy.
-            </p>
+              {tl("Google Drive Backup")} </h3>
+            <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.125rem 0 0" }}>{tl("Mirror database backups to Google Drive for Desktop for cloud redundancy.")}</p>
           </div>
         </div>
 
@@ -129,18 +128,15 @@ export function GoogleDriveSettingsCard({
           {!isConfigured ? (
             <>
               <XCircle size={12} />
-              Google Drive backup not configured
-            </>
+              {tl("Google Drive backup not configured")} </>
           ) : folderExists ? (
             <>
               <CheckCircle size={12} />
-              Google Drive backup enabled
-            </>
+              {tl("Google Drive backup enabled")} </>
           ) : (
             <>
               <AlertTriangle size={12} />
-              Folder unavailable
-            </>
+              {tl("Folder unavailable")} </>
           )}
         </span>
       </div>
@@ -157,12 +153,11 @@ export function GoogleDriveSettingsCard({
               marginBottom: "0.375rem",
             }}
           >
-            Google Drive Backup Folder
-          </label>
+            {tl("Google Drive Backup Folder")} </label>
           <div style={{ position: "relative" }}>
             <input
               type="text"
-              placeholder="e.g. G:\My Drive\School Fee Manager Backups or C:\Users\School\Google Drive\Backups"
+              placeholder={tl("e.g. G:\\My Drive\\School Fee Manager Backups or C:\\Users\\School\\Google Drive\\Backups")}
               value={folderPathInput}
               onChange={(e) => {
                 setFolderPathInput(e.target.value);
@@ -191,10 +186,7 @@ export function GoogleDriveSettingsCard({
               }}
             />
           </div>
-          <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "0.375rem", lineHeight: 1.4 }}>
-            Enter the local folder path synchronized by <strong>Google Drive for Desktop</strong> on this machine.
-            When you create a backup, the software automatically copies the exact snapshot into this folder.
-          </p>
+          <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "0.375rem", lineHeight: 1.4 }}>{tl("Enter the local folder path synchronized by")}{' '}<strong>{tl("Google Drive for Desktop")}</strong>{' '}{tl("on this machine. When you create a backup, the software automatically copies the exact snapshot into this folder.")}</p>
         </div>
 
         {/* Warning if configured path doesn't exist */}
@@ -213,9 +205,7 @@ export function GoogleDriveSettingsCard({
             }}
           >
             <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: "2px" }} />
-            <span>
-              The configured folder path was not found. Please make sure Google Drive for Desktop is running and the folder exists on this computer.
-            </span>
+            <span>{tl("The configured folder path was not found. Please make sure Google Drive for Desktop is running and the folder exists on this computer.")}</span>
           </div>
         )}
 
@@ -233,7 +223,7 @@ export function GoogleDriveSettingsCard({
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.72rem", color: "var(--color-text-muted)" }}>
             <Info size={13} color="var(--color-info)" />
-            <span>No Google account login, API keys, or OAuth credentials required.</span>
+            <span>{tl("No Google account login, API keys, or OAuth credentials required.")}</span>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem" }}>
@@ -247,8 +237,7 @@ export function GoogleDriveSettingsCard({
                 disabled={isLoading}
                 style={{ color: "var(--color-error)", borderColor: "var(--color-error-border)" }}
               >
-                Clear Folder
-              </Button>
+                {tl("Clear Folder")} </Button>
             )}
             <Button
               type="submit"
@@ -257,8 +246,7 @@ export function GoogleDriveSettingsCard({
               icon={<Save size={13} />}
               disabled={isLoading || (!isDirty && isConfigured)}
             >
-              Save Folder
-            </Button>
+              {tl("Save Folder")} </Button>
           </div>
         </div>
       </form>

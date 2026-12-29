@@ -6,6 +6,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Calendar, TrendingUp } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface CollectionTimelineReportProps {
   dailyCollections: DailyCollectionItem[];
@@ -16,6 +17,7 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
   dailyCollections,
   monthlyCollections,
 }) => {
+  const { tl } = useLanguage();
   const [viewMode, setViewMode] = useState<"daily" | "monthly">("daily");
 
   const totalDailyAmt = dailyCollections.reduce((sum, d) => sum + d.total_collected, 0);
@@ -31,11 +33,10 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <TrendingUp size={16} color="var(--color-primary)" />
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-              Collection Activity Timeline
-            </span>
+              {tl("Collection Activity Timeline")} </span>
           </div>
         }
-        subtitle="Chronological breakdown of fee payments received"
+        subtitle={tl("Chronological breakdown of fee payments received")}
         action={
           <div style={{ display: "flex", backgroundColor: "#F1F5F9", borderRadius: "var(--radius-sm)", padding: "2px" }}>
             <button
@@ -51,8 +52,7 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
                 cursor: "pointer",
                 boxShadow: viewMode === "daily" ? "0 1px 2px rgba(0,0,0,0.05)" : "none",
               }}
-            >
-              Daily ({dailyCollections.length})
+            >{tl("Daily (")}{dailyCollections.length})
             </button>
             <button
               onClick={() => setViewMode("monthly")}
@@ -67,8 +67,7 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
                 cursor: "pointer",
                 boxShadow: viewMode === "monthly" ? "0 1px 2px rgba(0,0,0,0.05)" : "none",
               }}
-            >
-              Monthly ({monthlyCollections.length})
+            >{tl("Monthly (")}{monthlyCollections.length})
             </button>
           </div>
         }
@@ -79,17 +78,17 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
             <div style={{ padding: "2rem" }}>
               <EmptyState
                 icon={<Calendar size={32} color="var(--color-text-muted)" />}
-                title="No Collections in this Period"
-                description="No payment transactions were recorded within the selected date range."
+                title={tl("No Collections in this Period")}
+                description={tl("No payment transactions were recorded within the selected date range.")}
               />
             </div>
           ) : (
             <Table>
               <Thead>
                 <Tr>
-                  <Th>Payment Date</Th>
-                  <Th style={{ textAlign: "center" }}>Transactions</Th>
-                  <Th style={{ textAlign: "right" }}>Amount Collected</Th>
+                  <Th>{tl("Payment Date")}</Th>
+                  <Th style={{ textAlign: "center" }}>{tl("Transactions")}</Th>
+                  <Th style={{ textAlign: "right" }}>{tl("Amount Collected")}</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -107,10 +106,9 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
                   </Tr>
                 ))}
                 <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-                  <Td style={{ fontWeight: 800 }}>Period Total</Td>
+                  <Td style={{ fontWeight: 800 }}>{tl("Period Total")}</Td>
                   <Td style={{ textAlign: "center" }}>{totalDailyCount}</Td>
-                  <Td style={{ textAlign: "right", color: "#16A34A", fontSize: "0.95rem", fontWeight: 800 }}>
-                    Rs. {totalDailyAmt.toLocaleString("en-PK")}
+                  <Td style={{ textAlign: "right", color: "#16A34A", fontSize: "0.95rem", fontWeight: 800 }}>{tl("Rs.")}{' '}{totalDailyAmt.toLocaleString("en-PK")}
                   </Td>
                 </Tr>
               </Tbody>
@@ -120,17 +118,17 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
           <div style={{ padding: "2rem" }}>
             <EmptyState
               icon={<Calendar size={32} color="var(--color-text-muted)" />}
-              title="No Monthly History"
-              description="No monthly payment collections found for the selected criteria."
+              title={tl("No Monthly History")}
+              description={tl("No monthly payment collections found for the selected criteria.")}
             />
           </div>
         ) : (
           <Table>
             <Thead>
               <Tr>
-                <Th>Month & Year</Th>
-                <Th style={{ textAlign: "center" }}>Transactions</Th>
-                <Th style={{ textAlign: "right" }}>Total Collected</Th>
+                <Th>{tl("Month & Year")}</Th>
+                <Th style={{ textAlign: "center" }}>{tl("Transactions")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Total Collected")}</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -148,10 +146,9 @@ export const CollectionTimelineReport: React.FC<CollectionTimelineReportProps> =
                 </Tr>
               ))}
               <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-                <Td style={{ fontWeight: 800 }}>Total Collections</Td>
+                <Td style={{ fontWeight: 800 }}>{tl("Total Collections")}</Td>
                 <Td style={{ textAlign: "center" }}>{totalMonthlyCount}</Td>
-                <Td style={{ textAlign: "right", color: "#16A34A", fontSize: "0.95rem", fontWeight: 800 }}>
-                  Rs. {totalMonthlyAmt.toLocaleString("en-PK")}
+                <Td style={{ textAlign: "right", color: "#16A34A", fontSize: "0.95rem", fontWeight: 800 }}>{tl("Rs.")}{' '}{totalMonthlyAmt.toLocaleString("en-PK")}
                 </Td>
               </Tr>
             </Tbody>

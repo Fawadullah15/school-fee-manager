@@ -15,6 +15,7 @@ import {
   Receipt,
   RotateCcw,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentPaymentHistoryReportProps {
   items: StudentPaymentHistoryItem[];
@@ -41,6 +42,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
   onViewReceipt,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   return (
     <div
       style={{
@@ -78,7 +80,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
           />
           <input
             type="text"
-            placeholder="Search student, roll #, receipt..."
+            placeholder={tl("Search student, roll #, receipt...")}
             value={filters.search || ""}
             onChange={(e) => onFilterChange({ ...filters, search: e.target.value, page: 1 })}
             style={{
@@ -96,7 +98,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
           {/* Class Filter */}
           <select
-            value={filters.class_name || "All"}
+            value={filters.class_name || tl("All")}
             onChange={(e) => onFilterChange({ ...filters, class_name: e.target.value, page: 1 })}
             style={{
               padding: "0.45rem 0.65rem",
@@ -107,10 +109,10 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
               cursor: "pointer",
             }}
           >
-            <option value="All">All Classes</option>
+            <option value="All">{tl("All Classes")}</option>
             {availableClasses.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {tl(String(c ?? ""))}
               </option>
             ))}
           </select>
@@ -129,11 +131,11 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
       ) : items.length === 0 ? (
         <EmptyState
           icon={<Receipt size={36} color="var(--color-text-muted)" />}
-          title={filters.search ? "No Payment Records Found" : "No Payment History Found"}
+          title={filters.search ? tl("No Payment Records Found") : tl("No Payment History Found")}
           description={
             filters.search
-              ? `No transaction records found matching "${filters.search}".`
-              : "No transaction records match your search query and filters."
+              ? tlf("No transaction records found matching \"{0}\".", filters.search)
+              : tl("No transaction records match your search query and filters.")
           }
         />
 
@@ -141,13 +143,13 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
         <Table>
           <Thead>
             <Tr>
-              <Th>Date</Th>
-              <Th>Receipt #</Th>
-              <Th>Student & ID</Th>
-              <Th>Class</Th>
-              <Th style={{ textAlign: "right" }}>Amount</Th>
-              <Th style={{ textAlign: "center" }}>Status</Th>
-              <Th style={{ textAlign: "right" }}>Action</Th>
+              <Th>{tl("Date")}</Th>
+              <Th>{tl("Receipt #")}</Th>
+              <Th>{tl("Student & ID")}</Th>
+              <Th>{tl("Class")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Amount")}</Th>
+              <Th style={{ textAlign: "center" }}>{tl("Status")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Action")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -166,7 +168,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
                     {item.student_name}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>
-                    {item.student_id_code} • Father: {item.father_name}
+                    {item.student_id_code}  {tl("• Father:")} {item.father_name}
                   </div>
                 </Td>
                 <Td>
@@ -177,15 +179,15 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
                 </Td>
                 <Td style={{ textAlign: "center" }}>
                   {item.is_reversed ? (
-                    <Badge variant="error">Reversed</Badge>
+                    <Badge variant="error">{tl("Reversed")}</Badge>
                   ) : (
-                    <Badge variant="success">Valid</Badge>
+                    <Badge variant="success">{tl("Valid")}</Badge>
                   )}
                 </Td>
                 <Td style={{ textAlign: "right" }}>
                   <button
                     onClick={() => onViewReceipt(item.payment_id)}
-                    title="Reprint Receipt"
+                    title={tl("Reprint Receipt")}
                     style={{
                       padding: "0.3rem 0.6rem",
                       borderRadius: "var(--radius-xs)",
@@ -201,7 +203,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
                     }}
                   >
                     <Printer size={12} />
-                    <span>Receipt</span>
+                    <span>{tl("Receipt")}</span>
                   </button>
                 </Td>
               </Tr>
@@ -224,8 +226,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
           }}
         >
           <span style={{ color: "var(--color-text-secondary)" }}>
-            Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({total} transactions)
-          </span>
+            {tl("Showing page")} <strong>{page}</strong>  {tl("of")} <strong>{totalPages}</strong> ({total}{' '}{tl("transactions)")}</span>
 
           <div style={{ display: "flex", gap: "0.35rem" }}>
             <Button
@@ -235,8 +236,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
               disabled={page <= 1 || isLoading}
               onClick={() => onFilterChange({ ...filters, page: page - 1 })}
             >
-              Previous
-            </Button>
+              {tl("Previous")} </Button>
             <Button
               variant="outline"
               size="sm"
@@ -244,8 +244,7 @@ export const StudentPaymentHistoryReport: React.FC<StudentPaymentHistoryReportPr
               disabled={page >= totalPages || isLoading}
               onClick={() => onFilterChange({ ...filters, page: page + 1 })}
             >
-              Next
-            </Button>
+              {tl("Next")} </Button>
           </div>
         </div>
       )}

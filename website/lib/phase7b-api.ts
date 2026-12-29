@@ -3,7 +3,7 @@
  * Own file (lib/api.ts is shared); same fetchFromApi/auth/school header.
  * Public helpers use plain fetch (no login) against the slug endpoints.
  */
-import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { currentPdfLang, fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export interface ThemeSettings {
   primary_color: string; secondary_color: string; accent_color: string;
@@ -119,7 +119,7 @@ export const convertAdmission = (id: number, b: Record<string, unknown>) =>
   fetchFromApi<{ student_code: string; already_converted: boolean }>(
     `/admissions/${id}/convert`, json("POST", b));
 export async function openAdmissionLetter(id: number) {
-  const res = await fetchWithTimeout(`${getApiBaseUrl()}/admissions/${id}/letter.pdf`, {
+  const res = await fetchWithTimeout(`${getApiBaseUrl()}/admissions/${id}/letter.pdf?lang=${currentPdfLang()}`, {
     headers: { Authorization: `Bearer ${getAuthToken() || ""}` },
   });
   if (!res.ok) throw new Error("Letter is available after approval.");
@@ -147,6 +147,12 @@ export const convertEnquiry = (id: number) =>
     `/enquiries/${id}/convert`, json("POST", {}));
 
 // Public (no login)
+export async function getPublicSchoolBranding(slug: string) {
+  const res = await fetchWithTimeout(
+    `${getApiBaseUrl()}/public/schools/${encodeURIComponent(slug)}/branding`);
+  if (!res.ok) throw new Error("School branding not found.");
+  return res.json();
+}
 export async function getPublicSchoolPage(slug: string) {
   const res = await fetchWithTimeout(
     `${getApiBaseUrl()}/public/schools/${encodeURIComponent(slug)}`);

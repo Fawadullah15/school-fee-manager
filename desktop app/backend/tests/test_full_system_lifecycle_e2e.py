@@ -189,11 +189,13 @@ def test_complete_school_and_financial_lifecycle():
         assert reset_res.status_code == 200
         assert reset_res.json()["success"] is True
 
-        # Ensure database is clean
-        assert db.query(Student).count() == 0
-        assert db.query(MonthlyFee).count() == 0
-        assert db.query(Payment).count() == 0
-        assert db.query(SchoolClass).count() == 0
-        assert db.query(User).count() == 0
+        # Factory reset is school-scoped (Phase 2): this school's
+        # records and admin are gone; other schools/users in a
+        # shared database must not be wiped.
+        db.expire_all()
+        assert db.query(Student).filter(Student.student_id == "TSA-001").count() == 0
+        assert db.query(MonthlyFee).filter(MonthlyFee.student_id == student_db_id).count() == 0
+        assert db.query(Payment).filter(Payment.student_id == student_db_id).count() == 0
+        assert db.query(User).filter(User.username == "e2e_admin").count() == 0
     finally:
         db.close()

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -27,6 +28,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { tl, tlf } = useLanguage();
   const [receiptData, setReceiptData] = useState<PaymentReceiptData | null>(null);
   const [template, setTemplate] = useState<VoucherTemplate | null>(null);
   const [profile, setProfile] = useState<SchoolProfile | null>(null);
@@ -53,7 +55,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         })
         .catch((err: any) => {
           console.error("Failed to load receipt:", err);
-          setError(err?.message || "Unable to load receipt data.");
+          setError(err?.message || tl("Unable to load receipt data."));
         })
         .finally(() => {
           setIsLoading(false);
@@ -76,9 +78,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <FileText size={18} color="var(--color-primary)" />
-          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            Payment Receipt Preview
-          </span>
+          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>{tl("Payment Receipt Preview")}</span>
         </div>
       }
       maxWidth="820px"
@@ -113,7 +113,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               }}
             >
               <FileText size={13} />
-              <span>A4 Document</span>
+              <span>{tl("A4 Document")}</span>
             </button>
 
             <button
@@ -135,7 +135,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               }}
             >
               <Smartphone size={13} />
-              <span>Thermal 80mm</span>
+              <span>{tl("Thermal 80mm")}</span>
             </button>
 
             <button
@@ -157,7 +157,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               }}
             >
               <Smartphone size={13} />
-              <span>Thermal 58mm</span>
+              <span>{tl("Thermal 58mm")}</span>
             </button>
           </div>
 
@@ -195,7 +195,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             }}
           >
             <AlertCircle size={16} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
+            <span>{tl(String(error ?? ""))}</span>
           </div>
         )}
 
@@ -231,7 +231,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                       parent_name: receiptData.father_name,
                       father_name: receiptData.father_name,
                       class: receiptData.class_name,
-                      class_section: `${receiptData.class_name || ""} ${receiptData.section && receiptData.section !== "—" ? `- Sec ${receiptData.section}` : ""}`.trim(),
+                      class_section: `${receiptData.class_name || ""} ${receiptData.section && receiptData.section !== "—" ? tlf("- Sec {0}", receiptData.section) : ""}`.trim(),
                       section: receiptData.section,
                       student_id: receiptData.student_id_code,
                       student_id_str: receiptData.student_id_code,
@@ -240,7 +240,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                       receipt_no: receiptData.receipt_number,
                       payment_date: receiptData.payment_date,
                       payment_time: receiptData.payment_time,
-                      payment_method: receiptData.payment_method || "Cash",
+                      payment_method: receiptData.payment_method || tl("Cash"),
                       amount_paid: receiptData.amount_paid,
                       amount: receiptData.amount_paid,
                       previous_balance: receiptData.previous_balance,

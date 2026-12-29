@@ -6,6 +6,7 @@ import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { FileText, Save, Smartphone, Sparkles } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface SMSTemplateEditorProps {
   templates: SMSTemplate[];
@@ -33,13 +34,14 @@ const SAMPLE_CONTEXT: Record<string, string> = {
   receipt_number: "PAY-2026-0042",
   due_date: "10 Aug 2026",
   outstanding_amount: "4,200",
-  school_name: "The City Grammar School",
+  school_name: "Sample School (preview)",
 };
 
 export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
   templates,
   onSaveTemplate,
 }) => {
+  const { tl } = useLanguage();
   const [selectedTemplateId, setSelectedTemplateId] = useState<number>(
     templates[0]?.id || 1
   );
@@ -100,11 +102,10 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <FileText size={18} color="var(--color-primary)" />
               <span style={{ fontSize: "1rem", fontWeight: 700 }}>
-                SMS Message Templates
-              </span>
+                {tl("SMS Message Templates")} </span>
             </div>
           }
-          subtitle="Configure customizable message templates with dynamic placeholders"
+          subtitle={tl("Configure customizable message templates with dynamic placeholders")}
         />
         <CardBody>
           {/* Template Selector Tabs */}
@@ -180,19 +181,18 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
             }}
           >
             <div>
-              <span>Length: <strong>{charCount}</strong> characters</span>
+              <span>{tl("Length:")} <strong>{charCount}</strong>  {tl("characters")}</span>
               <span style={{ marginLeft: "0.75rem" }}>
-                Segments: <Badge variant={segmentCount > 1 ? "warning" : "success"}>{segmentCount} SMS</Badge>
+                {tl("Segments:")} <Badge variant={segmentCount > 1 ? "warning" : "success"}>{segmentCount}{' '}{tl("SMS")}</Badge>
               </span>
             </div>
-            <span>Standard GSM 7-bit (160 char max/segment)</span>
+            <span>{tl("Standard GSM 7-bit (160 char max/segment)")}</span>
           </div>
 
           {/* Placeholder Insert Chips */}
           <div style={{ marginBottom: "1.25rem" }}>
             <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.4rem" }}>
-              Available Dynamic Placeholders (Click to insert):
-            </div>
+              {tl("Available Dynamic Placeholders (Click to insert):")} </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
               {PLACEHOLDERS.map((p) => (
                 <button
@@ -211,7 +211,7 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
                     cursor: "pointer",
                   }}
                 >
-                  {p.tag}
+                  {tl(String(p.tag ?? ""))}
                 </button>
               ))}
             </div>
@@ -226,7 +226,7 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
               onClick={handleSave}
               disabled={isSaving}
             >
-              {isSaving ? "Saving..." : "Save Template"}
+              {isSaving ? tl("Saving...") : tl("Save Template")}
             </Button>
           </div>
         </CardBody>
@@ -239,11 +239,10 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Smartphone size={18} color="var(--color-primary)" />
               <span style={{ fontSize: "1rem", fontWeight: 700 }}>
-                Live Parent Mobile Preview
-              </span>
+                {tl("Live Parent Mobile Preview")} </span>
             </div>
           }
-          subtitle="Preview of actual rendered SMS sent to parents"
+          subtitle={tl("Preview of actual rendered SMS sent to parents")}
         />
         <CardBody style={{ display: "flex", justifyContent: "center" }}>
           <div
@@ -262,9 +261,7 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
             </div>
 
             {/* Message Header */}
-            <div style={{ textAlign: "center", fontSize: "0.75rem", color: "#94A3B8", marginBottom: "0.75rem" }}>
-              SMS Notification • Today
-            </div>
+            <div style={{ textAlign: "center", fontSize: "0.75rem", color: "#94A3B8", marginBottom: "0.75rem" }}>{tl("SMS Notification • Today")}</div>
 
             {/* Chat Bubble */}
             <div
@@ -278,12 +275,11 @@ export const SMSTemplateEditor: React.FC<SMSTemplateEditorProps> = ({
                 wordBreak: "break-word",
               }}
             >
-              {previewText || "Template message is empty."}
+              {previewText || tl("Template message is empty.")}
             </div>
 
             <div style={{ textAlign: "right", fontSize: "0.65rem", color: "#94A3B8", marginTop: "4px" }}>
-              Delivered
-            </div>
+              {tl("Delivered")} </div>
           </div>
         </CardBody>
       </Card>

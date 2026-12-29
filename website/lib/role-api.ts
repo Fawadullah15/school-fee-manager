@@ -51,9 +51,14 @@ export type Rec = Record<string, any>;
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Structured backend detail (e.g. blueprint {message, section,
+   *  available, needed}) preserved so the UI can map it to a clear
+   *  message in the selected language instead of a generic toast. */
+  detail?: unknown;
+  constructor(message: string, status: number, detail?: unknown) {
     super(message);
     this.status = status;
+    this.detail = detail;
   }
 }
 
@@ -82,11 +87,15 @@ export async function portalFetch<T>(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const detail = data?.detail;
     throw new ApiError(
-      typeof data?.detail === "string"
-        ? data.detail
-        : "Something went wrong. Please try again or contact the school office.",
+      typeof detail === "string"
+        ? detail
+        : typeof detail?.message === "string"
+          ? detail.message
+          : "Something went wrong. Please try again or contact the school office.",
       res.status,
+      detail,
     );
   }
   return data as T;

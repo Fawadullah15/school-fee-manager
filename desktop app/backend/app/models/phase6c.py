@@ -6,6 +6,7 @@ this module is registered in db/base.py (integration step).
 Dates are YYYY-MM-DD strings, matching Phase 4/5 convention.
 """
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 
 from sqlalchemy import (Boolean, Column, DateTime, Float, ForeignKey, Index,
                         Integer, String, Text)
@@ -63,9 +64,9 @@ class LibraryIssue(TenantMixin, Base):
     due_date = Column(String(20), nullable=False, index=True)
     return_date = Column(String(20), nullable=True)
     status = Column(String(20), nullable=False, default="Issued", index=True)  # Issued|Returned
-    fine_per_day = Column(Float, nullable=False, default=10.0)
+    fine_per_day = Column(Money, nullable=False, default=10)
     overdue_days = Column(Integer, nullable=False, default=0)
-    fine_amount = Column(Float, nullable=False, default=0.0)
+    fine_amount = Column(Money, nullable=False, default=0)
     fine_paid = Column(Boolean, default=False, nullable=False)
     notes = Column(Text, nullable=True)
     issued_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
@@ -106,8 +107,8 @@ class InventoryItem(TenantMixin, Base):
     supplier_id = Column(Integer, ForeignKey("inventory_suppliers.id", ondelete="SET NULL"),
                          nullable=True, index=True)
     unit = Column(String(30), nullable=False, default="pcs")
-    unit_price = Column(Float, nullable=False, default=0.0)   # cost price
-    sale_price = Column(Float, nullable=False, default=0.0)
+    unit_price = Column(Money, nullable=False, default=0)   # cost price
+    sale_price = Column(Money, nullable=False, default=0)
     stock_quantity = Column(Integer, nullable=False, default=0)
     reorder_level = Column(Integer, nullable=False, default=5)
     is_active = Column(Boolean, default=True, nullable=False)
@@ -127,8 +128,8 @@ class InventoryMovement(TenantMixin, Base):
                      nullable=False, index=True)
     movement_type = Column(String(20), nullable=False, index=True)  # receive|issue|sell
     quantity = Column(Integer, nullable=False)
-    unit_price = Column(Float, nullable=False, default=0.0)
-    total_amount = Column(Float, nullable=False, default=0.0)
+    unit_price = Column(Money, nullable=False, default=0)
+    total_amount = Column(Money, nullable=False, default=0)
     resulting_stock = Column(Integer, nullable=False, default=0)
     movement_date = Column(String(20), nullable=False, index=True)
     reference = Column(String(200), nullable=True)  # invoice / issued-to / buyer

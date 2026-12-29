@@ -4,6 +4,7 @@ import { ShieldCheck, AlertTriangle, HardDrive, Cloud, CheckCircle, RefreshCw, D
 import type { BackupHealthStatus } from "@/types/backup";
 import { Button } from "@/components/ui/Button";
 import { formatLocalDateTime12Hour } from "@/lib/formatters";
+import { useLanguage } from "@/lib/i18n-context";
 
 
 interface BackupHealthCardProps {
@@ -23,6 +24,7 @@ export function BackupHealthCard({
   onRestoreClick,
   isBackingUp,
 }: BackupHealthCardProps) {
+  const { tl , tlf } = useLanguage();
   if (isLoading || !health) {
     return (
       <div style={{
@@ -88,8 +90,7 @@ export function BackupHealthCard({
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-                System Backup Health
-              </h2>
+                {tl("System Backup Health")} </h2>
               <span
                 style={{
                   fontSize: "0.7rem",
@@ -107,7 +108,7 @@ export function BackupHealthCard({
               </span>
             </div>
             <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>
-              {health.warning_message || "All local database backups are verified and up to date."}
+              {health.warning_message || tl("All local database backups are verified and up to date.")}
             </p>
           </div>
         </div>
@@ -120,8 +121,7 @@ export function BackupHealthCard({
             onClick={onTestBackup}
             disabled={isBackingUp}
           >
-            Run Diagnostics
-          </Button>
+            {tl("Run Diagnostics")} </Button>
           {onRestoreClick && (
             <Button
               variant="outline"
@@ -133,8 +133,7 @@ export function BackupHealthCard({
                 color: "var(--color-primary)",
               }}
             >
-              Restore Database
-            </Button>
+              {tl("Restore Database")} </Button>
           )}
           <Button
             variant="primary"
@@ -143,8 +142,7 @@ export function BackupHealthCard({
             isLoading={isBackingUp}
             disabled={isBackingUp}
           >
-            Backup Now
-          </Button>
+            {tl("Backup Now")} </Button>
         </div>
       </div>
 
@@ -173,10 +171,10 @@ export function BackupHealthCard({
             marginBottom: "0.5rem",
           }}>
             <HardDrive size={14} color="var(--color-primary)" />
-            <span>Local Backup</span>
+            <span>{tl("Local Backup")}</span>
           </div>
           <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)", wordBreak: "break-all" }}>
-            {health.last_local_backup_at ? formatLocalDateTime12Hour(health.last_local_backup_at) : "No backup recorded"}
+            {health.last_local_backup_at ? formatLocalDateTime12Hour(health.last_local_backup_at) : tl("No backup recorded")}
           </div>
           <div style={{
             display: "flex",
@@ -188,7 +186,7 @@ export function BackupHealthCard({
             fontWeight: 600,
           }}>
             <CheckCircle size={12} />
-            <span>{health.last_local_status || "Unknown"} ({health.total_local_backups} stored)</span>
+            <span>{health.last_local_status || tl("Unknown")} ({health.total_local_backups}{' '}{tl("stored)")}</span>
           </div>
         </div>
 
@@ -211,10 +209,10 @@ export function BackupHealthCard({
             marginBottom: "0.5rem",
           }}>
             <Cloud size={14} color="var(--color-info)" />
-            <span>Google Drive Sync</span>
+            <span>{tl("Google Drive Sync")}</span>
           </div>
           <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)", wordBreak: "break-all" }}>
-            {health.last_cloud_backup_at ? formatLocalDateTime12Hour(health.last_cloud_backup_at) : "Cloud sync disabled"}
+            {health.last_cloud_backup_at ? formatLocalDateTime12Hour(health.last_cloud_backup_at) : tl("Cloud sync disabled")}
           </div>
 
           <div style={{
@@ -227,7 +225,7 @@ export function BackupHealthCard({
             fontWeight: 600,
           }}>
             <Cloud size={12} />
-            <span>{health.last_cloud_status || "Not Synced"} ({health.total_cloud_backups} stored)</span>
+            <span>{health.last_cloud_status || tl("Not Synced")} ({health.total_cloud_backups}{' '}{tl("stored)")}</span>
           </div>
         </div>
 
@@ -250,18 +248,16 @@ export function BackupHealthCard({
             marginBottom: "0.5rem",
           }}>
             <HardDrive size={14} color="var(--color-text-secondary)" />
-            <span>Free Disk Space</span>
+            <span>{tl("Free Disk Space")}</span>
           </div>
           <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--color-text)" }}>
-            {health.local_disk_free_gb} GB Free
-          </div>
+            {health.local_disk_free_gb}{' '}{tl("GB Free")}</div>
           <div style={{
             fontSize: "0.72rem",
             color: "var(--color-text-muted)",
             marginTop: "0.5rem",
           }}>
-            Sufficient space for SQLite snapshots
-          </div>
+            {tl("Sufficient space for SQLite snapshots")} </div>
         </div>
 
         {/* Backup Freshness */}
@@ -283,22 +279,21 @@ export function BackupHealthCard({
             marginBottom: "0.5rem",
           }}>
             <ShieldCheck size={14} color="var(--color-success)" />
-            <span>Data Protection</span>
+            <span>{tl("Data Protection")}</span>
           </div>
           <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
             {health.backup_age_days === 0
-              ? "Up to Date (Today)"
+              ? tl("Up to Date (Today)")
               : health.backup_age_days
-              ? `${health.backup_age_days} day(s) ago`
-              : "No Backups Yet"}
+              ? tlf("{0} day(s) ago", health.backup_age_days)
+              : tl("No Backups Yet")}
           </div>
           <div style={{
             fontSize: "0.72rem",
             color: "var(--color-text-muted)",
             marginTop: "0.5rem",
           }}>
-            SHA-256 integrity verified
-          </div>
+            {tl("SHA-256 integrity verified")} </div>
         </div>
       </div>
     </div>

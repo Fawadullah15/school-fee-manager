@@ -5,6 +5,7 @@ import { HardDrive, Save, CheckCircle2, Folder } from "lucide-react";
 import type { BackupSettings, BackupSettingsUpdate } from "@/types/backup";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface LocalBackupSettingsCardProps {
   settings: BackupSettings | null;
@@ -17,8 +18,9 @@ export function LocalBackupSettingsCard({
   onUpdate,
   isSaving,
 }: LocalBackupSettingsCardProps) {
+  const { tl } = useLanguage();
   const [autoEnabled, setAutoEnabled] = useState<boolean>(settings?.auto_backup_enabled ?? true);
-  const [frequency, setFrequency] = useState<string>(settings?.backup_frequency ?? "Daily");
+  const [frequency, setFrequency] = useState<string>(settings?.backup_frequency ?? tl("Daily"));
   const [retention, setRetention] = useState<number>(settings?.retention_count ?? 30);
   const [backupPath, setBackupPath] = useState<string>(settings?.local_backup_path ?? "backups/local");
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -77,11 +79,8 @@ export function LocalBackupSettingsCard({
         </div>
         <div>
           <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-            Local Backup & Schedule Configuration
-          </h3>
-          <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.125rem 0 0" }}>
-            Configure local backup folder, scheduler, and multi-version retention limits.
-          </p>
+            {tl("Local Backup & Schedule Configuration")} </h3>
+          <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.125rem 0 0" }}>{tl("Configure local backup folder, scheduler, and multi-version retention limits.")}</p>
         </div>
       </div>
 
@@ -98,11 +97,8 @@ export function LocalBackupSettingsCard({
         }}>
           <div>
             <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)" }}>
-              Automated Scheduled Backups
-            </div>
-            <div style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "0.125rem" }}>
-              Backs up database in the background without interrupting cashier workflows.
-            </div>
+              {tl("Automated Scheduled Backups")} </div>
+            <div style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "0.125rem" }}>{tl("Backs up database in the background without interrupting cashier workflows.")}</div>
           </div>
           <button
             type="button"
@@ -137,8 +133,7 @@ export function LocalBackupSettingsCard({
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
           <div>
             <label style={{ display: "block", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-secondary)", marginBottom: "0.375rem" }}>
-              Backup Frequency
-            </label>
+              {tl("Backup Frequency")} </label>
             <select
               value={frequency}
               onChange={(e) => setFrequency(e.target.value)}
@@ -155,18 +150,16 @@ export function LocalBackupSettingsCard({
                 opacity: autoEnabled ? 1 : 0.5,
               }}
             >
-              <option value="Daily">Daily (Recommended)</option>
-              <option value="Weekly">Weekly</option>
+              <option value="Daily">{tl("Daily (Recommended)")}</option>
+              <option value="Weekly">{tl("Weekly")}</option>
             </select>
             <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: "0.25rem", margin: "0.25rem 0 0" }}>
-              Triggers on startup and in background cycles.
-            </p>
+              {tl("Triggers on startup and in background cycles.")} </p>
           </div>
 
           <div>
             <label style={{ display: "block", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-secondary)", marginBottom: "0.375rem" }}>
-              Retention Count
-            </label>
+              {tl("Retention Count")} </label>
             <Input
               type="number"
               min={1}
@@ -174,17 +167,14 @@ export function LocalBackupSettingsCard({
               value={retention}
               onChange={(e) => setRetention(Number(e.target.value))}
             />
-            <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: "0.25rem", margin: "0.25rem 0 0" }}>
-              Keep last N snapshots before pruning older ones.
-            </p>
+            <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: "0.25rem", margin: "0.25rem 0 0" }}>{tl("Keep last N snapshots before pruning older ones.")}</p>
           </div>
         </div>
 
         {/* Backup Directory Path */}
         <div>
           <label style={{ display: "block", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--color-text-secondary)", marginBottom: "0.375rem" }}>
-            Local Storage Folder Path
-          </label>
+            {tl("Local Storage Folder Path")} </label>
           <div style={{ position: "relative" }}>
             <Folder size={14} style={{
               position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)",
@@ -208,12 +198,10 @@ export function LocalBackupSettingsCard({
                 color: "var(--color-text)",
                 outline: "none",
               }}
-              placeholder="e.g. backups/local"
+              placeholder={tl("e.g. backups/local")}
             />
           </div>
-          <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: "0.25rem", margin: "0.25rem 0 0" }}>
-            Platform-safe directory. Supports absolute paths (e.g. D:\SchoolBackups).
-          </p>
+          <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", marginTop: "0.25rem", margin: "0.25rem 0 0" }}>{tl("Platform-safe directory. Supports absolute paths (e.g. D:\\SchoolBackups).")}</p>
         </div>
 
         {/* Action Button */}
@@ -228,12 +216,10 @@ export function LocalBackupSettingsCard({
           {savedSuccess ? (
             <span style={{ fontSize: "0.75rem", color: "var(--color-success)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
               <CheckCircle2 size={14} />
-              Settings saved successfully
-            </span>
+              {tl("Settings saved successfully")} </span>
           ) : (
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-              Applied to all future backup runs
-            </span>
+              {tl("Applied to all future backup runs")} </span>
           )}
 
           <Button
@@ -242,8 +228,7 @@ export function LocalBackupSettingsCard({
             icon={<Save size={14} />}
             isLoading={isSaving}
           >
-            Save Settings
-          </Button>
+            {tl("Save Settings")} </Button>
         </div>
       </form>
     </div>

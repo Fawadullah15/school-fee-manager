@@ -212,6 +212,12 @@ def test_bulk_parent_dedupes_siblings_and_skips_bad_phone(client, world):
     r = client.post("/api/v1/parent-portal/login",
                     json={"phone": slip["username"], "pin": slip["pin"]})
     assert r.status_code == 200, r.text
+    assert r.json()["must_change_pin"] is True
+    r = client.post("/api/v1/parent/change-pin",
+                    headers={"Authorization": f"Bearer {r.json()['access_token']}"},
+                    json={"current_pin": slip["pin"], "new_pin": "112233",
+                          "confirm_pin": "112233"})
+    assert r.status_code == 200, r.text
     token = r.json()["access_token"]
     r = client.get("/api/v1/parent-portal/children",
                    headers={"Authorization": f"Bearer {token}"})

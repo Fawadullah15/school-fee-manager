@@ -167,6 +167,8 @@ class IdCardBulkPrintRequest(BaseModel):
     # (profiles are created on demand for people who have none yet).
     ids: List[int] = Field(default_factory=list)
     valid_until: Optional[str] = Field(None, pattern=DATE_PATTERN)
+    # PDF label language: "en" (default) or "ur"; invalid -> English.
+    lang: str = "en"
 
 
 # ---------------------------------------------------------------------------

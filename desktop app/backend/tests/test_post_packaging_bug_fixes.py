@@ -66,8 +66,8 @@ def test_issue1_initial_school_setup_bootstrap_and_lockdown():
     bootstrap_payload = {
         "name": "Principal Administrator",
         "username": "admin",
-        "pin": "1234",
-        "confirm_pin": "1234",
+        "pin": "123456",
+        "confirm_pin": "123456",
     }
     b_res = client.post("/api/v1/auth/bootstrap-admin", json=bootstrap_payload)
     assert b_res.status_code == 200
@@ -102,15 +102,15 @@ def test_issue1_initial_school_setup_bootstrap_and_lockdown():
     abuse_res = client.post("/api/v1/auth/bootstrap-admin", json={
         "name": "Attacker",
         "username": "hacker",
-        "pin": "9999",
-        "confirm_pin": "9999",
+        "pin": "999999",
+        "confirm_pin": "999999",
     })
     assert abuse_res.status_code == 400
     err_text = str(abuse_res.json())
     assert "already initialized" in err_text.lower()
 
     # 7. Normal login with the bootstrapped credentials works
-    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "1234"})
+    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "123456"})
     assert login_res.status_code == 200
     assert login_res.json()["user"]["username"] == "admin"
 
@@ -123,7 +123,7 @@ def test_issue2_sms_dues_page_size_and_student_query():
     3. Works for both Administrator and Cashier roles.
     """
     # Login as admin
-    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "1234"})
+    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "123456"})
     token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
@@ -147,16 +147,20 @@ def test_issue2_sms_dues_page_size_and_student_query():
     cashier_create = client.post("/api/v1/users", json={
         "name": "Front Desk Cashier",
         "username": "cashier1",
-        "pin": "5678",
-        "confirm_pin": "5678",
+        "pin": "567890",
+        "confirm_pin": "567890",
         "role": "Cashier",
     }, headers=headers)
     assert cashier_create.status_code == 201
 
     # Login as cashier
-    cashier_login = client.post("/api/v1/auth/login", json={"username": "cashier1", "pin": "5678"})
-    cashier_token = cashier_login.json()["access_token"]
-    cashier_headers = {"Authorization": f"Bearer {cashier_token}"}
+    cashier_login = client.post("/api/v1/auth/login", json={"username": "cashier1", "pin": "567890"})
+    assert cashier_login.json()["user"]["must_change_pin"] is True
+    changed = client.post("/api/v1/auth/change-pin",
+        json={"current_pin": "567890", "new_pin": "567891", "confirm_pin": "567891"},
+        headers={"Authorization": f"Bearer {cashier_login.json()['access_token']}"})
+    assert changed.status_code == 200, changed.text
+    cashier_headers = {"Authorization": f"Bearer {changed.json()['access_token']}"}
 
     # Verify cashier can also query student dues at the cap
     cashier_dues = client.get("/api/v1/dues/students?page_size=200", headers=cashier_headers)
@@ -170,7 +174,7 @@ def test_issue3_student_search_and_filtering():
     2. Search by student ID, first name, last name, father name.
     3. Verify correct filtering and search results.
     """
-    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "1234"})
+    login_res = client.post("/api/v1/auth/login", json={"username": "admin", "pin": "123456"})
     headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
 
     # Create test students

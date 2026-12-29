@@ -12,11 +12,13 @@ import { useToast } from "@/components/ui/Toast";
 import {
   getStaffAttendanceDay, getStaffAttendanceMonthly, markStaffAttendance,
 } from "@/lib/phase6b-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px]";
 const STATUSES = ["Present", "Absent", "Leave", "Late", "Half Day"];
 
 export default function StaffAttendancePage() {
+  const { tl } = useLanguage();
   const { success, error } = useToast();
   const today = new Date().toISOString().slice(0, 10);
   const [date, setDate] = useState(today);
@@ -34,10 +36,10 @@ export default function StaffAttendancePage() {
       setCounts(data.counts || {});
       const next: Record<number, string> = {};
       (data.staff || []).forEach((s: any) => {
-        next[s.staff_id] = s.status || "Present";
+        next[s.staff_id] = s.status || tl("Present");
       });
       setStatusById(next);
-    } catch { error("Could not load staff attendance"); }
+    } catch { error(tl("Could not load staff attendance")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
 
@@ -45,7 +47,7 @@ export default function StaffAttendancePage() {
     try {
       const data = await getStaffAttendanceMonthly(month);
       setSummary(data.staff || []);
-    } catch { error("Could not load monthly summary"); }
+    } catch { error(tl("Could not load monthly summary")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month]);
 
@@ -59,15 +61,15 @@ export default function StaffAttendancePage() {
         attendance_date: date,
         entries: roster.map((s) => ({
           staff_id: s.staff_id,
-          status: statusById[s.staff_id] || "Present",
+          status: statusById[s.staff_id] || tl("Present"),
         })),
       });
-      success("Staff attendance saved");
+      success(tl("Staff attendance saved"));
       loadDay();
       setMonth(date.slice(0, 7));
       loadMonth();
     } catch (err: any) {
-      error(err?.message || "Could not save staff attendance");
+      error(err?.message || tl("Could not save staff attendance"));
     }
     setBusy(false);
   };
@@ -76,35 +78,27 @@ export default function StaffAttendancePage() {
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <div>
-          <h1 className="text-2xl font-bold">Staff Attendance</h1>
-          <p className="text-sm text-gray-500">
-            Mark daily attendance for teachers and staff, and see the
-            monthly summary below.
-          </p>
+          <h1 className="text-2xl font-bold">{tl("Staff Attendance")}</h1>
+          <p className="text-sm text-gray-500">{tl("Mark daily attendance for teachers and staff, and see the monthly summary below.")}</p>
         </div>
 
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="text-sm">Date
-            <input type="date" className={inputCls} value={date}
+          <label className="text-sm">{tl("Date")} <input type="date" className={inputCls} value={date}
               onChange={(e) => setDate(e.target.value)} />
           </label>
           <Button onClick={save} disabled={busy || !roster.length}>
-            Save attendance
-          </Button>
+            {tl("Save attendance")} </Button>
           <span className="text-sm text-gray-600">
-            Present {counts.Present || 0} · Absent {counts.Absent || 0} ·
-            Leave {counts.Leave || 0} · Late {counts.Late || 0} ·
-            Half Day {counts["Half Day"] || 0} ·
-            Unmarked {counts.Unmarked || 0}
+            {tl("Present")} {counts.Present || 0}  {tl("· Absent")} {counts.Absent || 0}  {tl("· Leave")} {counts.Leave || 0}  {tl("· Late")} {counts.Late || 0}  {tl("· Half Day")} {counts["Half Day"] || 0}{' '}{tl("· Unmarked")}{' '}{counts.Unmarked || 0}
           </span>
         </div>
 
         <div className="overflow-x-auto border rounded bg-white">
           <table className="w-full text-sm">
             <thead><tr className="text-left border-b">
-              <th className="p-3">Staff</th>
-              <th className="p-3">Designation</th>
-              <th className="p-3">Status</th>
+              <th className="p-3">{tl("Staff")}</th>
+              <th className="p-3">{tl("Designation")}</th>
+              <th className="p-3">{tl("Status")}</th>
             </tr></thead>
             <tbody>
               {roster.map((member) => (
@@ -124,7 +118,7 @@ export default function StaffAttendancePage() {
                           onClick={() => setStatusById({
                             ...statusById, [member.staff_id]: status,
                           })}>
-                          {status}
+                          {tl(String(status ?? ""))}
                         </button>
                       ))}
                     </div>
@@ -132,18 +126,15 @@ export default function StaffAttendancePage() {
                 </tr>
               ))}
               {!roster.length && (
-                <tr><td className="p-4" colSpan={3}>
-                  No active staff found. Add staff in Payroll first.
-                </td></tr>
+                <tr><td className="p-4" colSpan={3}>{tl("No active staff found. Add staff in Payroll first.")}</td></tr>
               )}
             </tbody>
           </table>
         </div>
 
         <div className="flex flex-wrap gap-3 items-end">
-          <h2 className="text-lg font-semibold">Monthly summary</h2>
-          <label className="text-sm">Month
-            <input type="month" className={inputCls} value={month}
+          <h2 className="text-lg font-semibold">{tl("Monthly summary")}</h2>
+          <label className="text-sm">{tl("Month")} <input type="month" className={inputCls} value={month}
               onChange={(e) => setMonth(e.target.value)} />
           </label>
         </div>
@@ -151,21 +142,21 @@ export default function StaffAttendancePage() {
         <div className="overflow-x-auto border rounded bg-white">
           <table className="w-full text-sm">
             <thead><tr className="text-left border-b">
-              <th className="p-3">Staff</th>
-              <th className="p-3">Present</th>
-              <th className="p-3">Absent</th>
-              <th className="p-3">Leave</th>
-              <th className="p-3">Late</th>
-              <th className="p-3">Half Day</th>
-              <th className="p-3">Marked days</th>
-              <th className="p-3">Attendance %</th>
+              <th className="p-3">{tl("Staff")}</th>
+              <th className="p-3">{tl("Present")}</th>
+              <th className="p-3">{tl("Absent")}</th>
+              <th className="p-3">{tl("Leave")}</th>
+              <th className="p-3">{tl("Late")}</th>
+              <th className="p-3">{tl("Half Day")}</th>
+              <th className="p-3">{tl("Marked days")}</th>
+              <th className="p-3">{tl("Attendance %")}</th>
             </tr></thead>
             <tbody>
               {summary.map((row) => (
                 <tr key={row.staff_id} className="border-b">
                   <td className="p-3 font-medium">{row.name}
                     <div className="text-gray-500 font-normal">
-                      {row.designation}
+                      {tl(String(row.designation ?? ""))}
                     </div>
                   </td>
                   <td className="p-3">{row.present}</td>
@@ -182,8 +173,7 @@ export default function StaffAttendancePage() {
               ))}
               {!summary.length && (
                 <tr><td className="p-4" colSpan={8}>
-                  No staff attendance for this month.
-                </td></tr>
+                  {tl("No staff attendance for this month.")} </td></tr>
               )}
             </tbody>
           </table>

@@ -8,6 +8,7 @@ import { getStudentDues, bulkDispatchSMS, getAvailableClasses } from "@/lib/api"
 import { SMSTemplate, SMSBulkDispatchItem } from "@/types/sms";
 import { StudentDuesItem } from "@/types/dues";
 import { Send, Users, AlertCircle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface BulkSMSDispatchModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { tl } = useLanguage();
   const [targetType, setTargetType] = useState<"overdue" | "class">("overdue");
   const [selectedClass, setSelectedClass] = useState<string>("All");
   const [availableClasses, setAvailableClasses] = useState<string[]>([]);
@@ -46,24 +48,25 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
 
       const eligible = duesRes.items.filter((s: StudentDuesItem) => s.guardian_phone && s.outstanding_balance > 0);
       if (eligible.length === 0) {
-        toastError("No Recipients Found", "No eligible students with valid phone numbers and outstanding dues found.");
+        toastError(tl("No Recipients Found"), tl("No eligible students with valid phone numbers and outstanding dues found."));
         return;
       }
 
       const tpl = templates.find((t) => t.id === selectedTemplateId) || templates[0];
-      const templateText = tpl?.body_template || "Dear Parent, fee dues of Rs. {outstanding_amount} for {student_name} are due. {school_name}";
+      const templateText = tpl?.body_template || tl("Dear Parent, fee dues of Rs. {outstanding_amount} for {student_name} are due. {school_name}");
 
       const messages: SMSBulkDispatchItem[] = eligible.map((s: StudentDuesItem) => {
         let msg = templateText;
         msg = msg.replaceAll("{student_name}", s.student_name);
         msg = msg.replaceAll("{class_name}", s.class_name);
         msg = msg.replaceAll("{outstanding_amount}", s.formatted_total_outstanding);
-        msg = msg.replaceAll("{school_name}", "The City Grammar School");
+        msg = msg.replaceAll("{school_name}",
+          (typeof window !== "undefined" && localStorage.getItem("sfm_school_name")) || "");
 
         return {
           recipient: s.guardian_phone!,
           message: msg,
-          message_type: tpl?.name || "Fee Reminder",
+          message_type: tpl?.name || tl("Fee Reminder"),
           related_entity_type: "student",
           related_entity_id: s.student_id,
           idempotency_key: `BULK_${s.student_id}_${new Date().toISOString().slice(0, 7)}`,
@@ -71,11 +74,11 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
       });
 
       const res = await bulkDispatchSMS(messages);
-      success("Batch Dispatched", res.message);
+      success(tl("Batch Dispatched"), res.message);
       onSuccess();
       onClose();
     } catch (err: any) {
-      toastError("Dispatch Error", err?.message || "Failed to dispatch bulk SMS.");
+      toastError(tl("Dispatch Error"), err?.message || tl("Failed to dispatch bulk SMS."));
     } finally {
       setIsDispatching(false);
     }
@@ -85,19 +88,16 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Batch SMS Reminder Dispatch"
+      title={tl("Batch SMS Reminder Dispatch")}
       maxWidth="500px"
     >
       <form onSubmit={handleDispatch} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-        <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-          Queue automated SMS fee reminders for parents with outstanding dues.
-        </div>
+        <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>{tl("Queue automated SMS fee reminders for parents with outstanding dues.")}</div>
 
         {/* Target Selector */}
         <div>
           <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-            Target Audience
-          </label>
+            {tl("Target Audience")} </label>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <button
               type="button"
@@ -114,8 +114,7 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
                 cursor: "pointer",
               }}
             >
-              All Overdue Students
-            </button>
+              {tl("All Overdue Students")} </button>
             <button
               type="button"
               onClick={() => setTargetType("class")}
@@ -131,8 +130,7 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
                 cursor: "pointer",
               }}
             >
-              Specific Class
-            </button>
+              {tl("Specific Class")} </button>
           </div>
         </div>
 
@@ -140,8 +138,7 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
         {targetType === "class" && (
           <div>
             <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-              Select Class
-            </label>
+              {tl("Select Class")} </label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
@@ -154,10 +151,10 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
                 backgroundColor: "#FFFFFF",
               }}
             >
-              <option value="All">All Classes</option>
+              <option value="All">{tl("All Classes")}</option>
               {availableClasses.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {tl(String(c ?? ""))}
                 </option>
               ))}
             </select>
@@ -167,8 +164,7 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
         {/* Template Selector */}
         <div>
           <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-            Message Template
-          </label>
+            {tl("Message Template")} </label>
           <select
             value={selectedTemplateId}
             onChange={(e) => setSelectedTemplateId(Number(e.target.value))}
@@ -204,16 +200,15 @@ export const BulkSMSDispatchModal: React.FC<BulkSMSDispatchModalProps> = ({
           }}
         >
           <AlertCircle size={15} />
-          <span>Messages will be queued in the background. Duplicate messages for this month will be automatically prevented.</span>
+          <span>{tl("Messages will be queued in the background. Duplicate messages for this month will be automatically prevented.")}</span>
         </div>
 
         {/* Actions */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
           <Button type="button" variant="outline" size="md" onClick={onClose} disabled={isDispatching}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button type="submit" variant="primary" size="md" icon={<Send size={14} />} disabled={isDispatching}>
-            {isDispatching ? "Queuing Messages..." : "Queue Batch Reminders"}
+            {isDispatching ? tl("Queuing Messages...") : tl("Queue Batch Reminders")}
           </Button>
         </div>
       </form>

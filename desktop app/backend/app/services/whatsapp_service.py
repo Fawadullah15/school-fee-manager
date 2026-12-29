@@ -1,3 +1,4 @@
+from backend.app.core.money import D
 import json
 import logging
 from datetime import datetime, timezone
@@ -36,12 +37,17 @@ class WhatsAppService:
     # 1. Configuration & Settings Persistence
     # ==========================================
     @staticmethod
+    def _key(db):
+        from backend.app.db.tenancy import scoped_setting_key
+        return scoped_setting_key(db, WHATSAPP_SETTINGS_KEY)
+
+    @staticmethod
     def get_settings(db: Session) -> WhatsAppSettings:
         """
         Retrieves the persistent WhatsApp settings from system_settings.
         """
         try:
-            setting = db.query(SystemSetting).filter(SystemSetting.key == WHATSAPP_SETTINGS_KEY).first()
+            setting = db.query(SystemSetting).filter(SystemSetting.key == WhatsAppService._key(db)).first()
             if not setting or not setting.value:
                 default_settings = WhatsAppSettings()
                 WhatsAppService._save_settings(db, default_settings)
@@ -71,10 +77,10 @@ class WhatsAppService:
 
     @staticmethod
     def _save_settings(db: Session, settings_obj: WhatsAppSettings) -> None:
-        setting = db.query(SystemSetting).filter(SystemSetting.key == WHATSAPP_SETTINGS_KEY).first()
+        setting = db.query(SystemSetting).filter(SystemSetting.key == WhatsAppService._key(db)).first()
         if not setting:
             setting = SystemSetting(
-                key=WHATSAPP_SETTINGS_KEY,
+                key=WhatsAppService._key(db),
                 value=json.dumps(settings_obj.model_dump()),
                 updated_at=datetime.now(timezone.utc),
             )
@@ -113,9 +119,9 @@ class WhatsAppService:
         - {school_name}
         """
         # Formatted numbers with thousand separators
-        fmt_total = f"{total_fee:,.0f}" if total_fee.is_integer() else f"{total_fee:,.2f}"
-        fmt_paid = f"{paid_amount:,.0f}" if paid_amount.is_integer() else f"{paid_amount:,.2f}"
-        fmt_remaining = f"{remaining_amount:,.0f}" if remaining_amount.is_integer() else f"{remaining_amount:,.2f}"
+        fmt_total = f"{D(total_fee):,.0f}" if D(total_fee) == int(D(total_fee)) else f"{D(total_fee):,.2f}"
+        fmt_paid = f"{D(paid_amount):,.0f}" if D(paid_amount) == int(D(paid_amount)) else f"{D(paid_amount):,.2f}"
+        fmt_remaining = f"{D(remaining_amount):,.0f}" if D(remaining_amount) == int(D(remaining_amount)) else f"{D(remaining_amount):,.2f}"
 
         replacements = {
             "{student_name}": student_name or "Student",

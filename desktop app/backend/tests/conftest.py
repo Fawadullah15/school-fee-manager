@@ -124,6 +124,69 @@ def viewer_headers(db):
     return {"Authorization": f"Bearer {token}"}
 
 
+_isolation_snapshot = {}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def isolate_test_module(setup_test_database):
+    """
+    Per-module isolation (Phase 4 stream F).
+
+    All test modules share one SQLite database and one app object, so
+    rows/settings/overrides left by an earlier module leaked into later
+    ones and the suite only passed in CI's hand-picked file order.
+    Example: test_dues creates custom fee heads before any
+    GET /fee-heads, so FeeHeadService.seed_defaults() (seed only when
+    the table is empty) never created the 8 default heads and
+    test_fee_generation/test_fee_structures found no "Tuition Fee".
+
+    Each module therefore starts from the same state a fresh data dir
+    gives it: every table emptied (ids reset), default school
+    re-seeded, settings/environment/dependency-overrides restored to
+    their session-start values. Tests inside a module still share
+    state in file order, exactly as written.
+    """
+    import copy
+    import os
+
+    from sqlalchemy import text
+
+    if not _isolation_snapshot:
+        _isolation_snapshot["settings"] = copy.deepcopy(settings.__dict__)
+        _isolation_snapshot["environ"] = dict(os.environ)
+        _isolation_snapshot["overrides"] = dict(app.dependency_overrides)
+
+    # Restore process-global state mutated by earlier modules.
+    settings.__dict__.clear()
+    settings.__dict__.update(copy.deepcopy(_isolation_snapshot["settings"]))
+    settings.ENVIRONMENT = "test"
+    os.environ.clear()
+    os.environ.update(_isolation_snapshot["environ"])
+    app.dependency_overrides.clear()
+    app.dependency_overrides.update(_isolation_snapshot["overrides"])
+
+    # Empty every application table (alembic_version is not in the
+    # metadata and keeps the schema revision). Raw SQL bypasses the
+    # tenancy ORM filters, so rows of every school are removed.
+    is_sqlite = engine.dialect.name == "sqlite"
+    with engine.begin() as conn:
+        if is_sqlite:
+            conn.execute(text("PRAGMA foreign_keys=OFF"))
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(table.delete())
+        if is_sqlite:
+            conn.execute(text(
+                "DELETE FROM sqlite_sequence WHERE name != 'alembic_version'"))
+            conn.execute(text("PRAGMA foreign_keys=ON"))
+
+    # Re-run init_db so the module sees exactly a fresh data dir:
+    # default school, expense categories, academic year, settings.
+    from backend.app.db.session import init_db
+
+    init_db()
+    yield
+
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database():
     """

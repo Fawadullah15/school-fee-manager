@@ -7,6 +7,7 @@ import {
   getAvailableClasses, getAttendanceDay, markAttendance,
   getAttendanceMonthly, getAbsentList,
 } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const STATUSES = ["Present", "Absent", "Leave"] as const;
 type Status = (typeof STATUSES)[number];
@@ -17,6 +18,7 @@ const STATUS_STYLE: Record<Status, React.CSSProperties> = {
 };
 
 export default function AttendancePage() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const today = new Date().toISOString().slice(0, 10);
   const [classes, setClasses] = useState<string[]>([]);
@@ -33,7 +35,7 @@ export default function AttendancePage() {
     getAvailableClasses().then((c) => {
       setClasses(c);
       if (c.length) setClassName(c[0]);
-    }).catch(() => error("Could not load classes"));
+    }).catch(() => error(tl("Could not load classes")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -49,7 +51,7 @@ export default function AttendancePage() {
       setMonthly(await getAttendanceMonthly(className, date.slice(0, 7)));
       const ab = await getAbsentList(date, className);
       setAbsent(ab.students || []);
-    } catch { error("Could not load attendance"); }
+    } catch { error(tl("Could not load attendance")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [className, date]);
 
@@ -64,7 +66,7 @@ export default function AttendancePage() {
 
   const save = async () => {
     if (liveCounts.Unmarked > 0) {
-      error(`Mark all students first — ${liveCounts.Unmarked} still unmarked. Use “Mark all Present” if everyone is present.`);
+      error(tlf("Mark all students first — {0} still unmarked. Use “Mark all Present” if everyone is present.", liveCounts.Unmarked));
       return;
     }
     setBusy(true);
@@ -76,10 +78,10 @@ export default function AttendancePage() {
         class_name: className, attendance_date: date, entries,
       });
       setCounts(res.counts);
-      success(`Attendance saved for ${res.saved} students`);
+      success(tlf("Attendance saved for {0} students", res.saved));
       await load();
     } catch (e: any) {
-      error(e?.message || "Could not save attendance");
+      error(e?.message || tl("Could not save attendance"));
     } finally {
       setBusy(false);
     }
@@ -88,38 +90,34 @@ export default function AttendancePage() {
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Daily Attendance</h1>
+        <h1 className="text-2xl font-bold">{tl("Daily Attendance")}</h1>
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="text-sm">Class
-            <select className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
+          <label className="text-sm">{tl("Class")} <select className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
               value={className} onChange={(e) => setClassName(e.target.value)}>
-              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+              {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
             </select>
           </label>
-          <label className="text-sm">Date
-            <input type="date" className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
+          <label className="text-sm">{tl("Date")} <input type="date" className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
               value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <Button variant="secondary" disabled={busy || !students.length}
             onClick={() => setMarks(Object.fromEntries(
               students.map((s) => [s.id, "Present"])))}>
-            Mark all Present
-          </Button>
+            {tl("Mark all Present")} </Button>
           <Button onClick={save} isLoading={busy}
             disabled={busy || !students.length || liveCounts.Unmarked > 0}>
-            {busy ? "Saving…" : "Save Attendance"}
+            {busy ? tl("Saving…") : tl("Save Attendance")}
           </Button>
           <span className="text-sm" aria-live="polite">
-            Present {liveCounts.Present} · Absent {liveCounts.Absent} ·
-            Leave {liveCounts.Leave} · Unmarked {liveCounts.Unmarked}
+            {tl("Present")} {liveCounts.Present}  {tl("· Absent")} {liveCounts.Absent}  {tl("· Leave")} {liveCounts.Leave} · {tl("Unmarked")} {liveCounts.Unmarked}
           </span>
         </div>
 
         <div className="overflow-x-auto border rounded">
           <table className="w-full text-sm" style={{ minWidth: 0 }}>
             <thead><tr className="text-left border-b">
-              <th className="p-3">Student</th><th className="p-3">ID</th>
-              <th className="p-3">Status</th>
+              <th className="p-3">{tl("Student")}</th><th className="p-3">{tl("ID")}</th>
+              <th className="p-3">{tl("Status")}</th>
             </tr></thead>
             <tbody>
               {students.map((s) => (
@@ -136,7 +134,7 @@ export default function AttendancePage() {
                             onClick={() => setMarks((prev) => ({ ...prev, [s.id]: st }))}
                             className="px-3 py-2 rounded border min-h-[44px]"
                             style={{ paddingInline: "0.65rem", ...(selected ? STATUS_STYLE[st] : {}) }}>
-                            {selected ? "✓ " : ""}{st}
+                            {selected ? "✓ " : ""}{tl(String(st ?? ""))}
                           </button>
                         );
                       })}
@@ -145,7 +143,7 @@ export default function AttendancePage() {
                 </tr>
               ))}
               {!students.length && (
-                <tr><td className="p-3" colSpan={3}>No active students in this class.</td></tr>
+                <tr><td className="p-3" colSpan={3}>{tl("No active students in this class.")}</td></tr>
               )}
             </tbody>
           </table>
@@ -154,8 +152,7 @@ export default function AttendancePage() {
         {absent.length > 0 && (
           <section>
             <h2 className="text-lg font-semibold mb-2">
-              Absent today — WhatsApp follow-up
-            </h2>
+              {tl("Absent today — WhatsApp follow-up")} </h2>
             <ul className="space-y-2">
               {absent.map((s) => (
                 <li key={s.id} className="flex flex-wrap gap-3 items-center">
@@ -163,9 +160,8 @@ export default function AttendancePage() {
                   {s.whatsapp_link ? (
                     <a className="text-green-700 underline" target="_blank"
                        rel="noreferrer" href={s.whatsapp_link}>
-                      Send WhatsApp message
-                    </a>
-                  ) : <span className="text-sm">No valid guardian number</span>}
+                      {tl("Send WhatsApp message")} </a>
+                  ) : <span className="text-sm">{tl("No valid guardian number")}</span>}
                 </li>
               ))}
             </ul>
@@ -174,15 +170,13 @@ export default function AttendancePage() {
 
         {monthly && (
           <section>
-            <h2 className="text-lg font-semibold mb-2">
-              Monthly summary — {monthly.month} ({monthly.school_days} school days)
-            </h2>
+            <h2 className="text-lg font-semibold mb-2">{tl("Monthly summary —")}{' '}{tl(String(monthly.month ?? ""))} ({monthly.school_days}{' '}{tl("school days)")}</h2>
             <div className="overflow-x-auto border rounded">
               <table className="w-full text-sm">
                 <thead><tr className="text-left border-b">
-                  <th className="p-3">Student</th><th className="p-3">Present</th>
-                  <th className="p-3">Absent</th><th className="p-3">Leave</th>
-                  <th className="p-3">Attendance %</th>
+                  <th className="p-3">{tl("Student")}</th><th className="p-3">{tl("Present")}</th>
+                  <th className="p-3">{tl("Absent")}</th><th className="p-3">{tl("Leave")}</th>
+                  <th className="p-3">{tl("Attendance %")}</th>
                 </tr></thead>
                 <tbody>
                   {(monthly.students || []).map((s: any) => (

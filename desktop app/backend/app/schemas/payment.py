@@ -269,6 +269,7 @@ class BulkReceiptsRequest(BaseModel):
     preset: Optional[str] = Field(None, description="Date preset: today, this_week, this_month, all")
     search: Optional[str] = Field(None, description="Search term for student name, ID, or receipt number")
     sort_by: Optional[str] = Field("date_desc", description="Sort by: date_desc, date_asc, student_name, receipt_number, class")
+    lang: str = Field("en", description="PDF label language: en|ur, invalid -> en")
 
 
 class BulkPaymentReceiptsResponse(BaseModel):

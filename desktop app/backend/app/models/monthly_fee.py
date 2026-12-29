@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 from sqlalchemy import (
     Column,
     Integer,
@@ -33,9 +34,9 @@ class FeeGenerationBatch(TenantMixin, Base):
     already_existed = Column(Integer, default=0, nullable=False)
     exceptions_count = Column(Integer, default=0, nullable=False)
     
-    total_current_amount = Column(Float, default=0.0, nullable=False)
-    total_arrears_amount = Column(Float, default=0.0, nullable=False)
-    total_due_amount = Column(Float, default=0.0, nullable=False)
+    total_current_amount = Column(Money, default=0, nullable=False)
+    total_arrears_amount = Column(Money, default=0, nullable=False)
+    total_due_amount = Column(Money, default=0, nullable=False)
     
     status = Column(String(30), default="Completed", nullable=False)
     remarks = Column(Text, nullable=True)
@@ -76,15 +77,15 @@ class MonthlyFee(TenantMixin, Base):
     due_date = Column(String(20), nullable=True)      # ISO Date YYYY-MM-DD
     
     # Financial Snapshots
-    current_amount = Column(Float, default=0.0, nullable=False)    # Sum of itemized fee heads for current month
-    previous_arrears = Column(Float, default=0.0, nullable=False)  # Unpaid balance from prior months
-    late_fee = Column(Float, default=0.0, nullable=False)          # Accrued late fee / penalty
-    total_due = Column(Float, default=0.0, nullable=False)         # current_amount + previous_arrears + late_fee
-    paid_amount = Column(Float, default=0.0, nullable=False)       # Recorded payments
+    current_amount = Column(Money, default=0, nullable=False)    # Sum of itemized fee heads for current month
+    previous_arrears = Column(Money, default=0, nullable=False)  # Unpaid balance from prior months
+    late_fee = Column(Money, default=0, nullable=False)          # Accrued late fee / penalty
+    total_due = Column(Money, default=0, nullable=False)         # current_amount + previous_arrears + late_fee
+    paid_amount = Column(Money, default=0, nullable=False)       # Recorded payments
     
     # Penalty Waiver
     is_penalty_waived = Column(Boolean, default=False, nullable=False) # Penalty waived by authorized staff
-    waived_late_fee = Column(Float, default=0.0, nullable=False)      # Amount of penalty waived
+    waived_late_fee = Column(Money, default=0, nullable=False)      # Amount of penalty waived
     penalty_waived_reason = Column(String(255), nullable=True)        # Waiver explanation
     penalty_waived_by = Column(
         Integer,
@@ -164,9 +165,9 @@ class MonthlyFeeItem(TenantMixin, Base):
     head_name = Column(String(100), nullable=False)   # Snapshot of Fee Head name at generation
     fee_type = Column(String(30), nullable=False)     # Snapshot: Recurring, One-Time, Optional
     
-    amount = Column(Float, default=0.0, nullable=False)            # Base class structure amount
-    concession_amount = Column(Float, default=0.0, nullable=False) # Discount amount applied
-    final_amount = Column(Float, default=0.0, nullable=False)      # Payable: amount - concession_amount
+    amount = Column(Money, default=0, nullable=False)            # Base class structure amount
+    concession_amount = Column(Money, default=0, nullable=False) # Discount amount applied
+    final_amount = Column(Money, default=0, nullable=False)      # Payable: amount - concession_amount
 
     created_at = Column(
         DateTime,

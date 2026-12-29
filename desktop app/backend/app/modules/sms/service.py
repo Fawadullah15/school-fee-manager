@@ -35,10 +35,14 @@ class SMSService:
         self.adapter = GSMModemAdapter()
 
     # ==========================================
-    # 1. Settings
+    # 1. Settings (per school: "<base>:<school_id>", school 1 = legacy)
     # ==========================================
+    def _key(self, db):
+        from backend.app.db.tenancy import scoped_setting_key
+        return scoped_setting_key(db, SETTINGS_KEY)
+
     def get_settings(self, db: Session) -> SMSSettings:
-        setting = db.query(SystemSetting).filter(SystemSetting.key == SETTINGS_KEY).first()
+        setting = db.query(SystemSetting).filter(SystemSetting.key == self._key(db)).first()
         if not setting or not setting.value:
             default_settings = SMSSettings()
             self._save_settings(db, default_settings.model_dump())
@@ -63,14 +67,14 @@ class SMSService:
 
     def _save_settings(self, db: Session, settings_dict: Dict[str, Any]):
         import json
-        setting = db.query(SystemSetting).filter(SystemSetting.key == SETTINGS_KEY).first()
+        setting = db.query(SystemSetting).filter(SystemSetting.key == self._key(db)).first()
         val_str = json.dumps(settings_dict)
         if setting:
             setting.value = val_str
             setting.updated_at = datetime.now(timezone.utc)
         else:
             setting = SystemSetting(
-                key=SETTINGS_KEY,
+                key=self._key(db),
                 value=val_str,
             )
             db.add(setting)

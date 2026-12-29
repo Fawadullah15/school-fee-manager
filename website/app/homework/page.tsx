@@ -20,7 +20,7 @@ const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function HomeworkPage() {
   const { success, error } = useToast();
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
   const today = new Date().toISOString().slice(0, 10);
   const [classes, setClasses] = useState<string[]>([]);
   const [entries, setEntries] = useState<any[]>([]);
@@ -37,7 +37,7 @@ export default function HomeworkPage() {
     try {
       setEntries(await getHomework(
         filterClass ? { class_name: filterClass } : undefined));
-    } catch { error("Could not load homework"); }
+    } catch { error(tl("Could not load homework")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterClass]);
 
@@ -45,7 +45,7 @@ export default function HomeworkPage() {
     getAvailableClasses().then((c) => {
       setClasses(c);
       if (c.length) setForm((f) => ({ ...f, class_name: f.class_name || c[0] }));
-    }).catch(() => error("Could not load classes"));
+    }).catch(() => error(tl("Could not load classes")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -79,7 +79,7 @@ export default function HomeworkPage() {
       success(t("homeworkSaved"));
       resetForm();
       load();
-    } catch { error("Could not save homework"); }
+    } catch { error(tl("Could not save homework")); }
     setBusy(false);
   };
 
@@ -102,7 +102,7 @@ export default function HomeworkPage() {
       success(t("homeworkDeleted"));
       if (editingId === entry.id) resetForm();
       load();
-    } catch { error("Could not delete homework"); }
+    } catch { error(tl("Could not delete homework")); }
   };
 
   return (
@@ -118,7 +118,7 @@ export default function HomeworkPage() {
             <label className="text-sm">{t("classLabel")}
               <select className={inputCls} required value={form.class_name}
                 onChange={(e) => setForm({ ...form, class_name: e.target.value })}>
-                {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+                {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
                 {!classes.length && <option value="">{t("loading")}</option>}
               </select>
             </label>
@@ -129,7 +129,7 @@ export default function HomeworkPage() {
             </label>
             <label className="text-sm">{t("subject")}
               <input className={inputCls} required value={form.subject}
-                placeholder="Mathematics"
+                placeholder={tl("Mathematics")}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })} />
             </label>
             <label className="text-sm">{t("titleLabel")} ({t("optional")})
@@ -175,7 +175,7 @@ export default function HomeworkPage() {
               value={filterClass}
               onChange={(e) => setFilterClass(e.target.value)}>
               <option value="">{t("allClasses")}</option>
-              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
+              {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
             </select>
           </label>
           <Button variant="outline" onClick={load}>{t("refresh")}</Button>

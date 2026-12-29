@@ -37,10 +37,11 @@ function ago(iso: string | null, ur: boolean): string {
 
 export const NotificationBell: React.FC = () => {
   const router = useRouter();
-  const { language } = useLanguage();
+  const { language , tl, tlf } = useLanguage();
   const ur = language === "ur";
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<any[]>([]);
+  const [itemsState, setItemsState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [unread, setUnread] = useState(0);
   const [sound, setSound] = useState(false);
   const prevUnread = useRef(0);
@@ -62,6 +63,7 @@ export const NotificationBell: React.FC = () => {
   }, []);
 
   const load = useCallback(async (withItems: boolean) => {
+    if (withItems) setItemsState((prev) => (prev === "ready" ? prev : "loading"));
     try {
       const c = await getUnreadCount("staff");
       const n = c.unread || 0;
@@ -69,8 +71,15 @@ export const NotificationBell: React.FC = () => {
           localStorage.getItem("sfm-notif-sound") === "1") beep();
       prevUnread.current = n;
       setUnread(n);
-      if (withItems) setItems(await getInbox("staff", { limit: 30 }));
-    } catch { /* offline / signed out: keep last state */ }
+      if (withItems) {
+        setItems(await getInbox("staff", { limit: 30 }));
+        setItemsState("ready");
+      }
+    } catch {
+      // Honest error in the panel (with retry) instead of silently
+      // showing an empty list that looks like "nothing happened".
+      if (withItems) setItemsState("error");
+    }
   }, [beep]);
 
   useEffect(() => {
@@ -116,8 +125,8 @@ export const NotificationBell: React.FC = () => {
 
   return (
     <div ref={boxRef} style={{ position: "relative" }}>
-      <button type="button" aria-label={ur ? "اطلاعات" : "Notifications"}
-        title={ur ? "اطلاعات" : "Notifications"}
+      <button type="button" aria-label={ur ? "اطلاعات" : tl("Notifications")}
+        title={ur ? "اطلاعات" : tl("Notifications")}
         onClick={() => { setOpen(!open); if (!open) load(true); }}
         style={{
           position: "relative", width: 44, height: 44, borderRadius: 999,
@@ -151,32 +160,59 @@ export const NotificationBell: React.FC = () => {
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px 10px" }}>
             <strong style={{ fontSize: 16, flex: 1 }}>
-              {ur ? "اطلاعات" : "Notifications"}
+              {ur ? "اطلاعات" : tl("Notifications")}
               {unread > 0 ? ` (${unread})` : ""}
             </strong>
             <button type="button" onClick={toggleSound}
-              aria-label={ur ? "آواز" : "Notification sound"}
-              title={sound ? (ur ? "آواز بند کریں" : "Sound on — tap to mute")
-                           : (ur ? "آواز چالو کریں" : "Sound off — tap to enable")}
-              style={{ width: 40, height: 40, borderRadius: 999, border: "1px solid #E5E7EB",
+              aria-label={ur ? "آواز" : tl("Notification sound")}
+              title={sound ? (ur ? "آواز بند کریں" : tl("Sound on — tap to mute"))
+                           : (ur ? "آواز چالو کریں" : tl("Sound off — tap to enable"))}
+              style={{ width: 44, height: 44, borderRadius: 999, border: "1px solid #E5E7EB",
                 background: "#F6F7F9", cursor: "pointer", display: "inline-flex",
                 alignItems: "center", justifyContent: "center" }}>
               {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
             {unread > 0 && (
               <button type="button" onClick={markAll}
-                style={{ minHeight: 40, borderRadius: 999, border: "none", cursor: "pointer",
-                  background: "#111827", color: "#fff", padding: "0 14px", fontWeight: 700,
+                style={{ minHeight: 44, borderRadius: 999, border: "none", cursor: "pointer",
+                  background: "var(--color-ink)", color: "var(--color-on-primary)", padding: "0 14px", fontWeight: 700,
                   display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-                <CheckCheck size={15} />{ur ? "سب پڑھا ہوا" : "Mark all read"}
+                <CheckCheck size={15} />{ur ? "سب پڑھا ہوا" : tl("Mark all read")}
               </button>
             )}
           </div>
 
-          {!items.length && (
+          {itemsState === "loading" && (
+            <div role="status" aria-label={ur ? "اطلاعات لوڈ ہو رہی ہیں" : tl("Loading notifications")}>
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="notif-skeleton-row skeleton-pulse" aria-hidden="true">
+                  <span className="notif-skeleton-dot" />
+                  <span style={{ flex: 1 }}>
+                    <span className="notif-skeleton-line" style={{ display: "block", width: "70%" }} />
+                    <span className="notif-skeleton-line" style={{ display: "block", width: "45%", marginTop: 7 }} />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {itemsState === "error" && (
+            <div role="alert" style={{ padding: "18px 12px", fontSize: 14 }}>
+              <p style={{ color: "var(--color-error)", margin: 0 }}>
+                {ur ? "اطلاعات لوڈ نہیں ہو سکیں۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔"
+                    : tl("Could not load notifications. Check your connection and try again.")}
+              </p>
+              <button type="button" onClick={() => load(true)}
+                style={{ marginTop: 10, minHeight: 44, borderRadius: 999, border: "none",
+                  cursor: "pointer", background: "var(--color-ink)",
+                  color: "var(--color-on-primary)", padding: "0 18px", fontWeight: 700 }}>
+                {ur ? "دوبارہ کوشش کریں" : tl("Retry")}
+              </button>
+            </div>
+          )}
+          {itemsState === "ready" && !items.length && (
             <p style={{ padding: "18px 12px", color: "#6B7280", fontSize: 14 }}>
               {ur ? "ابھی کوئی اطلاع نہیں۔ والدین کا پیغام، چھٹی کی درخواست یا فیس کی ادائیگی یہاں نظر آئے گی۔"
-                  : "Nothing yet. Parent messages, leave requests and fee payments will appear here."}
+                  : tl("Nothing yet. Parent messages, leave requests and fee payments will appear here.")}
             </p>
           )}
           {items.map((n) => (
@@ -216,7 +252,7 @@ export const NotificationBell: React.FC = () => {
             style={{ width: "100%", minHeight: 44, marginTop: 8, borderRadius: 999,
               border: "1px solid #E5E7EB", background: "#F6F7F9", cursor: "pointer",
               fontWeight: 700, fontSize: 14 }}>
-            {ur ? "تمام اطلاعات دیکھیں" : "See all notifications"}
+            {ur ? "تمام اطلاعات دیکھیں" : tl("See all notifications")}
           </button>
         </div>
       )}

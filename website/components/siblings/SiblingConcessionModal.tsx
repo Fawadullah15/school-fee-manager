@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/Select";
 import { StudentSiblingItem, SiblingConcessionPayload } from "@/types/sibling";
 import { formatCurrency, sanitizeText } from "@/lib/formatters";
 import { Sparkles, DollarSign, Percent, AlertCircle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface SiblingConcessionModalProps {
   isOpen: boolean;
@@ -24,13 +25,14 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
   onApplyConcession,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   const [concessionType, setConcessionType] = useState<"None" | "Fixed Amount" | "Percentage">("None");
   const [concessionValue, setConcessionValue] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (student && isOpen) {
-      const cType = (student.sibling_concession_type as any) || "None";
+      const cType = (student.sibling_concession_type as any) || tl("None");
       setConcessionType(cType);
       setConcessionValue(student.sibling_concession_value || 0);
       setErrorMsg(null);
@@ -55,16 +57,16 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
 
   const validate = () => {
     if (concessionValue < 0) {
-      setErrorMsg("Concession value cannot be negative.");
+      setErrorMsg(tl("Concession value cannot be negative."));
       return false;
     }
     if (concessionType === "Percentage" && concessionValue > 100) {
-      setErrorMsg("Concession percentage cannot exceed 100%.");
+      setErrorMsg(tl("Concession percentage cannot exceed 100%."));
       return false;
     }
     if (concessionType === "Fixed Amount" && concessionValue > regularFee) {
       setErrorMsg(
-        `Fixed concession (Rs. ${concessionValue.toLocaleString()}) cannot exceed student monthly fee (Rs. ${regularFee.toLocaleString()}).`
+        tlf("Fixed concession (Rs. {0}) cannot exceed student monthly fee (Rs. {1}).", concessionValue.toLocaleString(), regularFee.toLocaleString())
       );
       return false;
     }
@@ -84,7 +86,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to apply sibling concession.");
+      setErrorMsg(err.message || tl("Failed to apply sibling concession."));
     }
   };
 
@@ -95,18 +97,16 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Sparkles size={18} color="var(--color-primary)" />
-          <span>Sibling Fee Concession</span>
+          <span>{tl("Sibling Fee Concession")}</span>
         </div>
       }
       maxWidth="560px"
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", width: "100%" }}>
           <Button variant="outline" type="button" onClick={onClose} disabled={isLoading}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button variant="primary" type="button" onClick={handleSave} isLoading={isLoading}>
-            Apply Concession Rule
-          </Button>
+            {tl("Apply Concession Rule")} </Button>
         </div>
       }
     >
@@ -125,19 +125,18 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
         >
           <div>
             <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-              {sanitizeText(student.full_name) || "Student"}{" "}
+              {sanitizeText(student.full_name) || tl("Student")}{" "}
               <span style={{ fontSize: "0.8rem", fontWeight: 400, color: "var(--color-text-secondary)" }}>
                 ({sanitizeText(student.student_id)})
               </span>
             </div>
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-              Class: <strong>{sanitizeText(student.class_name)}{student.section ? `-${sanitizeText(student.section)}` : ""}</strong> • Father: {sanitizeText(student.father_name) || "—"}
+              {tl("Class:")} <strong>{sanitizeText(student.class_name)}{student.section ? `-${sanitizeText(student.section)}` : ""}</strong>  {tl("• Father:")} {sanitizeText(student.father_name) || "—"}
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-              Regular Monthly Fee
-            </div>
+              {tl("Regular Monthly Fee")} </div>
             <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "var(--color-text)" }}>
               {formatCurrency(regularFee)}
             </div>
@@ -167,8 +166,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
           <div>
             <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Concession Type
-            </label>
+              {tl("Concession Type")} </label>
             <Select
               value={concessionType}
               onChange={(e) => {
@@ -177,9 +175,9 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
                 if (val === "None") setConcessionValue(0);
               }}
               options={[
-                { label: "No Concession (Full Fee)", value: "None" },
-                { label: "Percentage Discount (%)", value: "Percentage" },
-                { label: "Fixed Amount Discount (Rs.)", value: "Fixed Amount" },
+                { label: tl("No Concession (Full Fee)"), value: "None" },
+                { label: tl("Percentage Discount (%)"), value: "Percentage" },
+                { label: tl("Fixed Amount Discount (Rs.)"), value: "Fixed Amount" },
               ]}
               disabled={isLoading}
             />
@@ -187,7 +185,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
 
           <div>
             <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              {concessionType === "Percentage" ? "Discount Percentage (%)" : "Discount Amount (PKR)"}
+              {concessionType === "Percentage" ? tl("Discount Percentage (%)") : tl("Discount Amount (PKR)")}
             </label>
             <Input
               type="number"
@@ -196,7 +194,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
                 setConcessionValue(Number(e.target.value) || 0);
                 if (errorMsg) setErrorMsg(null);
               }}
-              placeholder={concessionType === "Percentage" ? "e.g. 10" : "e.g. 500"}
+              placeholder={concessionType === "Percentage" ? tl("e.g. 10") : tl("e.g. 500")}
               disabled={concessionType === "None" || isLoading}
               leftIcon={
                 concessionType === "Percentage" ? (
@@ -220,8 +218,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
           }}
         >
           <div style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-text-secondary)", marginBottom: "0.75rem" }}>
-            Concession Financial Breakdown
-          </div>
+            {tl("Concession Financial Breakdown")} </div>
 
           <div
             style={{
@@ -233,7 +230,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
             }}
           >
             <div style={{ padding: "0.5rem", backgroundColor: "#F8FAFC", borderRadius: "var(--radius-xs)" }}>
-              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600, textTransform: "uppercase" }}>Regular Fee</div>
+              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600, textTransform: "uppercase" }}>{tl("Regular Fee")}</div>
               <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0F172A", marginTop: "2px" }}>
                 {formatCurrency(regularFee)}
               </div>
@@ -243,7 +240,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
 
             <div style={{ padding: "0.5rem", backgroundColor: "#FEF3C7", borderRadius: "var(--radius-xs)" }}>
               <div style={{ fontSize: "0.7rem", color: "#92400E", fontWeight: 600, textTransform: "uppercase" }}>
-                {concessionType === "Percentage" ? `${concessionValue}% Concession` : "Concession"}
+                {concessionType === "Percentage" ? tlf("{0}% Concession", concessionValue) : tl("Concession")}
               </div>
               <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#B45309", marginTop: "2px" }}>
                 {formatCurrency(calculatedDiscount)}
@@ -253,7 +250,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
             <div style={{ color: "#94A3B8", fontWeight: 700 }}>=</div>
 
             <div style={{ padding: "0.5rem", backgroundColor: "#F0FDF4", borderRadius: "var(--radius-xs)", border: "1px solid #BBF7D0" }}>
-              <div style={{ fontSize: "0.7rem", color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>Final Net Payable</div>
+              <div style={{ fontSize: "0.7rem", color: "#166534", fontWeight: 700, textTransform: "uppercase" }}>{tl("Final Net Payable")}</div>
               <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#15803D", marginTop: "2px" }}>
                 {formatCurrency(finalPayable)}
               </div>
@@ -262,8 +259,7 @@ export const SiblingConcessionModal: React.FC<SiblingConcessionModalProps> = ({
         </div>
 
         <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", lineHeight: 1.4 }}>
-          <strong>Note:</strong> Applying this concession updates the student's monthly billing profile. Future monthly fee generations and dues will automatically apply this discount.
-        </div>
+          <strong>{tl("Note:")}</strong>  {tl("Applying this concession updates the student's monthly billing profile. Future monthly fee generations and dues will automatically apply this discount.")} </div>
       </form>
     </Modal>
   );

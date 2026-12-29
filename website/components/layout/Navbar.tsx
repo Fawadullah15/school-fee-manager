@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, AlertTriangle, RefreshCw, LogIn, LogOut, User as UserIcon } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -12,7 +12,7 @@ import { useTheme } from "@/components/theme/ThemeProvider";
 import { useAuth } from "@/lib/auth-context";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
-import { useLanguage } from "@/lib/i18n-context";
+import { useLanguage, PAGE_TITLE_KEYS, languageToggleLabel } from "@/lib/i18n-context";
 import { Languages, Menu } from "lucide-react";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 
@@ -22,16 +22,32 @@ export interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
-  const pathname = usePathname();
+  // Static hosting serves pages at "/students/" while the prerender
+  // (and every route table below) uses "/students". Normalize the
+  // trailing slash so the first client render matches the
+  // prerendered HTML (subtitle lookup missed -> hydration errors
+  // #418/#423/#425 on subtitle routes: students/dues/reports/...).
+  const router = useRouter();
+  const rawPathname = usePathname();
+  const pathname = rawPathname.length > 1
+    ? rawPathname.replace(/\/+$/, "")
+    : rawPathname;
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const { theme } = useTheme();
   const { user, role, isAuthenticated, isInitialized, logout } = useAuth();
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, toggleLanguage, t, tl } = useLanguage();
 
+  // One health check at a time: the 30s interval and retry clicks
+  // must never stack requests or leave the badge on "Checking"
+  // forever. getHealthStatus itself times out (see lib/api.ts), so
+  // every check resolves to Online or Offline (Retry).
+  const healthInFlight = useRef(false);
   const checkBackendHealth = async () => {
+    if (healthInFlight.current) return;
+    healthInFlight.current = true;
     try {
       setLoading(true);
       setError(false);
@@ -42,6 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
       setError(true);
       setHealth(null);
     } finally {
+      healthInFlight.current = false;
       setLoading(false);
     }
   };
@@ -53,72 +70,35 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
     return () => clearInterval(interval);
   }, []);
 
-  const todayFormatted = new Intl.DateTimeFormat("en-US", {
+  const todayFormatted = new Intl.DateTimeFormat(language === "ur" ? "ur-PK" : "en-GB", {
     weekday: "short",
     year: "numeric",
     month: "short",
     day: "numeric",
   }).format(new Date());
 
+  // Page heading from the i18n dictionary for every route, so the
+  // title follows English/Urdu on all admin pages (Phase 2).
   const getPageMeta = () => {
-    if (pathname.startsWith("/settings/profile")) {
-      return { title: "School Profile", subtitle: "Settings • Institutional metadata & branding" };
-    }
-    if (pathname.startsWith("/settings/whatsapp")) {
-      return { title: "WhatsApp Settings", subtitle: "Settings • Communication numbers & reminder templates" };
-    }
-    if (pathname.startsWith("/settings/users")) {
-      return { title: "Staff & Access Control", subtitle: "Settings • Manage staff accounts & roles" };
-    }
-    if (pathname.startsWith("/settings/security")) {
-      return { title: "Security Settings", subtitle: "Settings • Session timeout & lockout policies" };
-    }
-    if (pathname.startsWith("/settings/audit")) {
-      return { title: "Audit Trail", subtitle: "Settings • Immutable activity log" };
-    }
-    if (pathname.startsWith("/settings/backup")) {
-      return { title: "Backup & Restore", subtitle: "Settings • Database safety & verification" };
-    }
-    if (pathname.startsWith("/settings/appearance")) {
-      return { title: "Appearance & Theme", subtitle: "Settings • Customize branding colors" };
-    }
-    if (pathname.startsWith("/settings/license")) {
-      return { title: "Licensing & Identity", subtitle: "Settings • Device binding & subscription" };
-    }
-    if (pathname.startsWith("/roles")) {
-      return { title: language === "ur" ? "کردار اور رسائی" : "Roles & Access", subtitle: language === "ur" ? "لاگ ان دیں، اساتذہ کو کلاسیں دیں" : "Give logins • Assign classes to teachers" };
-    }
-    if (pathname.startsWith("/chat")) {
-      return { title: language === "ur" ? "والدین کے پیغامات" : "Parent Messages", subtitle: language === "ur" ? "دفتر ان باکس" : "Office inbox • Chat with parents" };
-    }
-    if (pathname.startsWith("/notifications")) {
-      return { title: language === "ur" ? "اطلاعات" : "Notifications", subtitle: language === "ur" ? "تمام نئی خبریں ایک جگہ" : "Everything new, in one place" };
-    }
-    if (pathname.startsWith("/settings")) {
-      return { title: "Settings", subtitle: "System Configuration & Preferences" };
-    }
-    if (pathname.startsWith("/students")) {
-      return { title: "Students Directory", subtitle: "Student records, admissions & concessions" };
-    }
-    if (pathname.startsWith("/payments")) {
-      return { title: "Fee Submission History", subtitle: "Transaction records, payment receipts & student ledgers" };
-    }
-    if (pathname.startsWith("/fee-generation")) {
-      return { title: "Monthly Fee Generation", subtitle: "Batch voucher generation & carry-forward" };
-    }
-    if (pathname.startsWith("/dues")) {
-      return { title: "Outstanding Dues", subtitle: "Arrears tracking & overdue aging brackets" };
-    }
-    if (pathname.startsWith("/reports")) {
-      return { title: "Financial Reports", subtitle: "Collections, payment methods & reconciliations" };
-    }
-    if (pathname.startsWith("/sms")) {
-      return { title: "SMS Notifications", subtitle: "GSM/LTE automated reminders & queue" };
-    }
-    if (pathname.startsWith("/whatsapp")) {
-      return { title: "WhatsApp", subtitle: "Fee dues communication & message preparation" };
-    }
-    return { title: "School Fee Manager", subtitle: language === "ur" ? "ڈیش بورڈ اور نظام کا جائزہ" : "Dashboard & System Overview" };
+    const key = PAGE_TITLE_KEYS[pathname] ||
+      PAGE_TITLE_KEYS[Object.keys(PAGE_TITLE_KEYS)
+        .filter((r) => r !== "/" && pathname.startsWith(r + "/"))
+        .sort((a, b) => b.length - a.length)[0] || ""];
+    const subtitles: Record<string, { en: string; ur: string }> = {
+      "/dashboard": { en: "Dashboard & System Overview", ur: "ڈیش بورڈ اور نظام کا جائزہ" },
+      "/chat": { en: "Office inbox \u2022 Chat with parents", ur: "دفتر ان باکس" },
+      "/notifications": { en: "Everything new, in one place", ur: "تمام نئی خبریں ایک جگہ" },
+      "/roles": { en: "Give logins \u2022 Assign classes to teachers", ur: "لاگ ان دیں، اساتذہ کو کلاسیں دیں" },
+      "/students": { en: "Student records, admissions & concessions", ur: "طلبہ کا ریکارڈ، داخلے و رعایتیں" },
+      "/dues": { en: "Arrears tracking & overdue aging", ur: "بقایاجات و تاخیر کی نگرانی" },
+      "/reports": { en: "Collections, payment methods & reconciliations", ur: "وصولی، ادائیگی کے طریقے و ملان" },
+    };
+    const sub = subtitles[pathname];
+    return {
+      title: key ? t(key) : tl("School Fee Manager"),
+      subtitle: sub ? (language === "ur" ? sub.ur : sub.en)
+        : pathname.startsWith("/settings") ? t("settings") : "",
+    };
   };
 
   const meta = getPageMeta();
@@ -131,13 +111,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           type="button"
           className="navbar-icon-btn"
           onClick={onMenuClick}
-          aria-label="Open navigation menu"
+          aria-label={tl("Open navigation menu")}
         >
           <Menu size={20} aria-hidden="true" />
         </button>
         <div style={{ minWidth: 0 }}>
           <h2 className="navbar-title">{meta.title}</h2>
-          <div className="navbar-subtitle">{meta.subtitle}</div>
+          <div className="navbar-subtitle">{tl(String(meta.subtitle ?? ""))}</div>
         </div>
       </div>
 
@@ -151,27 +131,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           title={language === "ur" ? t("switchToEnglish") : t("switchToUrdu")}
         >
           <Languages size={15} aria-hidden="true" />
-          <span>{language === "ur" ? "English" : "اردو"}</span>
+          <span>{languageToggleLabel(language)}</span>
         </button>
 
         <span className="navbar-status-badge">
           {loading && !health ? (
-            <Badge variant="warning" icon={<RefreshCw size={12} className="spin-animate" />}>
-              Checking API...
-            </Badge>
+            <Badge variant="warning" icon={<RefreshCw size={12} className="spin-animate" />}>{tl("Checking API...")}</Badge>
           ) : error || !health?.database_connected ? (
             <Badge
               variant="error"
               icon={<AlertTriangle size={12} />}
               style={{ cursor: "pointer" }}
               onClick={checkBackendHealth}
-              title="Click to retry connection"
+              title={tl("Click to retry connection")}
             >
-              {language === "ur" ? "سرور آف لائن (دوبارہ کوشش)" : "Backend Offline (Retry)"}
+              {language === "ur" ? "سرور آف لائن (دوبارہ کوشش)" : tl("Backend Offline (Retry)")}
             </Badge>
           ) : (
             <Badge variant="success" icon={<CheckCircle2 size={12} />}>
-              {language === "ur" ? "نظام آن لائن ہے" : "System Online"}
+              {language === "ur" ? "نظام آن لائن ہے" : tl("System Online")}
             </Badge>
           )}
         </span>
@@ -187,12 +165,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
             </div>
             <div className="navbar-user-meta">
               <span className="navbar-user-name">{user.name}</span>
-              <span className="navbar-user-role">{role || "Staff"}</span>
+              <span className="navbar-user-role">{tl(role || "Staff")}</span>
             </div>
             <button
               type="button"
               className="navbar-logout"
-              onClick={logout}
+              onClick={async () => { await logout(); router.replace("/login"); }}
               title={t("logout")}
               aria-label={t("logout")}
             >
@@ -202,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
         ) : (
           <Button variant="primary" size="sm" onClick={() => setIsLoginModalOpen(true)}>
             <LogIn size={14} aria-hidden="true" />
-            <span>Staff Sign In</span>
+            <span>{t("signIn")}</span>
           </Button>
         )}
       </div>

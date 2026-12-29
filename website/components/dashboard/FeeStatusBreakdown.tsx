@@ -20,7 +20,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
   error = null,
   onRetry,
 }) => {
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
   const paidPct = feeStatus?.paid_percentage || 0;
   // Collected = fully-paid + partial collections; centre shows collection %.
   const collectedAmount = (feeStatus?.paid_amount || 0) + (feeStatus?.partial_amount || 0);
@@ -50,7 +50,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
             <span>{t("feeStatusDistribution")}</span>
           </div>
         }
-        subtitle="Current billing cycle collection progress"
+        subtitle={tl("Current billing cycle collection progress")}
         action={
           error ? (
             <button
@@ -69,7 +69,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
             </button>
           ) : (
             <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-              Total: {formatCurrency(feeStatus?.total_billed_amount || 0)}
+              {tl("Total:")} {formatCurrency(feeStatus?.total_billed_amount || 0)}
             </span>
           )
         }
@@ -87,8 +87,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
         ) : error ? (
           <div style={{ padding: "1.5rem", textAlign: "center", backgroundColor: "var(--color-error-light)", borderRadius: "var(--radius-md)" }}>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-error)", marginBottom: "0.75rem" }}>
-              Unable to load fee distribution metrics.
-            </p>
+              {tl("Unable to load fee distribution metrics.")} </p>
             {onRetry && (
               <button
                 onClick={onRetry}
@@ -98,8 +97,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                   fontWeight: 600,
                 }}
               >
-                Try Again
-              </button>
+                {tl("Try Again")} </button>
             )}
           </div>
         ) : (
@@ -152,8 +150,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                     </>
                   ) : (
                     <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.68rem", color: "var(--color-text-muted)", fontWeight: 600 }}>
-                      No billing cycle generated yet
-                    </div>
+                      {tl("No billing cycle generated yet")} </div>
                   )}
                 </div>
                 <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)" }}>
@@ -173,7 +170,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                 <div key={tile.key} className={`fee-tile ${tile.cls}`}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem", marginBottom: "0.35rem" }}>
                     <span style={{ fontSize: "0.75rem", fontWeight: 700, color: tile.color, display: "flex", alignItems: "center", gap: "0.3rem" }}>
-                      {tile.icon}<span>{tile.label}</span>
+                      {tile.icon}<span>{tl(String(tile.label ?? ""))}</span>
                     </span>
                     <span style={{ fontSize: "0.85rem", fontWeight: 800, color: tile.color }}>{tile.pct}%</span>
                   </div>
@@ -181,8 +178,7 @@ export const FeeStatusBreakdown: React.FC<FeeStatusBreakdownProps> = ({
                     {formatCurrency(tile.amount)}
                   </div>
                   <div style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                    {tile.count} students
-                  </div>
+                    {tile.count}  {tl("students")} </div>
                 </div>
               ))}
             </div>
