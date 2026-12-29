@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, AlertTriangle, RefreshCw, LogIn, LogOut, User as UserIcon } from "lucide-react";
+import { AlertTriangle, LogIn, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { getHealthStatus } from "@/lib/api";
@@ -134,25 +134,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           <span>{languageToggleLabel(language)}</span>
         </button>
 
-        <span className="navbar-status-badge">
-          {loading && !health ? (
-            <Badge variant="warning" icon={<RefreshCw size={12} className="spin-animate" />}>{tl("Checking API...")}</Badge>
-          ) : error || !health?.database_connected ? (
+        {(error || (health && !health.database_connected)) && !loading ? (
+          <span className="navbar-status-badge">
             <Badge
               variant="error"
-              icon={<AlertTriangle size={12} />}
+              icon={<AlertTriangle size={14} />}
               style={{ cursor: "pointer" }}
               onClick={checkBackendHealth}
               title={tl("Click to retry connection")}
             >
               {language === "ur" ? "سرور آف لائن (دوبارہ کوشش)" : tl("Backend Offline (Retry)")}
             </Badge>
-          ) : (
-            <Badge variant="success" icon={<CheckCircle2 size={12} />}>
-              {language === "ur" ? "نظام آن لائن ہے" : tl("System Online")}
-            </Badge>
-          )}
-        </span>
+          </span>
+        ) : null}
 
         <div className="navbar-date">{todayFormatted}</div>
 
@@ -165,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
             </div>
             <div className="navbar-user-meta">
               <span className="navbar-user-name">{user.name}</span>
-              <span className="navbar-user-role">{tl(role || "Staff")}</span>
+              <span className="navbar-user-role">{tl(role ? role.charAt(0).toUpperCase() + role.slice(1) : "Staff")}</span>
             </div>
             <button
               type="button"

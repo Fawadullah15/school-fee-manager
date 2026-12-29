@@ -148,7 +148,10 @@ export default function TeacherPortalPage() {
       localStorage.setItem("sfm_teacher_school", r.school_name || "");
       setToken(r.access_token);
       setName(r.name || "");
-      setSchoolName(r.school_name || "");
+      setSchoolName(
+        r.school_name && r.school_name !== "Default School"
+          ? r.school_name
+          : localStorage.getItem("sfm_school_name") || "");
       if (!mustChangePin(r)) {
         setLoading(true);
         await load(r.access_token);
@@ -751,6 +754,14 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
   const [newTerm, setNewTerm] = useState("Term 1");
   const [newTotal, setNewTotal] = useState("100");
   const [newPass, setNewPass] = useState("40");
+  const [subjectOptions, setSubjectOptions] = useState<string[]>([]);
+  useEffect(() => {
+    if (demo) return;
+    portalFetch("/teacher/exams/subjects", token)
+      .then((d: any) => setSubjectOptions(
+        [...new Set(asList(d).map((x) => String(x.subject || "")).filter(Boolean))]))
+      .catch(() => {});
+  }, [demo, token]);
 
   useEffect(() => {
     if (!picked && classes.length) setPicked(classKey(classes[0]));
@@ -846,7 +857,25 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
     }
   };
 
+  const entryState = (raw: string) => {
+    const v = (raw || "").trim();
+    if (!v) return "empty";
+    if (v.toUpperCase() === "A") return "absent";
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 && n <= totalMarks ? "ok" : "invalid";
+  };
+  const filledCount = students.filter(
+    (s) => ["ok", "absent"].includes(entryState(values[s.student_id] || ""))).length;
+  const invalidCount = students.filter(
+    (s) => entryState(values[s.student_id] || "") === "invalid").length;
+  const canSave = state === "ready" && students.length > 0
+    && filledCount > 0 && invalidCount === 0 && !busy;
+
   const save = async () => {
+    if (!canSave) {
+      setErr(invalidCount > 0 ? t("marksRange") : t("enterAtLeastOne"));
+      return;
+    }
     setBusy(true); setErr(""); setMsg("");
     try {
       if (!demo) {
@@ -865,6 +894,9 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
           null,
         );
       }
+      // Reload the sheet so saved marks are proven on screen,
+      // never a success toast over an empty list.
+      if (!demo && termId) await loadSheet(termId);
       setMsg(t("marksSaved"));
     } catch (e: any) {
       if (e instanceof UnavailableError) setState("unavailable");
@@ -891,7 +923,11 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
         <ClassPicker classes={classes} value={picked} onChange={setPicked} t={t} />
         <label className="role-field">
           {t("subject")}
-          <input className="role-input" value={subject} onChange={(e) => setSubject(e.target.value)} />
+          <input className="role-input" value={subject} list="teacher-subjects"
+            onChange={(e) => setSubject(e.target.value)} />
+          <datalist id="teacher-subjects">
+            {subjectOptions.map((o) => <option key={o} value={o} />)}
+          </datalist>
         </label>
       </div>
       <button type="button" className="btn btn-primary btn-lg" disabled={!subject.trim() || state === "loading"}
@@ -944,6 +980,12 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
                 readOnly aria-readonly="true" />
             </label>
           </div>
+          {students.length === 0 ? (
+            <p role="status" style={{ marginTop: "1rem" }}>{t("noStudentsInClass")}</p>
+          ) : (
+            <p role="status" style={{ marginTop: "0.75rem", fontWeight: 700 }}>
+              {students.length} {t("studentsLoaded")}</p>
+          )}
           {students.map((s) => (
             <div className="role-row" key={s.student_id}>
               <div className="role-row-main">
@@ -954,13 +996,14 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
                 className="role-input" style={{ width: 110, marginTop: 0, textAlign: "center" }}
                 inputMode="numeric" aria-label={`${s.name} — ${t("marks")}`}
                 placeholder={tl("— / A")}
+                aria-invalid={entryState(values[s.student_id] || "") === "invalid"}
                 value={values[s.student_id] ?? ""}
                 onChange={(e) => setValues({ ...values, [s.student_id]: e.target.value })}
               />
             </div>
           ))}
           <button type="button" className="btn btn-primary btn-lg" style={{ marginTop: "1rem", width: "100%" }}
-            disabled={busy} onClick={save}>
+            disabled={!canSave} onClick={save}>
             {busy ? t("saving") : t("saveMarks")}
           </button>
         </>

@@ -159,11 +159,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       <div key={item.href} className="sidebar-row">
         <Link href={item.href} title={label} aria-label={label} aria-current={active ? "page" : undefined}
           className={`sidebar-link${active ? " active" : ""}`} onClick={onClose}>
-          <item.icon size={19} aria-hidden="true" /><span className="sidebar-link-label">{tl(String(label ?? ""))}</span>
+          <item.icon size={22} aria-hidden="true" /><span className="sidebar-link-label">{tl(String(label ?? ""))}</span>
         </Link>
         <button type="button" className={`sidebar-star${fav ? " on" : ""}`} aria-pressed={fav}
           aria-label={`${fav ? tl("Remove") : tl("Pin")} ${label} ${fav ? "from" : "to"} favourites`} onClick={() => toggleFav(item.href)}>
-          <Star size={14} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
+          <Star size={17} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
         </button>
       </div>
     );
@@ -183,24 +183,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           <div className="sidebar-school-name" title={schoolName || APP_METADATA.name}>{schoolName || APP_METADATA.name}</div>
           <button type="button" className="sidebar-density" onClick={toggleDensity}
             aria-label={compact ? tl("Comfortable density") : tl("Compact density")} title={compact ? tl("Comfortable") : tl("Compact")}>
-            {compact ? <Rows2 size={16} /> : <Rows3 size={16} />}
+            {compact ? <Rows2 size={20} /> : <Rows3 size={20} />}
           </button>
         </div>
         <div className="sidebar-search">
-          <Search size={16} aria-hidden="true" />
+          <Search size={20} aria-hidden="true" />
           <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={ur ? "مینیو تلاش کریں…  ( / )" : tl("Search menu…  ( / )")} aria-label={ur ? "مینیو تلاش کریں" : tl("Search menu")} />
-          {query && <button type="button" aria-label={tl("Clear search")} onClick={() => setQuery("")}><X size={14} /></button>}
+          {query && <button type="button" aria-label={tl("Clear search")} onClick={() => setQuery("")}><X size={18} /></button>}
         </div>
         <nav className="sidebar-nav" ref={navRef}>
           {!q && favItems.length > 0 && (
             <section className="sidebar-group">
-              <div className="sidebar-group-head static"><Star size={13} /><span>{ur ? "پسندیدہ" : tl("Favourites")}</span></div>
+              <div className="sidebar-group-head static"><Star size={16} /><span>{ur ? "پسندیدہ" : tl("Favourites")}</span></div>
               <div className="sidebar-group-body">{favItems.map(renderItem)}</div>
             </section>)}
           {!q && recentItems.length > 0 && (
             <section className="sidebar-group">
-              <div className="sidebar-group-head static"><Clock3 size={13} /><span>{ur ? "حالیہ" : tl("Recent")}</span></div>
+              <div className="sidebar-group-head static"><Clock3 size={16} /><span>{ur ? "حالیہ" : tl("Recent")}</span></div>
               <div className="sidebar-group-body">{recentItems.map(renderItem)}</div>
             </section>)}
           {GROUPS.map((g) => {
@@ -212,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
                 <button type="button" className="sidebar-group-head" aria-expanded={open} onClick={() => toggleGroup(g.id)}>
                   <span>{ur ? g.ur : g.en}</span>
                   <span className="sidebar-group-count">{items.length}</span>
-                  <ChevronDown size={15} className={`sidebar-chevron${open ? " open" : ""}`} aria-hidden="true" />
+                  <ChevronDown size={18} className={`sidebar-chevron${open ? " open" : ""}`} aria-hidden="true" />
                 </button>
                 <div className={`sidebar-group-collapse${open ? " open" : ""}`} aria-hidden={!open}>
                   <div className="sidebar-group-body">{items.map(renderItem)}</div>
@@ -226,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
           <div className="sidebar-footer"><div className="sidebar-row">
             <Link href="/settings" aria-label={t("settings")} aria-current={pathname.startsWith("/settings") ? "page" : undefined}
               className={`sidebar-link${pathname.startsWith("/settings") ? " active" : ""}`} onClick={onClose}>
-              <Settings size={19} aria-hidden="true" /><span className="sidebar-link-label">{t("settings")}</span>
+              <Settings size={22} aria-hidden="true" /><span className="sidebar-link-label">{t("settings")}</span>
             </Link>
           </div></div>)}
       </aside>

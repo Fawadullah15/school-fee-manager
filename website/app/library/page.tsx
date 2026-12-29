@@ -39,7 +39,7 @@ export default function LibraryPage() {
         getBooks(debouncedSearch ? { search: debouncedSearch } : undefined), getMembers(),
         getIssuedBooks(), getOverdueBooks(), getLibrarySummary(),
       ]);
-      setBooks(b); setMembers(m); setIssued(i); setOverdue(o); setSummary(s);
+      setBooks(Array.isArray(b) ? b : []); setMembers(Array.isArray(m) ? m : []); setIssued(Array.isArray(i) ? i : []); setOverdue(Array.isArray(o) ? o : []); setSummary(s && typeof s === "object" ? s : null);
     } catch { error(tl("Could not load library")); }
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps

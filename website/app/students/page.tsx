@@ -143,11 +143,14 @@ export default function StudentsPage() {
   const handleSaveStudent = async (data: StudentFormData, siblingAnchorStudentId?: number) => {
     setIsSubmitting(true);
     try {
+      let savedId: number | undefined;
       if (editingStudent) {
+        savedId = editingStudent.id;
         await updateStudent(editingStudent.id, data);
         success(tl("Student Updated"), tlf("{0} {1} has been updated.", data.first_name, data.last_name || ""));
       } else {
         const newStudent = await createStudent(data);
+        savedId = newStudent?.id;
         if (siblingAnchorStudentId && newStudent?.id) {
           try {
             await linkSiblings(siblingAnchorStudentId, newStudent.id);
@@ -160,6 +163,7 @@ export default function StudentsPage() {
       setIsFormOpen(false);
       setEditingStudent(null);
       await fetchStudentList();
+      return savedId;
     } catch (err: any) {
       throw err; // Re-throw to be captured in modal's friendly alert
     } finally {

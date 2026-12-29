@@ -13,6 +13,25 @@ import { LicenseActivationModal } from "@/components/licensing/LicenseActivation
 import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
 import { setAuthToken } from "@/lib/api";
 import { loginRedirectFor } from "@/lib/routes";
+import { getModules } from "@/lib/phase7b-api";
+import Link from "next/link";
+
+// Module toggles (Customization): turning a module off hides it
+// from the sidebar AND blocks its routes here. Core students,
+// fees and payments have no module and can never be disabled.
+const ROUTE_MODULES: Record<string, string> = {
+  "/admissions": "admissions", "/enquiries": "enquiries",
+  "/attendance": "attendance", "/qr-attendance": "attendance",
+  "/staff-attendance": "attendance", "/exams": "exams",
+  "/exam-reports": "exams", "/online-exams": "exams",
+  "/question-bank": "exams", "/homework": "homework",
+  "/timetable": "timetable", "/timetable-generator": "timetable",
+  "/certificates": "certificates", "/id-cards": "id_cards",
+  "/transport": "transport", "/payroll": "payroll",
+  "/library": "library", "/inventory": "inventory",
+  "/store": "inventory", "/whatsapp": "whatsapp", "/sms": "sms",
+  "/website-cms": "website",
+};
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -41,6 +60,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   // modal. First-run setup and licence states keep their own
   // screens; portal routes have their own sign-in and never
   // render AppShell.
+  const [modules, setModules] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    getModules().then((r) => setModules(r.modules || {}))
+      .catch(() => setModules({}));
+  }, [isAuthenticated, pathname]);
+  const routeModule = ROUTE_MODULES[
+    Object.keys(ROUTE_MODULES)
+      .filter((r) => pathname === r || pathname.startsWith(r + "/"))
+      .sort((a, b) => b.length - a.length)[0] || ""];
+  const moduleOff = !!routeModule && modules?.[routeModule] === false;
+  const modulePending = !!routeModule && modules === null;
+
   const signedOutSettled =
     !isLoading && !isLoadingLicense && isInitialized && !isAuthenticated && isLicensed;
   useEffect(() => {
@@ -69,7 +101,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <div className="main-wrapper">
         <Navbar onMenuClick={() => setIsDrawerOpen(true)} />
         <main className="content-area" id="main-content" tabIndex={-1}>
-          {isAuthenticated && isLicensed ? (
+          {isAuthenticated && isLicensed && modulePending ? (
+            <div className="card empty-state-card" role="status" aria-label={tl("Loading")}>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--color-text)" }}>{tl("Loading…")}</h2>
+            </div>
+          ) : isAuthenticated && isLicensed && moduleOff ? (
+            <div className="card empty-state-card">
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--color-text)", marginBottom: "0.5rem" }}>
+                {tl("This module is turned off")}</h2>
+              <p style={{ fontSize: "0.95rem", color: "var(--color-text-secondary)", maxWidth: "460px", marginBottom: "1.25rem" }}>
+                {tl("An admin turned this module off for your school in Customization. Your records are safe. Turn it back on to use it again.")}</p>
+              <Link href="/dashboard" className="btn btn-primary">{tl("Go to Dashboard")}</Link>
+            </div>
+          ) : isAuthenticated && isLicensed ? (
             children
           ) : isLoading || isLoadingLicense ? (
             <div className="card empty-state-card" role="status" aria-label={tl("Loading")}>

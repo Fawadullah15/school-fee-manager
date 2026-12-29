@@ -31,7 +31,13 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   onRetry,
   accentBorderColor: _accentBorderColor,
 }) => {
-  const { tl } = useLanguage();
+  const { tl, language } = useLanguage();
+  // Backend period labels arrive in English ("December 2026",
+  // "Active Students"); in Urdu mode translate word by word so the
+  // whole card follows the selected language.
+  const localize = (text?: string | null) =>
+    !text || language !== "ur" ? text
+      : text.split(" ").map((w) => tl(w)).join(" ");
   return (
     <Card style={{ minWidth: 0 }}>
       <CardBody style={{ minWidth: 0 }}>
@@ -55,7 +61,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {trend}
+              {localize(trend)}
             </span>
           )}
         </div>
@@ -107,7 +113,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
         ) : (
           <>
             <div className="stat-number" style={{ marginTop: "0.3rem" }} title={value}>
-              {value}
+              <bdi dir="ltr">{value}</bdi>
             </div>
             {subtitle && (
               <div
@@ -119,9 +125,9 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                 }}
-                title={subtitle}
+                title={localize(subtitle) || undefined}
               >
-                {subtitle}
+                {localize(subtitle)}
               </div>
             )}
           </>
