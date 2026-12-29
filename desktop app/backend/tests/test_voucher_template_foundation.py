@@ -204,15 +204,18 @@ def test_layout_fit_calculation():
 
 def test_api_voucher_templates_crud_and_permissions(api_client: TestClient, admin_headers: dict, viewer_headers: dict):
     """Verify full API lifecycle and strict permission enforcement."""
-    # 1. Viewer can list templates
-    list_res = api_client.get("/api/v1/voucher-templates", headers=viewer_headers)
+    # 1. Viewer cannot list templates (cashier/admin endpoint);
+    # admin can.
+    assert api_client.get("/api/v1/voucher-templates", headers=viewer_headers).status_code == 403
+    list_res = api_client.get("/api/v1/voucher-templates", headers=admin_headers)
     assert list_res.status_code == 200
     data = list_res.json()
     assert "items" in data
     assert data["total"] >= 1
 
-    # 2. Viewer can get active template
-    active_res = api_client.get("/api/v1/voucher-templates/active", headers=viewer_headers)
+    # 2. Admin can get active template (viewer: 403 above pattern)
+    assert api_client.get("/api/v1/voucher-templates/active", headers=viewer_headers).status_code == 403
+    active_res = api_client.get("/api/v1/voucher-templates/active", headers=admin_headers)
     assert active_res.status_code == 200
     active_tmpl = active_res.json()
     assert active_tmpl["is_default"] is True
@@ -261,8 +264,8 @@ def test_api_voucher_templates_crud_and_permissions(api_client: TestClient, admi
     api_client.post(f"/api/v1/voucher-templates/{default_tmpl['id']}/activate", headers=admin_headers)
 
 
-def test_api_calculate_fit_endpoint(api_client: TestClient, viewer_headers: dict):
-    """Verify calculate-fit endpoint works for all authenticated users."""
+def test_api_calculate_fit_endpoint(api_client: TestClient, admin_headers: dict, viewer_headers: dict):
+    """Verify calculate-fit works for cashier/admin, not viewer."""
     payload = {
         "paper_size": "A4",
         "orientation": "portrait",
@@ -276,7 +279,8 @@ def test_api_calculate_fit_endpoint(api_client: TestClient, viewer_headers: dict
         "gap_vertical_mm": 5.0,
         "vouchers_per_page": 1,
     }
-    res = api_client.post("/api/v1/voucher-templates/calculate-fit", json=payload, headers=viewer_headers)
+    assert api_client.post("/api/v1/voucher-templates/calculate-fit", json=payload, headers=viewer_headers).status_code == 403
+    res = api_client.post("/api/v1/voucher-templates/calculate-fit", json=payload, headers=admin_headers)
     assert res.status_code == 200
     data = res.json()
     assert data["fits"] is True
@@ -293,7 +297,13 @@ def test_existing_old_voucher_generation_and_printing_unaffected(api_client: Tes
     continue working 100% identically without any interference from the new template system.
     """
     student = db_session.query(Student).first()
-    assert student is not None, "At least one student must exist in database"
+    if student is None:
+        import uuid as _uuid
+        student = Student(student_id=f"ST-VTF-{_uuid.uuid4().hex[:8]}",
+            first_name="Voucher", last_name="Foundation", father_name="Test",
+            guardian_phone="03001234567", class_name="Grade 5",
+            admission_date="2026-08-01", monthly_fee=5000.0, status="Active")
+        db_session.add(student); db_session.commit(); db_session.refresh(student)
 
     # 1. Test POST /api/v1/vouchers/generate (Existing production endpoint)
     gen_res = api_client.post(

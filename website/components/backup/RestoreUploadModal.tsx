@@ -20,6 +20,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { uploadBackupForPreview, restoreFromUploadedBackup } from "@/lib/api";
 import type { RestorePreviewResponse } from "@/types/backup";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface RestoreUploadModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export function RestoreUploadModal({
   onClose,
   onRestoreSuccess,
 }: RestoreUploadModalProps) {
+  const { tl } = useLanguage();
   const [step, setStep] = useState<ModalStep>("select");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewData, setPreviewData] = useState<RestorePreviewResponse | null>(null);
@@ -73,14 +75,14 @@ export function RestoreUploadModal({
       } else {
         setErrorMessage(
           preview.error_message ||
-            "This file is not a valid School Fee Management database or is not compatible with this version."
+            tl("This file is not a valid School Fee Management database or is not compatible with this version.")
         );
         setStep("error");
       }
     } catch (err: any) {
       setErrorMessage(
         err.message ||
-          "This file is not a valid School Fee Management database or is not compatible with this version."
+          tl("This file is not a valid School Fee Management database or is not compatible with this version.")
       );
       setStep("error");
     }
@@ -136,7 +138,7 @@ export function RestoreUploadModal({
     } catch (err: any) {
       setErrorMessage(
         err.message ||
-          "The database could not be restored. Your current data has not been replaced."
+          tl("The database could not be restored. Your current data has not been replaced.")
       );
       setStep("error");
     }
@@ -149,7 +151,7 @@ export function RestoreUploadModal({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.625rem", color: "var(--color-text)" }}>
           <RotateCcw size={18} color="var(--color-primary)" />
-          <span style={{ fontWeight: 700 }}>Restore Database from Backup</span>
+          <span style={{ fontWeight: 700 }}>{tl("Restore Database from Backup")}</span>
         </div>
       }
       maxWidth="540px"
@@ -159,9 +161,7 @@ export function RestoreUploadModal({
         {/* Step 1: Select / Drop File */}
         {step === "select" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.5 }}>
-              Select a valid database backup file (<code>.db</code>, <code>.sqlite</code>) from your computer, USB drive, or external storage.
-            </p>
+            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.5 }}>{tl("Select a valid database backup file (")}<code>{".db"}</code>, <code>{".sqlite"}</code>{tl(") from your computer, USB drive, or external storage.")}</p>
 
             <div
               onDragOver={handleDragOver}
@@ -198,12 +198,8 @@ export function RestoreUploadModal({
                 <Upload size={24} />
               </div>
               <div>
-                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  Click to browse or drag & drop backup file
-                </span>
-                <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", margin: "0.25rem 0 0" }}>
-                  Supports SQLite database snapshots (*.db, *.sqlite)
-                </p>
+                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>{tl("Click to browse or drag & drop backup file")}</span>
+                <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", margin: "0.25rem 0 0" }}>{tl("Supports SQLite database snapshots (*.db, *.sqlite)")}</p>
               </div>
               <input
                 type="file"
@@ -224,9 +220,7 @@ export function RestoreUploadModal({
               border: "1px solid var(--color-border)",
             }}>
               <HelpCircle size={16} color="var(--color-text-muted)" style={{ flexShrink: 0, marginTop: "2px" }} />
-              <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.4 }}>
-                This is ideal when moving from an old computer to a new computer, or recovering school financial data after reinstalling the system.
-              </p>
+              <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", margin: 0, lineHeight: 1.4 }}>{tl("This is ideal when moving from an old computer to a new computer, or recovering school financial data after reinstalling the system.")}</p>
             </div>
           </div>
         )}
@@ -245,11 +239,8 @@ export function RestoreUploadModal({
             <RefreshCw size={36} color="var(--color-primary)" className="animate-spin" />
             <div>
               <h3 style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-                Validating Backup Integrity
-              </h3>
-              <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: "0.375rem 0 0" }}>
-                Verifying SQLite schema, tables, and cryptographic checksums...
-              </p>
+                {tl("Validating Backup Integrity")} </h3>
+              <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: "0.375rem 0 0" }}>{tl("Verifying SQLite schema, tables, and cryptographic checksums...")}</p>
             </div>
           </div>
         )}
@@ -270,8 +261,7 @@ export function RestoreUploadModal({
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <FileCheck size={16} color="var(--color-success)" />
                 <span style={{ fontSize: "0.78125rem", fontWeight: 700, color: "var(--color-success)" }}>
-                  Valid Database Backup Verified
-                </span>
+                  {tl("Valid Database Backup Verified")} </span>
               </div>
               <span style={{ fontSize: "0.71875rem", color: "var(--color-text-secondary)", fontFamily: "monospace" }}>
                 {previewData.formatted_file_size}
@@ -307,7 +297,7 @@ export function RestoreUploadModal({
                     {previewData.school_name}
                   </div>
                   <div style={{ fontSize: "0.71875rem", color: "var(--color-text-secondary)" }}>
-                    Backup Timestamp: {previewData.backup_timestamp || "Unknown"}
+                    {tl("Backup Timestamp:")} {previewData.backup_timestamp || tl("Unknown")}
                   </div>
                 </div>
               </div>
@@ -328,7 +318,7 @@ export function RestoreUploadModal({
               }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem", color: "var(--color-text-secondary)", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase" }}>
                   <Users size={12} color="var(--color-primary)" />
-                  <span>Students</span>
+                  <span>{tl("Students")}</span>
                 </div>
                 <div style={{ fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", marginTop: "0.25rem" }}>
                   {previewData.student_count.toLocaleString()}
@@ -344,7 +334,7 @@ export function RestoreUploadModal({
               }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem", color: "var(--color-text-secondary)", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase" }}>
                   <CreditCard size={12} color="var(--color-success)" />
-                  <span>Payments</span>
+                  <span>{tl("Payments")}</span>
                 </div>
                 <div style={{ fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", marginTop: "0.25rem" }}>
                   {previewData.payment_count.toLocaleString()}
@@ -360,7 +350,7 @@ export function RestoreUploadModal({
               }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem", color: "var(--color-text-secondary)", fontSize: "0.6875rem", fontWeight: 700, textTransform: "uppercase" }}>
                   <FileText size={12} color="var(--color-warning)" />
-                  <span>Fee Records</span>
+                  <span>{tl("Fee Records")}</span>
                 </div>
                 <div style={{ fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", marginTop: "0.25rem" }}>
                   {previewData.monthly_fee_count.toLocaleString()}
@@ -381,11 +371,8 @@ export function RestoreUploadModal({
               <ShieldCheck size={18} color="var(--color-success)" style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
                 <span style={{ fontSize: "0.78125rem", fontWeight: 700, color: "var(--color-success)" }}>
-                  Automatic Pre-Restore Safety Snapshot
-                </span>
-                <p style={{ fontSize: "0.71875rem", color: "var(--color-text)", margin: "0.125rem 0 0", lineHeight: 1.4 }}>
-                  The system will create a safety backup of your current database before replacing it. If any issue occurs, your current data is restored automatically.
-                </p>
+                  {tl("Automatic Pre-Restore Safety Snapshot")} </span>
+                <p style={{ fontSize: "0.71875rem", color: "var(--color-text)", margin: "0.125rem 0 0", lineHeight: 1.4 }}>{tl("The system will create a safety backup of your current database before replacing it. If any issue occurs, your current data is restored automatically.")}</p>
               </div>
             </div>
 
@@ -402,8 +389,7 @@ export function RestoreUploadModal({
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <AlertTriangle size={16} color="var(--color-error)" />
                 <span style={{ fontSize: "0.78125rem", fontWeight: 700, color: "var(--color-error)" }}>
-                  This backup will replace the current school data.
-                </span>
+                  {tl("This backup will replace the current school data.")} </span>
               </div>
 
               <label style={{
@@ -422,7 +408,7 @@ export function RestoreUploadModal({
                   onChange={(e) => setConfirmedLoss(e.target.checked)}
                   style={{ width: "16px", height: "16px", cursor: "pointer" }}
                 />
-                <span style={{ fontWeight: 600 }}>I confirm and wish to restore this database.</span>
+                <span style={{ fontWeight: 600 }}>{tl("I confirm and wish to restore this database.")}</span>
               </label>
             </div>
 
@@ -439,16 +425,14 @@ export function RestoreUploadModal({
                 variant="outline"
                 onClick={resetModal}
               >
-                Choose Different File
-              </Button>
+                {tl("Choose Different File")} </Button>
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleClose}
                 >
-                  Cancel
-                </Button>
+                  {tl("Cancel")} </Button>
                 <Button
                   type="button"
                   variant="primary"
@@ -461,8 +445,7 @@ export function RestoreUploadModal({
                     color: "#fff",
                   }}
                 >
-                  Restore Database
-                </Button>
+                  {tl("Restore Database")} </Button>
               </div>
             </div>
           </div>
@@ -482,11 +465,8 @@ export function RestoreUploadModal({
             <RefreshCw size={40} color="var(--color-primary)" className="animate-spin" />
             <div>
               <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-                Restoring Database...
-              </h3>
-              <p style={{ fontSize: "0.78125rem", color: "var(--color-text-secondary)", margin: "0.375rem 0 0" }}>
-                Creating safety snapshot, writing data tables, and verifying integrity. Please do not close the software.
-              </p>
+                {tl("Restoring Database...")} </h3>
+              <p style={{ fontSize: "0.78125rem", color: "var(--color-text-secondary)", margin: "0.375rem 0 0" }}>{tl("Creating safety snapshot, writing data tables, and verifying integrity. Please do not close the software.")}</p>
             </div>
           </div>
         )}
@@ -516,11 +496,8 @@ export function RestoreUploadModal({
             </div>
             <div>
               <h3 style={{ fontSize: "1.125rem", fontWeight: 800, color: "var(--color-text)", margin: 0 }}>
-                Database Restored Successfully!
-              </h3>
-              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.5rem 0 0", lineHeight: 1.5 }}>
-                All school records, fees, and payments have been restored.
-              </p>
+                {tl("Database Restored Successfully!")} </h3>
+              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.5rem 0 0", lineHeight: 1.5 }}>{tl("All school records, fees, and payments have been restored.")}</p>
               <div style={{
                 marginTop: "1.25rem",
                 padding: "0.625rem 1rem",
@@ -530,9 +507,7 @@ export function RestoreUploadModal({
                 fontSize: "0.78125rem",
                 color: "var(--color-primary)",
                 fontWeight: 700,
-              }}>
-                Application reloading in {countdown} second(s)...
-              </div>
+              }}>{tl("Application reloading in")}{' '}{countdown}{' '}{tl("second(s)...")}</div>
             </div>
           </div>
         )}
@@ -552,21 +527,18 @@ export function RestoreUploadModal({
               <AlertTriangle size={20} color="var(--color-error)" style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
                 <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-error)" }}>
-                  Restore Could Not Proceed
-                </div>
+                  {tl("Restore Could Not Proceed")} </div>
                 <p style={{ fontSize: "0.78125rem", color: "var(--color-text)", margin: "0.25rem 0 0", lineHeight: 1.4 }}>
-                  {errorMessage || "The selected file is not a valid database or could not be restored. Your current data has not been replaced."}
+                  {errorMessage || tl("The selected file is not a valid database or could not be restored. Your current data has not been replaced.")}
                 </p>
               </div>
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
               <Button variant="outline" onClick={handleClose}>
-                Close
-              </Button>
+                {tl("Close")} </Button>
               <Button variant="primary" onClick={resetModal}>
-                Try Another File
-              </Button>
+                {tl("Try Another File")} </Button>
             </div>
           </div>
         )}

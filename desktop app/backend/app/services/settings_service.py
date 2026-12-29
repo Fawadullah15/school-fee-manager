@@ -7,6 +7,9 @@ from backend.app.schemas.settings import (
     ThemeSettingsUpdate,
     ReceiptSettings,
     ReceiptSettingsUpdate,
+    SupportContact,
+    SupportContactResponse,
+    SupportContactUpdate,
 )
 from backend.app.core.errors import AppException
 
@@ -14,18 +17,14 @@ logger = logging.getLogger(__name__)
 
 THEME_SETTINGS_KEY = "theme_settings"
 RECEIPT_SETTINGS_KEY = "receipt_settings"
+SUPPORT_CONTACT_KEY = "support_contact"          # per school (scoped)
+SUPPORT_CONTACT_GLOBAL_KEY = "support_contact_global"  # platform fallback
 
 
 def _scoped_key(db, base_key):
-    """Per-school settings key. Legacy unscoped rows belong to the
-    default school (id 1) and are read as its fallback, so the original
-    school keeps its branding; other schools get isolated rows and can
-    never overwrite another school's theme/branding."""
-    from backend.app.db.tenancy import active_tenant
-    tenant = active_tenant(db)
-    if tenant is None or int(tenant) == 1:
-        return base_key
-    return f"{base_key}:{int(tenant)}"
+    """Per-school settings key (see db.tenancy.scoped_setting_key)."""
+    from backend.app.db.tenancy import scoped_setting_key
+    return scoped_setting_key(db, base_key)
 
 
 def _get_setting(db, base_key):
@@ -217,11 +216,8 @@ class SettingsService:
             # setting row to avoid a service call loop; best-effort so a
             # sync hiccup never fails the receipt save itself.
             try:
-                from backend.app.db.tenancy import active_tenant
-                tenant = active_tenant(db)
-                profile_key = ("school_profile" if tenant is None
-                               or int(tenant) == 1
-                               else f"school_profile:{int(tenant)}")
+                from backend.app.db.tenancy import scoped_setting_key
+                profile_key = scoped_setting_key(db, "school_profile")
                 prow = (db.query(SystemSetting)
                         .filter(SystemSetting.key == profile_key).first())
                 profile = {}
@@ -260,6 +256,57 @@ class SettingsService:
             db.rollback()
             logger.error(f"Failed to update receipt settings: {e}", exc_info=True)
             raise AppException("Unable to save receipt branding settings. Please try again.", status_code=500)
+
+    # ==========================================
+    # Support contact (per school + platform fallback)
+    # ==========================================
+    @staticmethod
+    def _read_support_contact(db, key):
+        row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+        if not row or not row.value:
+            return None
+        try:
+            contact = SupportContact(**json.loads(row.value))
+        except Exception:
+            logger.warning("Unreadable support contact at %s", key)
+            return None
+        return None if contact.is_empty() else contact
+
+    @staticmethod
+    def get_support_contact(db: Session) -> SupportContactResponse:
+        school = SettingsService._read_support_contact(
+            db, _scoped_key(db, SUPPORT_CONTACT_KEY))
+        global_contact = SettingsService._read_support_contact(
+            db, SUPPORT_CONTACT_GLOBAL_KEY)
+        effective = school or global_contact
+        return SupportContactResponse(
+            school=school, global_contact=global_contact,
+            effective=effective,
+            source=("school" if school else
+                    "global" if global_contact else None))
+
+    @staticmethod
+    def update_support_contact(db: Session, update_data: SupportContactUpdate,
+                               scope: str = "school") -> SupportContactResponse:
+        key = (SUPPORT_CONTACT_GLOBAL_KEY if scope == "global"
+               else _scoped_key(db, SUPPORT_CONTACT_KEY))
+        current = SettingsService._read_support_contact(db, key) \
+            or SupportContact()
+        data = current.model_dump()
+        for field, value in update_data.model_dump(exclude_unset=True).items():
+            if value is not None:
+                data[field] = value.strip()
+        contact = SupportContact(**data)
+        row = db.query(SystemSetting).filter(SystemSetting.key == key).first()
+        if contact.is_empty():
+            if row is not None:
+                db.delete(row)
+        elif row is None:
+            db.add(SystemSetting(key=key, value=json.dumps(contact.model_dump())))
+        else:
+            row.value = json.dumps(contact.model_dump())
+        db.commit()
+        return SettingsService.get_support_contact(db)
 
 
 settings_service = SettingsService()

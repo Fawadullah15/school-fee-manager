@@ -43,12 +43,15 @@ def record_payment(
     db: Session = Depends(get_db),
 ) -> PaymentResponse:
     recorder_name = current_user.username if current_user else "Staff"
+    # Capture before record_payment: its per-student lock ends the
+    # read transaction, expiring ORM objects.
+    from backend.app.db.tenancy import active_tenant
+    school_id = active_tenant(db) or (
+        current_user.school_id if current_user else None) or 1
     result = payment_service.record_payment(
         db=db, payment_in=payment_in, recorded_by=recorder_name,
         idempotency_key=idempotency_key)
-    flow.safe(flow.on_payment_received, db,
-              (current_user.school_id if current_user else None) or 1,
-              result.id)
+    flow.safe(flow.on_payment_received, db, school_id, result.id)
     return result
 
 

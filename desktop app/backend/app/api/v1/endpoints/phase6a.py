@@ -185,10 +185,11 @@ def verify_certificate(
                          summary="Printable certificate PDF")
 def certificate_pdf(
     cert_id: int,
+    lang: str = "en",
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
-    pdf, cert = svc.certificate_pdf(db, staff, cert_id)
+    pdf, cert = svc.certificate_pdf(db, staff, cert_id, lang=lang)
     return _pdf_response(pdf, f"certificate-{cert.serial_number}.pdf")
 
 
@@ -280,11 +281,12 @@ def id_cards_sheet_html(
     person_type: str = "student",
     class_name: Optional[str] = None,
     section: Optional[str] = None,
+    lang: str = "en",
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     return HTMLResponse(svc.id_cards_sheet_html(
-        db, staff, person_type, class_name, section))
+        db, staff, person_type, class_name, section, lang=lang))
 
 
 @id_cards_router.get("/{card_id}", response_model=IdCardResponse,
@@ -368,11 +370,12 @@ def admit_cards_pdf(
     exam_term_id: int,
     class_name: Optional[str] = None,
     section: Optional[str] = None,
+    lang: str = "en",
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     pdf, _count = svc.admit_cards_bulk_pdf(db, staff, exam_term_id,
-                                           class_name, section)
+                                           class_name, section, lang=lang)
     return _pdf_response(pdf, f"admit-cards-term-{exam_term_id}.pdf")
 
 
@@ -382,8 +385,9 @@ def admit_cards_html(
     exam_term_id: int,
     class_name: Optional[str] = None,
     section: Optional[str] = None,
+    lang: str = "en",
     staff: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
     return HTMLResponse(svc.admit_cards_sheet_html(
-        db, staff, exam_term_id, class_name, section))
+        db, staff, exam_term_id, class_name, section, lang=lang))

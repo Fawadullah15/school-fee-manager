@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -44,6 +45,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
   onClose,
   onRefresh,
 }) => {
+  const { tl, tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error: toastError } = useToast();
 
@@ -99,8 +101,8 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
 
   const realStudentData = {
     student_name: fee.student_name,
-    parent_name: fee.father_name || "Parent",
-    father_name: fee.father_name || "Parent",
+    parent_name: fee.father_name || tl("Parent"),
+    father_name: fee.father_name || tl("Parent"),
     class: fee.class_name,
     class_section: fee.class_name,
     section: "-",
@@ -131,7 +133,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
       const res = await waiveVoucherPenalty(fee.id, {
         reason: "Administrative waiver requested from voucher breakdown modal",
       });
-      success("Penalty Waived", res.message || "Late fee waived successfully.");
+      success(tl("Penalty Waived"), res.message || tl("Late fee waived successfully."));
       setIsConfirmWaiveOpen(false);
       onClose();
       if (onRefresh) {
@@ -139,7 +141,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
       }
     } catch (err: any) {
       console.error("Penalty waiver failed:", err);
-      toastError("Waiver Failed", err?.message || "Could not waive penalty.");
+      toastError(tl("Waiver Failed"), err?.message || tl("Could not waive penalty."));
     } finally {
       setIsWaiving(false);
     }
@@ -156,11 +158,11 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
 
       if (res?.file_id) {
         await printPDFDocument(res.file_id);
-        success("Native Print Ready", `Opened system printer dialog for ${fee.student_name}.`);
+        success(tl("Native Print Ready"), tlf("Opened system printer dialog for {0}.", fee.student_name));
       }
     } catch (err: any) {
       console.error("Failed to generate customized voucher PDF:", err);
-      toastError("Generation Error", err?.message || "Could not generate customized fee voucher PDF.");
+      toastError(tl("Generation Error"), err?.message || tl("Could not generate customized fee voucher PDF."));
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -177,11 +179,11 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
 
       if (res?.file_id) {
         await downloadPDFDocument(res.file_id, `voucher_${fee.student_id_code}_${fee.billing_period.replace(/\s+/g, "_")}.pdf`);
-        success("Download Complete", `Downloaded voucher for ${fee.student_name}.`);
+        success(tl("Download Complete"), tlf("Downloaded voucher for {0}.", fee.student_name));
       }
     } catch (err: any) {
       console.error("Download failed:", err);
-      toastError("Download Error", err?.message || "Could not download fee voucher.");
+      toastError(tl("Download Error"), err?.message || tl("Could not download fee voucher."));
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -194,8 +196,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Receipt size={18} color="var(--color-primary)" />
-          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            Custom Fee Voucher • {fee.student_name} ({fee.billing_period})
+          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>{tl("Custom Fee Voucher •")}{' '}{fee.student_name} ({fee.billing_period})
           </span>
         </div>
       }
@@ -210,8 +211,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
                 icon={<ShieldCheck size={14} />}
                 onClick={() => setIsConfirmWaiveOpen(true)}
                 style={{ color: "#DC2626", borderColor: "#FECACA" }}
-              >
-                Waive Penalty ({fee.formatted_late_fee})
+              >{tl("Waive Penalty (")}{fee.formatted_late_fee})
               </Button>
             )}
           </div>
@@ -237,9 +237,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
               onClick={handlePrint}
               isLoading={isGeneratingPdf}
               className="no-print"
-            >
-              Print Custom Voucher
-            </Button>
+            >{tl("Print Custom Voucher")}</Button>
           </div>
         </div>
       }
@@ -274,7 +272,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
             }}
           >
             <Layout size={14} />
-            <span>Customized Voucher Design</span>
+            <span>{tl("Customized Voucher Design")}</span>
           </button>
 
           <button
@@ -295,7 +293,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
             }}
           >
             <ListOrdered size={14} />
-            <span>Fee Ledger Breakdown</span>
+            <span>{tl("Fee Ledger Breakdown")}</span>
           </button>
         </div>
 
@@ -315,9 +313,7 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
             }}
           >
             {isLoadingTemplate ? (
-              <div style={{ padding: "2rem", color: "var(--color-text-secondary)", fontSize: "0.875rem" }}>
-                Loading saved voucher design...
-              </div>
+              <div style={{ padding: "2rem", color: "var(--color-text-secondary)", fontSize: "0.875rem" }}>{tl("Loading saved voucher design...")}</div>
             ) : elements.length === 0 ? (
               <div
                 style={{
@@ -331,10 +327,8 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
                 }}
               >
                 <AlertCircle size={24} style={{ margin: "0 auto 0.5rem auto" }} />
-                <strong style={{ display: "block", marginBottom: "0.25rem" }}>No Voucher Customization Found</strong>
-                <p style={{ margin: 0, fontSize: "0.8125rem" }}>
-                  Please configure and save your voucher design in <strong>Settings → Voucher Customization</strong> before generating vouchers.
-                </p>
+                <strong style={{ display: "block", marginBottom: "0.25rem" }}>{tl("No Voucher Customization Found")}</strong>
+                <p style={{ margin: 0, fontSize: "0.8125rem" }}>{tl("Please configure and save your voucher design in")}{' '}<strong>{tl("Settings → Voucher Customization")}</strong>{' '}{tl("before generating vouchers.")}</p>
               </div>
             ) : (
               <div
@@ -380,22 +374,20 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
               }}
             >
               <div>
-                <span style={{ color: "var(--color-text-secondary)" }}>Student Name:</span>
+                <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student Name:")}</span>
                 <div style={{ fontWeight: 700, color: "var(--color-text)", fontSize: "0.95rem" }}>
                   {fee.student_name}
                 </div>
-                <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                  ID: <code>{fee.student_id_code}</code> • Father: {fee.father_name}
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("ID:")}{' '}<code>{fee.student_id_code}</code>{' '}{tl("• Father:")}{' '}{fee.father_name}
                 </div>
               </div>
 
               <div style={{ textAlign: "right" }}>
-                <span style={{ color: "var(--color-text-secondary)" }}>Class & Section:</span>
+                <span style={{ color: "var(--color-text-secondary)" }}>{tl("Class & Section:")}</span>
                 <div style={{ fontWeight: 700, color: "var(--color-text)", fontSize: "0.95rem" }}>
                   {fee.class_name}
                 </div>
-                <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                  Due Date: {fee.due_date ? formatDate(fee.due_date) : "—"}
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("Due Date:")}{' '}{fee.due_date ? formatDate(fee.due_date) : "—"}
                 </div>
               </div>
             </div>
@@ -405,11 +397,11 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
               <Table>
                 <Thead>
                   <Tr>
-                    <Th>Fee Head</Th>
-                    <Th>Type</Th>
-                    <Th style={{ textAlign: "right" }}>Base Rate</Th>
-                    <Th style={{ textAlign: "right" }}>Concession</Th>
-                    <Th style={{ textAlign: "right" }}>Final Amount</Th>
+                    <Th>{tl("Fee Head")}</Th>
+                    <Th>{tl("Type")}</Th>
+                    <Th style={{ textAlign: "right" }}>{tl("Base Rate")}</Th>
+                    <Th style={{ textAlign: "right" }}>{tl("Concession")}</Th>
+                    <Th style={{ textAlign: "right" }}>{tl("Final Amount")}</Th>
                   </Tr>
                 </Thead>
                 <Tbody>
@@ -452,34 +444,31 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--color-text-secondary)" }}>Monthly Fee:</span>
+                <span style={{ color: "var(--color-text-secondary)" }}>{tl("Monthly Fee:")}</span>
                 <strong style={{ color: "var(--color-text)" }}>{fee.formatted_current_amount}</strong>
               </div>
 
               {fee.is_penalty_waived ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ color: "var(--color-success)", display: "flex", alignItems: "center", gap: "4px" }}>
-                    <ShieldCheck size={14} />
-                    Late Penalty:
-                  </span>
-                  <strong style={{ color: "var(--color-success)" }}>
-                    Waived ({fee.formatted_waived_late_fee})
+                    <ShieldCheck size={14} />{tl("Late Penalty:")}</span>
+                  <strong style={{ color: "var(--color-success)" }}>{tl("Waived (")}{fee.formatted_waived_late_fee})
                   </strong>
                 </div>
               ) : fee.late_fee > 0 ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ color: "#DC2626", fontWeight: 600 }}>Late Penalty:</span>
+                  <span style={{ color: "#DC2626", fontWeight: 600 }}>{tl("Late Penalty:")}</span>
                   <strong style={{ color: "#DC2626" }}>+{fee.formatted_late_fee}</strong>
                 </div>
               ) : (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Late Penalty:</span>
-                  <strong style={{ color: "var(--color-text)" }}>Rs. 0</strong>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Late Penalty:")}</span>
+                  <strong style={{ color: "var(--color-text)" }}>{tl("Rs. 0")}</strong>
                 </div>
               )}
 
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--color-text-secondary)" }}>Previous Due:</span>
+                <span style={{ color: "var(--color-text-secondary)" }}>{tl("Previous Due:")}</span>
                 <strong style={{ color: fee.previous_arrears > 0 ? "var(--color-error)" : "var(--color-text)" }}>
                   {fee.formatted_previous_arrears}
                 </strong>
@@ -496,9 +485,8 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
                 }}
               >
                 <div>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text)" }}>Total Payable:</strong>
-                  <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>
-                    Status: <Badge variant={fee.status === "Paid" ? "success" : fee.status === "Partially Paid" ? "warning" : "error"}>{fee.status}</Badge>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text)" }}>{tl("Total Payable:")}</strong>
+                  <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{tl("Status:")}{' '}<Badge variant={fee.status === "Paid" ? "success" : fee.status === "Partially Paid" ? "warning" : "error"}>{fee.status}</Badge>
                   </div>
                 </div>
                 <strong style={{ fontSize: "1.3rem", color: "var(--color-primary)" }}>
@@ -518,9 +506,9 @@ export const FeeVoucherModal: React.FC<FeeVoucherModalProps> = ({
         onClose={() => setIsConfirmWaiveOpen(false)}
         onConfirm={handleConfirmWaive}
         title="Waive Late Fee Penalty"
-        message={`Are you sure you want to waive the late fee penalty of ${fee.formatted_late_fee} on this voucher? The penalty will be deducted from the total due and marked as waived.`}
-        confirmLabel="Yes, Waive Penalty"
-        cancelLabel="Cancel"
+        message={tlf("Are you sure you want to waive the late fee penalty of {0} on this voucher? The penalty will be deducted from the total due and marked as waived.", fee.formatted_late_fee)}
+        confirmLabel={tl("Yes, Waive Penalty")}
+        cancelLabel={tl("Cancel")}
         variant="primary"
         isLoading={isWaiving}
       />

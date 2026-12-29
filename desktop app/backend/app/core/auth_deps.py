@@ -30,6 +30,42 @@ def get_token_from_header(
     return None
 
 
+# Paths a must-change-PIN session may still use: see who they are,
+# change the PIN, sign out. Everything else is refused with 403 until
+# the issued PIN is replaced (Phase 2).
+_MUST_CHANGE_ALLOWED_SUFFIXES = ("/me", "/change-pin", "/logout")
+
+
+def _resolve_staff_user(db, payload):
+    """Resolve the token's staff account.
+
+    ``uid`` is authoritative (usernames are only unique per school
+    since migration 020). Legacy tokens without ``uid`` resolve by
+    username only when that username is unambiguous; otherwise the
+    session must sign in again rather than guess a school.
+    """
+    uid = payload.get("uid")
+    if uid is not None:
+        return db.query(User).filter(User.id == uid).first()
+    matches = (db.query(User)
+               .filter(User.username == payload.get("sub")).all())
+    return matches[0] if len(matches) == 1 else None
+
+
+def enforce_must_change_pin(request, user):
+    if not getattr(user, "must_change_pin", False):
+        return
+    path = request.url.path.rstrip("/") if request is not None else ""
+    if path.endswith(_MUST_CHANGE_ALLOWED_SUFFIXES):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="must_change_pin: please change your PIN before "
+               "continuing. Your current PIN was issued by an "
+               "administrator.",
+    )
+
+
 def get_current_user(
     request: Request = None,
     token: Optional[str] = Depends(get_token_from_header),
@@ -69,7 +105,7 @@ def get_current_user(
                    "and cannot be used for staff pages.",
         )
 
-    user = db.query(User).filter(User.username == payload["sub"]).first()
+    user = _resolve_staff_user(db, payload)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -105,6 +141,11 @@ def get_current_user(
             detail="Your session has expired. Please sign in again.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if payload.get("sub") != user.username:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your session has expired. Please sign in again.",
+        )
     if payload.get("uid") is not None and payload["uid"] != user.id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -115,6 +156,8 @@ def get_current_user(
     # Phase 3: scope every query in this request to the user's school
     # (super-admin may switch via X-School-Id header).
     apply_tenant_context(db, user, x_school_id)
+
+    enforce_must_change_pin(request, user)
 
     # R1 permission matrix: enforced for every staff request.
     if request is not None:
@@ -148,7 +191,7 @@ def get_current_user_optional(
             return None
         if payload.get("typ") not in (None, "staff"):
             return None
-        user = db.query(User).filter(User.username == payload["sub"]).first()
+        user = _resolve_staff_user(db, payload)
         if not user or not user.is_active:
             return None
         if not token_pin_current(payload, user.pin_hash):
@@ -189,7 +232,13 @@ def require_admin(
         needed = required_permission(request.method, request.url.path)
         # Only an explicit custom-role grant passes; built-in view
         # permissions (e.g. Viewer reports.view) do not.
-        if needed and needed in custom_role_permissions(db, current_user):
+        # Privilege-escalation guard: user/role, backup and school
+        # administration never passes on a custom grant alone. A
+        # users.manage holder must not create an all-permission role,
+        # assign it to themselves, or reset an admin PIN.
+        if needed and not needed.startswith(
+                ("users.", "backup.", "schools.", "settings.")) and \
+                needed in custom_role_permissions(db, current_user):
             return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,

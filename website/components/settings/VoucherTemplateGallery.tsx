@@ -149,7 +149,7 @@ export function VoucherTemplateGallery({
   onApplyPreset,
   onPrintSample,
 }: VoucherTemplateGalleryProps) {
-  const { language } = useLanguage();
+  const { language , tl} = useLanguage();
   const { success, error: toastError } = useToast();
   const s = STR[language];
   const [applyingId, setApplyingId] = useState<string | null>(null);
@@ -193,10 +193,10 @@ export function VoucherTemplateGallery({
         });
         if (!res?.file_id) throw new Error("PDF was not generated.");
         await printPDFDocument(res.file_id);
-        success("Sample PDF ready", "Opened the print dialog for a sample voucher.");
+        success(tl("Sample PDF ready"), tl("Opened the print dialog for a sample voucher."));
       }
     } catch (err: any) {
-      toastError("Print Failed", err?.message || "Could not generate the sample PDF.");
+      toastError(tl("Print Failed"), err?.message || "Could not generate the sample PDF.");
     } finally {
       setIsPrinting(false);
     }
@@ -238,7 +238,7 @@ export function VoucherTemplateGallery({
             {s.title}
           </h2>
           <p style={{ margin: "0.375rem 0 0", fontSize: "0.875rem", lineHeight: 1.55 }}>
-            {s.subtitle}
+            {tl(String(s.subtitle ?? ""))}
           </p>
           <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
             {isViewer ? s.viewerNote : s.demoNote}

@@ -25,10 +25,12 @@ import {
   MonthlyFeeFilterParams,
 } from "@/types/monthly_fee";
 import { Sparkles, Receipt, RefreshCw, AlertCircle, Printer } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type ActiveViewTab = "generator" | "vouchers";
 
 export default function FeeGenerationPage() {
+  const { tl , tlf } = useLanguage();
   const { canGenerateFees, isViewer } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveViewTab>("generator");
 
@@ -74,7 +76,7 @@ export default function FeeGenerationPage() {
   useEffect(() => {
     getAvailableClasses()
       .then(setAvailableClasses)
-      .catch((err) => console.error("Failed to load classes:", err));
+      .catch((err) => console.error(tl("Failed to load classes:"), err));
   }, []);
 
   // Fetch monthly fee vouchers
@@ -87,8 +89,8 @@ export default function FeeGenerationPage() {
       setPage(res.page);
       setTotalPages(res.total_pages);
     } catch (err: any) {
-      console.error("Failed to fetch vouchers:", err);
-      toastError("Error", err?.message || "Failed to load fee vouchers.");
+      console.error(tl("Failed to fetch vouchers:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load fee vouchers."));
     } finally {
       setIsTableLoading(false);
     }
@@ -123,8 +125,8 @@ export default function FeeGenerationPage() {
       });
 
       success(
-        "Generation Complete",
-        `Created ${summary.fees_generated} fee vouchers for ${summary.billing_period}. Total due: ${summary.formatted_total_due}.`
+        tl("Generation Complete"),
+        tlf("Created {0} fee vouchers for {1}. Total due: {2}.", summary.fees_generated, summary.billing_period, summary.formatted_total_due)
       );
 
       // Switch to vouchers view
@@ -136,8 +138,8 @@ export default function FeeGenerationPage() {
         page: 1,
       }));
     } catch (err: any) {
-      console.error("Generation failed:", err);
-      toastError("Generation Failed", err?.message || "Could not complete fee generation.");
+      console.error(tl("Generation failed:"), err);
+      toastError(tl("Generation Failed"), err?.message || tl("Could not complete fee generation."));
     } finally {
       setIsGenerating(false);
     }
@@ -164,11 +166,9 @@ export default function FeeGenerationPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-              Monthly Fee Generation Engine
-            </h1>
+              {tl("Monthly Fee Generation Engine")} </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Generate monthly fee records with itemized snapshots, student concessions, automatic late penalty rules, and arrears carry-forward.
-            </p>
+              {tl("Generate monthly fee records with itemized snapshots, student concessions, automatic late penalty rules, and arrears carry-forward.")} </p>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
@@ -183,8 +183,7 @@ export default function FeeGenerationPage() {
                   fontWeight: 600,
                 }}
               >
-                Generate Monthly Fees
-              </Button>
+                {tl("Generate Monthly Fees")} </Button>
             )}
 
             <Button
@@ -196,8 +195,7 @@ export default function FeeGenerationPage() {
                 fontWeight: 600,
               }}
             >
-              Bulk Print Vouchers
-            </Button>
+              {tl("Bulk Print Vouchers")} </Button>
           </div>
         </div>
 
@@ -230,7 +228,7 @@ export default function FeeGenerationPage() {
               }}
             >
               <Sparkles size={15} />
-              <span>Generate Fee</span>
+              <span>{tl("Generate Fee")}</span>
             </button>
           )}
 
@@ -252,7 +250,7 @@ export default function FeeGenerationPage() {
             }}
           >
             <Receipt size={15} />
-            <span>Generated Fee Vouchers</span>
+            <span>{tl("Generated Fee Vouchers")}</span>
           </button>
         </div>
 
@@ -275,7 +273,7 @@ export default function FeeGenerationPage() {
                 }}
               >
                 <AlertCircle size={18} style={{ flexShrink: 0 }} />
-                <span>{error}</span>
+                <span>{tl(String(error ?? ""))}</span>
               </div>
             )}
 
@@ -325,7 +323,7 @@ export default function FeeGenerationPage() {
           isOpen={isBulkPrintModalOpen}
           onClose={() => setIsBulkPrintModalOpen(false)}
           
-          initialClassName={tableFilters.class_name || "All"}
+          initialClassName={tableFilters.class_name || tl("All")}
         />
 
         {/* One-Click Monthly Fee Generation Modal */}
@@ -350,10 +348,10 @@ export default function FeeGenerationPage() {
           isOpen={isConfirmOpen}
           onClose={() => setIsConfirmOpen(false)}
           onConfirm={handleExecuteGeneration}
-          title={`Generate Monthly Fees?`}
-          message={`Are you sure you want to generate monthly fee vouchers for ${currentRequest?.class_name || "All Classes"}? This will commit official fee voucher records to student accounts.`}
-          confirmLabel="Yes, Generate Fees"
-          cancelLabel="Cancel"
+          title={tl("Generate Monthly Fees?")}
+          message={tlf("Are you sure you want to generate monthly fee vouchers for {0}? This will commit official fee voucher records to student accounts.", currentRequest?.class_name || "All Classes")}
+          confirmLabel={tl("Yes, Generate Fees")}
+          cancelLabel={tl("Cancel")}
           variant="primary"
         />
 

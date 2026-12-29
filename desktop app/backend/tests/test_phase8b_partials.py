@@ -379,7 +379,11 @@ def test_owner_reports(client, world):
     assert rep["income"] >= 1200          # reversed 999 excluded below
     assert rep["expense"] >= 700
     assert rep["net"] == round(rep["income"] - rep["expense"], 2)
-    assert rep["outstanding_total"] >= 5000
+    # Pool outstanding: current 5000 + late 200 - paid 1200 = 4000
+    # (previous_arrears 1000 excluded, it re-includes prior charges).
+    # Exact, module-isolated value; previously other modules' dues
+    # inflated this school-wide total past 5000.
+    assert rep["outstanding_total"] == 4000
     methods = {x["method"]: x["amount"] for x in rep["income_by_method"]}
     assert methods.get("Cash", 0) >= 1200
     assert rep["series"] and rep["series_granularity"] == "day"

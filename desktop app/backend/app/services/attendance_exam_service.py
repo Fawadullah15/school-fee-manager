@@ -296,7 +296,7 @@ def class_results(db, exam_term_id, class_name, section=None):
             "section": section, "students": rows}
 
 
-def result_card_pdf(db, exam_term_id, student_id):
+def result_card_pdf(db, exam_term_id, student_id, lang="en"):
     student = db.query(Student).filter(Student.id == student_id).first()
     if student is None:
         raise HTTPException(404, "Student not found")
@@ -306,36 +306,70 @@ def result_card_pdf(db, exam_term_id, student_id):
     if row is None:
         raise HTTPException(404, "Result not found for this student")
     from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import (Paragraph, SimpleDocTemplate, Spacer,
                                     Table, TableStyle)
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=15 * mm,
                             bottomMargin=15 * mm)
     styles = getSampleStyleSheet()
-    story = [Paragraph("Result Card", styles["Title"]),
-             Paragraph(results["exam_term"]["name"], styles["Heading2"]),
-             Spacer(1, 4 * mm),
-             Paragraph(f"<b>Student:</b> {row['full_name']} "
-                       f"({row['student_id']})<br/>"
-                       f"<b>Father:</b> {row['father_name']}<br/>"
-                       f"<b>Class:</b> {row['class_name']}"
-                       f"{' - ' + row['section'] if row['section'] else ''}",
-                       styles["Normal"]),
-             Spacer(1, 6 * mm)]
-    data = [["Subject", "Total", "Pass", "Obtained", "Grade", "Result"]]
+    head_style = ParagraphStyle(
+        "rcHead", parent=styles["Normal"], fontName="Helvetica-Bold",
+        textColor=colors.white, alignment=TA_CENTER)
+    cell_style = ParagraphStyle(
+        "rcCell", parent=styles["Normal"], alignment=TA_CENTER)
+    bold_style = ParagraphStyle(
+        "rcBold", parent=cell_style, fontName="Helvetica-Bold")
+
+    def cell(text, style=cell_style):
+        # English cells stay plain strings (old layout); Urdu labels
+        # and Urdu-authored subject names become shaped images.
+        if lang == "ur" or pdf_i18n.has_arabic(text):
+            return pdf_i18n.paragraph(str(text), style, lang,
+                                      align=TA_CENTER, max_width=110)
+        return text
+
+    if lang == "ur":
+        info = [pdf_i18n.paragraph(
+                    f"Student: {row['full_name']} ({row['student_id']})",
+                    styles["Normal"], lang),
+                pdf_i18n.paragraph(f"Father: {row['father_name']}",
+                                   styles["Normal"], lang),
+                pdf_i18n.paragraph(
+                    f"Class: {row['class_name']}"
+                    f"{' - ' + row['section'] if row['section'] else ''}",
+                    styles["Normal"], lang)]
+    else:
+        info = [Paragraph(f"<b>Student:</b> {row['full_name']} "
+                          f"({row['student_id']})<br/>"
+                          f"<b>Father:</b> {row['father_name']}<br/>"
+                          f"<b>Class:</b> {row['class_name']}"
+                          f"{' - ' + row['section'] if row['section'] else ''}",
+                          styles["Normal"])]
+    story = [pdf_i18n.paragraph("Result Card", styles["Title"], lang),
+             pdf_i18n.paragraph(results["exam_term"]["name"],
+                                styles["Heading2"], lang),
+             Spacer(1, 4 * mm), *info, Spacer(1, 6 * mm)]
+    data = [[cell(h, head_style) for h in
+             ("Subject", "Total", "Pass", "Obtained", "Grade", "Result")]]
     for s in row["subjects"]:
-        data.append([s["subject"], f"{s['total_marks']:g}",
+        data.append([cell(s["subject"]), f"{s['total_marks']:g}",
                      f"{s['pass_marks']:g}",
-                     "Absent" if s["is_absent"] else
+                     cell("Absent") if s["is_absent"] else
                      (f"{s['marks_obtained']:g}"
                       if s["marks_obtained"] is not None else "-"),
                      s["grade"] or "-",
-                     "Pass" if s["passed"] else "Fail"])
-    data.append(["Total", f"{row['total_marks']:g}", "",
-                 f"{row['obtained_marks']:g}", row["grade"], row["result"]])
+                     cell("Pass" if s["passed"] else "Fail")])
+    data.append([cell("Total", bold_style), f"{row['total_marks']:g}", "",
+                 f"{row['obtained_marks']:g}", row["grade"],
+                 cell(row["result"], bold_style)])
+    if lang == "ur":
+        data = [list(reversed(row)) for row in data]  # RTL column order
     table = Table(data, repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e3a5f")),
@@ -344,10 +378,18 @@ def result_card_pdf(db, exam_term_id, student_id):
         ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
         ("ALIGN", (1, 0), (-1, -1), "CENTER"),
     ]))
-    story += [table, Spacer(1, 6 * mm),
-              Paragraph(f"<b>Percentage:</b> {row['percentage']}% &nbsp; "
-                        f"<b>Grade:</b> {row['grade']} &nbsp; "
-                        f"<b>Class Position:</b> {row['position']} &nbsp; "
-                        f"<b>Result:</b> {row['result']}", styles["Normal"])]
+    if lang == "ur":
+        summary = pdf_i18n.paragraph(
+            f"Percentage: {row['percentage']}% • Grade: {row['grade']} • "
+            f"Class Position: {row['position']} • "
+            f"Result: {pdf_i18n.translate_label(row['result'], lang)}",
+            styles["Normal"], lang)
+    else:
+        summary = Paragraph(
+            f"<b>Percentage:</b> {row['percentage']}% &nbsp; "
+            f"<b>Grade:</b> {row['grade']} &nbsp; "
+            f"<b>Class Position:</b> {row['position']} &nbsp; "
+            f"<b>Result:</b> {row['result']}", styles["Normal"])
+    story += [table, Spacer(1, 6 * mm), summary]
     doc.build(story)
     return buf.getvalue(), row

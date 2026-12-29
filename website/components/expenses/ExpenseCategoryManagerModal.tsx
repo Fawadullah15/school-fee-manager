@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ExpenseCategory, ExpenseCategoryCreatePayload, ExpenseCategoryUpdatePayload } from "@/types/expense";
 import { Layers, Plus, Edit2, Trash2, Check, X, Tag } from "lucide-react";
 import { sanitizeText } from "@/lib/formatters";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ExpenseCategoryManagerModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
   onUpdateCategory,
   onDeleteCategory,
 }) => {
+  const { tl , tlf } = useLanguage();
   const { warning, success, error } = useToast();
 
   // Create new category form state
@@ -48,7 +50,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCatName.trim()) {
-      warning("Name Required", "Please enter a category name.");
+      warning(tl("Name Required"), tl("Please enter a category name."));
       return;
     }
 
@@ -61,9 +63,9 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
       });
       setNewCatName("");
       setNewCatDesc("");
-      success("Category Created", "New expense category added successfully.");
+      success(tl("Category Created"), tl("New expense category added successfully."));
     } catch (err: any) {
-      error("Creation Failed", err.message || "Failed to create expense category.");
+      error(tl("Creation Failed"), err.message || tl("Failed to create expense category."));
     } finally {
       setIsCreating(false);
     }
@@ -83,7 +85,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
 
   const handleSaveEdit = async (id: number) => {
     if (!editName.trim()) {
-      warning("Name Required", "Category name cannot be empty.");
+      warning(tl("Name Required"), tl("Category name cannot be empty."));
       return;
     }
 
@@ -94,9 +96,9 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
         description: editDesc.trim() || undefined,
       });
       setEditingCatId(null);
-      success("Category Updated", "Category updated successfully.");
+      success(tl("Category Updated"), tl("Category updated successfully."));
     } catch (err: any) {
-      error("Update Failed", err.message || "Failed to update category.");
+      error(tl("Update Failed"), err.message || tl("Failed to update category."));
     } finally {
       setIsSavingEdit(false);
     }
@@ -107,9 +109,9 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
       await onUpdateCategory(cat.id, {
         is_active: !cat.is_active,
       });
-      success("Status Updated", `Category '${cat.name}' ${!cat.is_active ? "activated" : "deactivated"}.`);
+      success(tl("Status Updated"), tlf("Category '{0}' {1}.", cat.name, !cat.is_active ? "activated" : "deactivated"));
     } catch (err: any) {
-      error("Update Failed", err.message || "Failed to toggle category status.");
+      error(tl("Update Failed"), err.message || tl("Failed to toggle category status."));
     }
   };
 
@@ -119,9 +121,9 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
     try {
       await onDeleteCategory(deletingCat.id);
       setDeletingCat(null);
-      success("Category Deleted", "Category deleted successfully.");
+      success(tl("Category Deleted"), tl("Category deleted successfully."));
     } catch (err: any) {
-      error("Delete Blocked", err.message || "Failed to delete category.");
+      error(tl("Delete Blocked"), err.message || tl("Failed to delete category."));
     } finally {
       setIsDeleting(false);
     }
@@ -134,7 +136,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Tag size={18} color="var(--color-primary)" />
-          <span>Manage Expense Categories ({categories.length})</span>
+          <span>{tl("Manage Expense Categories (")}{categories.length})</span>
         </div>
       }
       maxWidth="640px"
@@ -154,19 +156,18 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
           }}
         >
           <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)" }}>
-            Add New Expense Category
-          </div>
+            {tl("Add New Expense Category")} </div>
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1.5fr auto", gap: "0.5rem", alignItems: "center" }}>
             <Input
               type="text"
-              placeholder="Category name (e.g. Lab Supplies)"
+              placeholder={tl("Category name (e.g. Lab Supplies)")}
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
               required
             />
             <Input
               type="text"
-              placeholder="Description (Optional)"
+              placeholder={tl("Description (Optional)")}
               value={newCatDesc}
               onChange={(e) => setNewCatDesc(e.target.value)}
             />
@@ -177,8 +178,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
               icon={<Plus size={14} />}
               isLoading={isCreating}
             >
-              Add
-            </Button>
+              {tl("Add")} </Button>
           </div>
         </form>
 
@@ -194,8 +194,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
         >
           {categories.length === 0 ? (
             <div style={{ textAlign: "center", padding: "2rem", color: "var(--color-text-muted)", fontSize: "0.875rem" }}>
-              No categories configured yet.
-            </div>
+              {tl("No categories configured yet.")} </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column" }}>
               {categories.map((cat) => {
@@ -224,7 +223,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                         <Input
                           type="text"
                           value={editDesc}
-                          placeholder="Description"
+                          placeholder={tl("Description")}
                           onChange={(e) => setEditDesc(e.target.value)}
                           style={{ flex: 1.5 }}
                         />
@@ -236,8 +235,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                           isLoading={isSavingEdit}
                           onClick={() => handleSaveEdit(cat.id)}
                         >
-                          Save
-                        </Button>
+                          {tl("Save")} </Button>
                         <Button
                           type="button"
                           variant="outline"
@@ -245,8 +243,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                           icon={<X size={14} />}
                           onClick={handleCancelEdit}
                         >
-                          Cancel
-                        </Button>
+                          {tl("Cancel")} </Button>
                       </div>
                     ) : (
                       <>
@@ -255,10 +252,10 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                             <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
                               {sanitizeText(cat.name)}
                             </strong>
-                            {!cat.is_active && <Badge variant="neutral">Disabled</Badge>}
+                            {!cat.is_active && <Badge variant="neutral">{tl("Disabled")}</Badge>}
                             {cat.expense_count !== undefined && cat.expense_count > 0 && (
                               <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                                ({cat.expense_count} expenses • {cat.formatted_total_amount})
+                                ({cat.expense_count}{' '}{tl("expenses •")}{' '}{cat.formatted_total_amount})
                               </span>
                             )}
                           </div>
@@ -283,7 +280,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                               cursor: "pointer",
                             }}
                           >
-                            {cat.is_active ? "Deactivate" : "Activate"}
+                            {cat.is_active ? tl("Deactivate") : tl("Activate")}
                           </button>
 
                           <button
@@ -297,7 +294,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                               color: "var(--color-primary)",
                               cursor: "pointer",
                             }}
-                            title="Edit Category"
+                            title={tl("Edit Category")}
                           >
                             <Edit2 size={14} />
                           </button>
@@ -313,7 +310,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
                               color: "var(--color-danger)",
                               cursor: "pointer",
                             }}
-                            title="Delete Category"
+                            title={tl("Delete Category")}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -329,8 +326,7 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
 
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <Button variant="outline" size="sm" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
         </div>
       </div>
 
@@ -339,10 +335,10 @@ export const ExpenseCategoryManagerModal: React.FC<ExpenseCategoryManagerModalPr
         isOpen={Boolean(deletingCat)}
         onClose={() => setDeletingCat(null)}
         onConfirm={handleDeleteConfirm}
-        title="Delete Expense Category"
-        message={`Are you sure you want to delete category '${deletingCat?.name}'? Note: Categories with existing recorded expenses cannot be deleted.`}
-        confirmLabel="Yes, Delete Category"
-        cancelLabel="Cancel"
+        title={tl("Delete Expense Category")}
+        message={tlf("Are you sure you want to delete category '{0}'? Note: Categories with existing recorded expenses cannot be deleted.", deletingCat?.name)}
+        confirmLabel={tl("Yes, Delete Category")}
+        cancelLabel={tl("Cancel")}
         variant="danger"
         isLoading={isDeleting}
       />

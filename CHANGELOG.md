@@ -2,6 +2,126 @@
 
 All notable changes to School Fee Manager are recorded here.
 
+## [2.4.0] - 2026-12-28 — Finalization Phase 4 (Urdu complete, local)
+
+- Urdu residual user-visible strings: 2,091 occurrences to 0
+  (AST harvest incl. portals, landing, print); excluded proper
+  nouns/codes/enums documented. Interpolated messages use Urdu
+  templates with correct word order; backend errors translate at
+  display layer. Print/receipt/voucher/result copy follows the
+  language setting, RTL with self-hosted Nastaliq.
+- Backend PDFs/print HTML accept lang=en|ur (default en):
+  certificate, ID/admit cards, voucher, receipt, result card,
+  admission and job letters, payslip, timetable, question paper,
+  answer key, date sheet, bank challan. Urdu labels are shaped
+  Nastaliq images (no shaping library in stack), amounts, dates,
+  names and marks unchanged; school-authored text prints as written.
+- Hydration fix: trailing-slash routes (/students/) no longer
+  mismatch prerendered Navbar subtitle.
+- Test isolation: each backend test module starts from fresh
+  state; full suite passes in a single run, not only CI order.
+- Dues aggregation moved to SQL with exact integer-paisa sums:
+  at 1,500 students/school, summary 3.2s to 0.24s, class summary
+  5.3s to 0.21s, student dues page 2.7s to 0.22s (SQLite),
+  totals identical.
+- Shipping runbook: exact 2026-12-29 sequence with Postgres
+  migration drill, CRON_SECRET setup, per-role live acceptance
+  and rollback. Licence enforcement remains OFF.
+
+## [2.3.0] - 2026-12-28 — Finalization Phase 3 (backend, local)
+
+- Money is now Numeric(12,2)/Decimal: 52 pure-money columns across
+  29 tables (Alembic 021_money_numeric; Postgres ALTER TYPE with
+  paisa rounding, SQLite in-place paisa rounding, fresh installs
+  get NUMERIC from the models). JSON stays numbers, not strings.
+  Two polymorphic concession values (amount OR percentage) and 24
+  non-money Float columns (marks, percentages, paper mm) stay
+  Float by design. See docs/MONEY_MIGRATION_PLAN.md.
+- Full backend suite triaged: stale tests updated for 6-12 digit
+  must-change PINs, canonical Grade names, honest Google Drive
+  folder backup, licence enforcement OFF, scoped factory reset and
+  protected voucher footer; test isolation fixed where files
+  assumed a seeded admin/student/91 students.
+- Real defects fixed: first-admin bootstrap on a fresh database
+  without a seeded default school (FK 500); Cashier voucher-PDF
+  generation blocked by the permission matrix although it is
+  read-like; report-builder numeric filter validation now covers
+  Decimal money columns (422, not 500).
+
+## [2.2.0] - 2026-12-28 — Finalization Phase 2 (backend, local)
+
+- School-level settings are now per school: security policy, late
+  fee, SMS, WhatsApp and support contact join profile/theme/receipt.
+  Existing values become the default school's; other schools get
+  safe defaults, never another school's values. Installation-global
+  keys (auth secret, installation code, desktop backup settings,
+  platform support fallback) are documented in the runbook.
+- Super-admin without a school switcher now sees their own school,
+  not every school merged. School management stays platform-wide.
+- Restore is school-scoped for school admins: other schools' data,
+  settings and parent-child links, global secrets and school/plan
+  rows are untouched; colliding record ids are remapped; links are
+  preserved/restored. Full restore remains super-admin only. A
+  bundle without settings no longer wipes settings. Factory reset
+  is likewise scoped to the admin's own school.
+- Usernames are unique per school (Alembic 020); sign-in
+  disambiguates by PIN and asks for the school code only when
+  username + PIN match several schools.
+- Issued/reset PINs must be changed at first sign-in (staff,
+  teacher, student, parent), new PINs are 6-12 digits, existing
+  PINs keep working. Change-PIN API for every role.
+- Health reports degraded (HTTP 503) when startup migrations fail.
+- Concurrent payments serialise per student (row lock), amounts are
+  Decimal-rounded to paisa at the payment boundary, idempotency
+  verified. Float -> Numeric plan: docs/MONEY_MIGRATION_PLAN.md.
+- Configurable support contact per school with a Quantum AI
+  platform fallback and an honest empty state. CRON_SECRET setup
+  documented step by step in the runbook.
+- Licence/plan enforcement remains OFF. Zero spend.
+- Theme/branding now reaches every shell: portal tokens read their
+  own school theme, public branding by school slug themes the
+  chooser/login on first visit, last-known theme applies instantly,
+  and primary buttons use a contrast-safe on-primary colour.
+- Voucher designer stacks cleanly on phones with auto-fit preview;
+  StudentPicker dropdown is viewport-aware with full keyboard use.
+- Urdu: Noto Nastaliq Urdu self-hosted (offline-safe), Urdu
+  title/heading on 69/71 routes (was 11/71 referencing i18n).
+- Payroll, timetable and transport rebuilt to the premium design;
+  admin bell has loading, error-with-retry and empty states.
+- Fake placeholder contacts removed; support contact card shows the
+  configured school/Quantum AI contact or an honest empty state.
+- First sign-in PIN change screen for staff and portals; staff
+  login asks for a school code only when the server requires it.
+
+## [2.1.0] - 2026-12-28 — Client-ready finalization
+
+- Logout now revokes the session token on the server (staff and
+  parent/teacher/student portals); a copied token stops working at
+  sign-out instead of at expiry. Alembic 019.
+- Per-school unique names/IDs: a second school can reuse class
+  names, academic years, fee heads, expense categories, student
+  admission numbers, receipt numbers, admission references, QR
+  codes and SMS templates. Same-school duplicates still blocked.
+- One-Time fee heads (admission etc.) are charged once per student,
+  not every month. Preview matches generation.
+- Online exams require the student's own portal sign-in; the exam
+  code alone no longer opens an exam or submits in another
+  student's name.
+- Teachers can create an exam term/subject for their own class and
+  enter marks without waiting for the office. Homework can be
+  marked "checked" without marks.
+- Parent chat shows one conversation per child, not every child's
+  messages merged.
+- School admins can download a backup of only their own school
+  (exit/portability); super-admin keeps the full bundle. Hosted
+  backup page is honest about JSON download vs desktop snapshots.
+- Health endpoint returns HTTP 503 when the database is down;
+  hosted deploys refuse to start without DATABASE_URL; super-admin
+  claim is atomic and single; seed scripts default to dev only.
+- Scheduled backups run at staff sign-in and daily via Vercel cron
+  when CRON_SECRET is set. New docs/ONLINE_SAAS_RUNBOOK.md.
+- Licence/plan enforcement remains OFF. Zero spend.
+
 ## [2.0.0] - 2026-12-25 — Phase 8 platform depth (free)
 
 - Homework submission/evaluation, birthday alerts, notifications

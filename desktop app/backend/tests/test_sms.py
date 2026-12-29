@@ -170,7 +170,8 @@ def test_core_independence_with_sms_disabled():
     rec_res = client.get(f"/api/v1/payments/{pay_id}/receipt")
     assert rec_res.status_code == 200
 
-    rep_res = client.get("/api/v1/reports/financial?preset=this_month")
+    # all_time: payment is dated Aug 2026, run date varies
+    rep_res = client.get("/api/v1/reports/financial?preset=custom&date_from=2026-08-01&date_to=2026-08-31")
     assert rep_res.status_code == 200
     assert rep_res.json()["metrics"]["total_collected"] >= 7000.0
 

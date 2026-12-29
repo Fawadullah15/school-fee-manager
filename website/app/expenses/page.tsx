@@ -34,8 +34,10 @@ import { ExpenseCategoryManagerModal } from "@/components/expenses/ExpenseCatego
 import { ExpenseDetailModal } from "@/components/expenses/ExpenseDetailModal";
 import { Receipt, Plus, Tag, Download, Printer } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/formatters";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function ExpensesPage() {
+  const { tl } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error, warning } = useToast();
 
@@ -119,7 +121,7 @@ export default function ExpensesPage() {
       setCategories(cats);
       setAcademicYears(years);
     } catch (err: any) {
-      console.error("Failed to load expense metadata:", err);
+      console.error(tl("Failed to load expense metadata:"), err);
     }
   }, []);
 
@@ -147,8 +149,8 @@ export default function ExpensesPage() {
       setTotalRevenue(res.total_revenue);
       setNetRevenue(res.net_revenue);
     } catch (err: any) {
-      console.error("Failed to load expenses:", err);
-      error("Failed to Load Expenses", err.message || "Could not retrieve expense records.");
+      console.error(tl("Failed to load expenses:"), err);
+      error(tl("Failed to Load Expenses"), err.message || tl("Could not retrieve expense records."));
     } finally {
       setIsLoading(false);
     }
@@ -177,15 +179,15 @@ export default function ExpensesPage() {
     try {
       if (editingExpense) {
         await updateExpense(editingExpense.id, data as ExpenseUpdatePayload);
-        success("Expense Updated", "Expense record has been updated successfully.");
+        success(tl("Expense Updated"), tl("Expense record has been updated successfully."));
       } else {
         await createExpense(data as ExpenseCreatePayload);
-        success("Expense Recorded", "New expense entry has been saved.");
+        success(tl("Expense Recorded"), tl("New expense entry has been saved."));
       }
       await loadExpenses();
       await loadMetadata();
     } catch (err: any) {
-      error("Save Failed", err.message || "Failed to save expense record.");
+      error(tl("Save Failed"), err.message || tl("Failed to save expense record."));
       throw err;
     }
   };
@@ -193,11 +195,11 @@ export default function ExpensesPage() {
   const handleDeleteExpense = async (id: number) => {
     try {
       await deleteExpense(id);
-      success("Expense Deleted", "Expense record has been deleted.");
+      success(tl("Expense Deleted"), tl("Expense record has been deleted."));
       await loadExpenses();
       await loadMetadata();
     } catch (err: any) {
-      error("Delete Failed", err.message || "Failed to delete expense.");
+      error(tl("Delete Failed"), err.message || tl("Failed to delete expense."));
       throw err;
     }
   };
@@ -234,7 +236,7 @@ export default function ExpensesPage() {
   // Print / Export CSV
   const handleExportCSV = () => {
     if (expenses.length === 0) {
-      warning("No Data to Export", "No expenses currently available to export.");
+      warning(tl("No Data to Export"), tl("No expenses currently available to export."));
       return;
     }
 
@@ -284,12 +286,10 @@ export default function ExpensesPage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Receipt size={22} color="var(--color-primary)" />
               <h1 style={{ fontSize: "1.5rem", fontWeight: 800, margin: 0, color: "var(--color-text)" }}>
-                School Expenses
-              </h1>
+                {tl("School Expenses")} </h1>
             </div>
             <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", marginBottom: 0 }}>
-              Record, categorize, and track all institutional non-student expenses, vendor bills, and operational costs.
-            </p>
+              {tl("Record, categorize, and track all institutional non-student expenses, vendor bills, and operational costs.")} </p>
           </div>
 
           {/* Action Buttons */}
@@ -300,8 +300,7 @@ export default function ExpensesPage() {
               icon={<Download size={14} />}
               onClick={handleExportCSV}
             >
-              Export CSV
-            </Button>
+              {tl("Export CSV")} </Button>
 
             <Button
               variant="outline"
@@ -309,8 +308,7 @@ export default function ExpensesPage() {
               icon={<Printer size={14} />}
               onClick={handlePrint}
             >
-              Print
-            </Button>
+              {tl("Print")} </Button>
 
             {!isViewer && (
               <>
@@ -320,8 +318,7 @@ export default function ExpensesPage() {
                   icon={<Tag size={14} />}
                   onClick={() => setIsCategoryModalOpen(true)}
                 >
-                  Manage Categories
-                </Button>
+                  {tl("Manage Categories")} </Button>
 
                 <Button
                   variant="primary"
@@ -329,8 +326,7 @@ export default function ExpensesPage() {
                   icon={<Plus size={15} />}
                   onClick={handleOpenAddModal}
                 >
-                  + Add Expense
-                </Button>
+                  {tl("+ Add Expense")} </Button>
               </>
             )}
           </div>

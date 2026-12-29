@@ -39,8 +39,10 @@ import {
   ChevronRight,
   ArrowLeft,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function SiblingsPage() {
+  const { tl , tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error } = useToast();
   const canManage = !isViewer;
@@ -79,8 +81,8 @@ export default function SiblingsPage() {
       const results = await searchStudentsForSiblings(query, 60);
       setStudents(results);
     } catch (err: any) {
-      console.error("Failed to load students:", err);
-      error("Failed to load students", err.message);
+      console.error(tl("Failed to load students:"), err);
+      error(tl("Failed to load students"), err.message);
     } finally {
       setIsLoadingList(false);
     }
@@ -97,7 +99,7 @@ export default function SiblingsPage() {
       const data = await getStudentWithSiblings(studentId);
       setSelectedStudentWithSiblings(data);
     } catch (err: any) {
-      error("Failed to load student siblings", err.message);
+      error(tl("Failed to load student siblings"), err.message);
     } finally {
       setIsLoadingDetails(false);
     }
@@ -108,7 +110,7 @@ export default function SiblingsPage() {
     setActionLoading(true);
     try {
       const updated = await linkSiblings(targetStudentId, selectedStudentId);
-      success("Success", "Sibling relationship created successfully.");
+      success(tl("Success"), tl("Sibling relationship created successfully."));
       setSelectedStudentWithSiblings(updated);
       await loadStudentList(search);
     } catch (err: any) {
@@ -123,7 +125,7 @@ export default function SiblingsPage() {
     setActionLoading(true);
     try {
       const updated = await enrollSiblingStudent(anchorStudentId, formData);
-      success("Success", `Student '${formData.first_name}' enrolled and linked as sibling.`);
+      success(tl("Success"), tlf("Student '{0}' enrolled and linked as sibling.", formData.first_name));
       setSelectedStudentWithSiblings(updated);
       await loadStudentList(search);
     } catch (err: any) {
@@ -137,18 +139,18 @@ export default function SiblingsPage() {
   const handleRemoveSibling = (student1: StudentSiblingItem, student2: StudentSiblingItem) => {
     setConfirmDialog({
       isOpen: true,
-      title: "Remove Sibling Relationship",
-      message: `Are you sure you want to remove the sibling relationship between '${student1.full_name}' and '${student2.full_name}'? Neither student will be deleted.`,
+      title: tl("Remove Sibling Relationship"),
+      message: tlf("Are you sure you want to remove the sibling relationship between '{0}' and '{1}'? Neither student will be deleted.", student1.full_name, student2.full_name),
       action: async () => {
         setActionLoading(true);
         try {
           const updated = await unlinkSiblings(student1.id, student2.id);
-          success("Success", "Sibling relationship removed.");
+          success(tl("Success"), tl("Sibling relationship removed."));
           setSelectedStudentWithSiblings(updated);
           setConfirmDialog((prev) => ({ ...prev, isOpen: false }));
           await loadStudentList(search);
         } catch (err: any) {
-          error("Error removing sibling", err.message);
+          error(tl("Error removing sibling"), err.message);
         } finally {
           setActionLoading(false);
         }
@@ -161,7 +163,7 @@ export default function SiblingsPage() {
     setActionLoading(true);
     try {
       await applySiblingConcession(data);
-      success("Success", "Sibling fee concession updated.");
+      success(tl("Success"), tl("Sibling fee concession updated."));
       setIsConcessionModalOpen(false);
 
       // Refresh currently selected focus student if active
@@ -194,11 +196,8 @@ export default function SiblingsPage() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
           <div>
             <h1 style={{ fontSize: "1.5rem", fontWeight: 800, color: "var(--color-text)", margin: 0 }}>
-              Sibling Management
-            </h1>
-            <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>
-              Search students to view family relationships, link siblings, and configure fee discounts.
-            </p>
+              {tl("Sibling Management")} </h1>
+            <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>{tl("Search students to view family relationships, link siblings, and configure fee discounts.")}</p>
           </div>
 
           <div style={{ display: "flex", gap: "0.75rem" }}>
@@ -213,8 +212,7 @@ export default function SiblingsPage() {
               disabled={isLoadingList}
               icon={<RefreshCw size={15} className={isLoadingList ? "animate-spin" : ""} />}
             >
-              Refresh
-            </Button>
+              {tl("Refresh")} </Button>
           </div>
         </div>
 
@@ -223,8 +221,7 @@ export default function SiblingsPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div style={{ fontSize: "0.8125rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-primary)" }}>
-                Active Student Focus
-              </div>
+                {tl("Active Student Focus")} </div>
               <button
                 type="button"
                 onClick={() => setSelectedStudentWithSiblings(null)}
@@ -239,8 +236,7 @@ export default function SiblingsPage() {
                   gap: "0.25rem",
                 }}
               >
-                <ArrowLeft size={14} /> Back to Search List
-              </button>
+                <ArrowLeft size={14} />  {tl("Back to Search List")} </button>
             </div>
 
             <StudentSiblingCard
@@ -257,13 +253,12 @@ export default function SiblingsPage() {
         {/* Search Field at Top */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
           <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
-            Search Student
-          </div>
+            {tl("Search Student")} </div>
           <div style={{ maxWidth: "600px" }}>
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search student by name, ID, class, father name..."
+              placeholder={tl("Search student by name, ID, class, father name...")}
               leftIcon={<Search size={16} color="var(--color-text-muted)" />}
             />
           </div>
@@ -275,16 +270,15 @@ export default function SiblingsPage() {
             {isLoadingList ? (
               <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
                 <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 0.75rem" }} />
-                <div>Searching students...</div>
+                <div>{tl("Searching students...")}</div>
               </div>
             ) : students.length === 0 ? (
               <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
                 <Users2 size={36} style={{ opacity: 0.35, margin: "0 auto 0.75rem" }} />
                 <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  No students found
-                </h3>
+                  {tl("No students found")} </h3>
                 <p style={{ fontSize: "0.8125rem", margin: "0.25rem 0 0" }}>
-                  {search ? `No student records matched "${search}".` : "No active students found in the school registry."}
+                  {search ? tlf("No student records matched \"{0}\".", search) : tl("No active students found in the school registry.")}
                 </p>
               </div>
             ) : (
@@ -292,12 +286,12 @@ export default function SiblingsPage() {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
                   <thead>
                     <tr style={{ backgroundColor: "var(--color-background-subtle, #F8FAFC)", borderBottom: "1px solid var(--color-border)", textAlign: "left" }}>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>Student Name</th>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>Class & Section</th>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>Student ID</th>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>Parent / Guardian</th>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)", textAlign: "center" }}>Siblings</th>
-                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)", textAlign: "right" }}>Actions</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>{tl("Student Name")}</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>{tl("Class & Section")}</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>{tl("Student ID")}</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>{tl("Parent / Guardian")}</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)", textAlign: "center" }}>{tl("Siblings")}</th>
+                      <th style={{ padding: "0.75rem 1.25rem", fontWeight: 600, color: "var(--color-text-secondary)", textAlign: "right" }}>{tl("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -314,10 +308,10 @@ export default function SiblingsPage() {
                         >
                           <td style={{ padding: "0.85rem 1.25rem" }}>
                             <div style={{ fontWeight: 700, color: "var(--color-text)", fontSize: "0.875rem" }}>
-                              {sanitizeText(student.full_name) || "Student"}
+                              {sanitizeText(student.full_name) || tl("Student")}
                             </div>
                             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                              Phone: {sanitizeText(student.guardian_phone) || "—"}
+                              {tl("Phone:")} {sanitizeText(student.guardian_phone) || "—"}
                             </div>
                           </td>
 
@@ -359,10 +353,10 @@ export default function SiblingsPage() {
                                   fontSize: "0.75rem",
                                 }}
                               >
-                                <Users2 size={13} /> {student.sibling_count} {student.sibling_count === 1 ? "Sibling" : "Siblings"}
+                                <Users2 size={13} /> {student.sibling_count} {student.sibling_count === 1 ? tl("Sibling") : tl("Siblings")}
                               </span>
                             ) : (
-                              <span style={{ color: "#94A3B8", fontSize: "0.75rem" }}>0 Siblings</span>
+                              <span style={{ color: "#94A3B8", fontSize: "0.75rem" }}>{tl("0 Siblings")}</span>
                             )}
                           </td>
 
@@ -374,8 +368,7 @@ export default function SiblingsPage() {
                                 onClick={() => handleSelectStudentFocus(student.id)}
                                 icon={<ExternalLink size={13} />}
                               >
-                                View Siblings
-                              </Button>
+                                {tl("View Siblings")} </Button>
 
                               {canManage && (
                                 <Button
@@ -384,8 +377,7 @@ export default function SiblingsPage() {
                                   onClick={() => openAddModal(student)}
                                   icon={<UserPlus size={13} />}
                                 >
-                                  + Add Sibling
-                                </Button>
+                                  {tl("+ Add Sibling")} </Button>
                               )}
                             </div>
                           </td>
@@ -436,7 +428,7 @@ export default function SiblingsPage() {
           onConfirm={confirmDialog.action}
           title={confirmDialog.title}
           message={confirmDialog.message}
-          confirmLabel="Remove"
+          confirmLabel={tl("Remove")}
           variant="danger"
           isLoading={actionLoading}
         />

@@ -38,10 +38,12 @@ import {
   AlertCircle,
   TrendingUp,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type ReportTab = "summary" | "classes" | "history";
 
 export default function FinancialReportsPage() {
+  const { tl , tlf } = useLanguage();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<ReportTab>("summary");
@@ -119,7 +121,7 @@ export default function FinancialReportsPage() {
       const cls = await getAvailableClasses();
       setAvailableClasses(cls);
     } catch (err) {
-      console.error("Failed to load classes:", err);
+      console.error(tl("Failed to load classes:"), err);
     }
   }, [isAuthenticated]);
 
@@ -137,8 +139,8 @@ export default function FinancialReportsPage() {
       const data = await getFinancialReports(filters);
       setReportData(data);
     } catch (err: any) {
-      console.error("Failed to load financial reports:", err);
-      toastError("Error", err?.message || "Failed to load financial reports.");
+      console.error(tl("Failed to load financial reports:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load financial reports."));
     } finally {
       setIsReportLoading(false);
     }
@@ -163,8 +165,8 @@ export default function FinancialReportsPage() {
       });
       setHistoryData(data);
     } catch (err: any) {
-      console.error("Failed to load payment history:", err);
-      toastError("Error", err?.message || "Failed to load student payment history.");
+      console.error(tl("Failed to load payment history:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load student payment history."));
     } finally {
       setIsHistoryLoading(false);
     }
@@ -184,7 +186,7 @@ export default function FinancialReportsPage() {
     if (activeTab === "history" && historyData) {
       // Export payment history
       if (historyData.items.length === 0) {
-        toastError("Export Failed", "No payment records to export.");
+        toastError(tl("Export Failed"), tl("No payment records to export."));
         return;
       }
       const headers = ["Receipt #", "Payment Date", "Student Name", "Student ID", "Father Name", "Class", "Amount (PKR)", "Status"];
@@ -196,7 +198,7 @@ export default function FinancialReportsPage() {
         `"${i.father_name}"`,
         `"${i.class_name}"`,
         i.amount,
-        `"${i.is_reversed ? "Reversed" : "Valid"}"`,
+        `"${i.is_reversed ? tl("Reversed") : tl("Valid")}"`,
       ]);
       const csv = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
       const encoded = encodeURI(csv);
@@ -206,7 +208,7 @@ export default function FinancialReportsPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      success("Export Complete", `Exported ${historyData.items.length} payment records.`);
+      success(tl("Export Complete"), tlf("Exported {0} payment records.", historyData.items.length));
     } else {
       // Export class collections
       const headers = ["Class Name", "Students", "Payments Count", "Total Billed (PKR)", "Total Collected (PKR)", "Outstanding (PKR)", "Collection Rate (%)"];
@@ -227,7 +229,7 @@ export default function FinancialReportsPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      success("Export Complete", `Exported financial collection report.`);
+      success(tl("Export Complete"), tl("Exported financial collection report."));
     }
   };
 
@@ -266,11 +268,9 @@ export default function FinancialReportsPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-              Institutional Financial & Fee Reports
-            </h1>
+              {tl("Institutional Financial & Fee Reports")} </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Comprehensive revenue intelligence, collection timelines, class-wise performance, and student transaction ledgers.
-            </p>
+              {tl("Comprehensive revenue intelligence, collection timelines, class-wise performance, and student transaction ledgers.")} </p>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -280,8 +280,7 @@ export default function FinancialReportsPage() {
               icon={<AlertCircle size={14} />}
               onClick={() => router.push("/dues")}
             >
-              View Outstanding Dues
-            </Button>
+              {tl("View Outstanding Dues")} </Button>
 
             <Button
               variant="outline"
@@ -289,8 +288,7 @@ export default function FinancialReportsPage() {
               icon={<Download size={14} />}
               onClick={handleExportCSV}
             >
-              Export CSV
-            </Button>
+              {tl("Export CSV")} </Button>
 
             <Button
               variant="primary"
@@ -298,8 +296,7 @@ export default function FinancialReportsPage() {
               icon={<Printer size={14} />}
               onClick={handlePrint}
             >
-              Print Report
-            </Button>
+              {tl("Print Report")} </Button>
           </div>
         </div>
 
@@ -349,7 +346,7 @@ export default function FinancialReportsPage() {
             }}
           >
             <TrendingUp size={15} />
-            <span>Executive Summary & Trends</span>
+            <span>{tl("Executive Summary & Trends")}</span>
           </button>
 
           <button
@@ -370,7 +367,7 @@ export default function FinancialReportsPage() {
             }}
           >
             <Layers size={15} />
-            <span>Class-wise Collections ({reportData?.class_collections.length || 0})</span>
+            <span>{tl("Class-wise Collections (")}{reportData?.class_collections.length || 0})</span>
           </button>
 
           <button
@@ -391,7 +388,7 @@ export default function FinancialReportsPage() {
             }}
           >
             <Receipt size={15} />
-            <span>Student Payment History ({historyData?.total || 0})</span>
+            <span>{tl("Student Payment History (")}{historyData?.total || 0})</span>
           </button>
         </div>
 
@@ -424,7 +421,7 @@ export default function FinancialReportsPage() {
             total={historyData?.total || 0}
             page={historyData?.page || 1}
             totalPages={historyData?.total_pages || 1}
-            totalAmount={historyData?.formatted_total_amount || "Rs. 0"}
+            totalAmount={historyData?.formatted_total_amount || tl("Rs. 0")}
             filters={historyFilters}
             availableClasses={availableClasses}
             onFilterChange={setHistoryFilters}

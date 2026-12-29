@@ -40,8 +40,10 @@ import { RestoreConfirmationModal } from "@/components/backup/RestoreConfirmatio
 import { RestoreUploadModal } from "@/components/backup/RestoreUploadModal";
 import { TestBackupModal } from "@/components/backup/TestBackupModal";
 import { RestoreJsonSection } from "@/components/backup/RestoreJsonSection";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function BackupAndRestorePage() {
+  const { tl , tlf } = useLanguage();
   const [health, setHealth] = useState<BackupHealthStatus | null>(null);
   const [settings, setSettings] = useState<BackupSettingsType | null>(null);
   const [history, setHistory] = useState<BackupRecord[]>([]);
@@ -89,7 +91,7 @@ export default function BackupAndRestorePage() {
       setHistory(histData.items);
       setGdriveStatus(gdData);
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to load backup status.");
+      showAlert("error", err.message || tl("Failed to load backup status."));
     } finally {
       setIsLoadingHealth(false);
       setIsLoadingHistory(false);
@@ -102,10 +104,10 @@ export default function BackupAndRestorePage() {
     setIsBackingUp(true);
     try {
       const res = await createBackup("Both");
-      showAlert(res.success ? "success" : "error", res.message || "Backup failed.");
+      showAlert(res.success ? "success" : "error", res.message || tl("Backup failed."));
       await loadData();
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to create backup.");
+      showAlert("error", err.message || tl("Failed to create backup."));
     } finally {
       setIsBackingUp(false);
     }
@@ -116,10 +118,10 @@ export default function BackupAndRestorePage() {
     try {
       const updated = await updateBackupSettings(data);
       setSettings(updated);
-      showAlert("success", "Backup settings updated successfully.");
+      showAlert("success", tl("Backup settings updated successfully."));
       await loadData();
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to update backup settings.");
+      showAlert("error", err.message || tl("Failed to update backup settings."));
     } finally {
       setIsSavingSettings(false);
     }
@@ -130,10 +132,10 @@ export default function BackupAndRestorePage() {
     try {
       const updated = await setGoogleDriveFolder(folderPath);
       setGdriveStatus(updated);
-      showAlert("success", "Google Drive backup folder updated successfully.");
+      showAlert("success", tl("Google Drive backup folder updated successfully."));
       await loadData();
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to update Google Drive folder.");
+      showAlert("error", err.message || tl("Failed to update Google Drive folder."));
     } finally {
       setIsSavingGdrive(false);
     }
@@ -144,10 +146,10 @@ export default function BackupAndRestorePage() {
     try {
       const updated = await clearGoogleDriveFolder();
       setGdriveStatus(updated);
-      showAlert("success", "Google Drive backup folder cleared.");
+      showAlert("success", tl("Google Drive backup folder cleared."));
       await loadData();
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to clear Google Drive folder.");
+      showAlert("error", err.message || tl("Failed to clear Google Drive folder."));
     } finally {
       setIsSavingGdrive(false);
     }
@@ -161,7 +163,7 @@ export default function BackupAndRestorePage() {
       const res = await testBackup();
       setTestResult(res);
     } catch (err: any) {
-      showAlert("error", err.message || "Test backup failed.");
+      showAlert("error", err.message || tl("Test backup failed."));
     } finally {
       setIsTesting(false);
     }
@@ -172,12 +174,12 @@ export default function BackupAndRestorePage() {
     try {
       const res = await restoreBackup(backupId, true);
       if (res.success) {
-        showAlert("success", `Database restored from '${res.restored_backup.filename}'. Safety snapshot created.`);
+        showAlert("success", tlf("Database restored from '{0}'. Safety snapshot created.", res.restored_backup.filename));
         setSelectedRestoreBackup(null);
         await loadData();
       }
     } catch (err: any) {
-      showAlert("error", err.message || "Restore failed. Previous database preserved.");
+      showAlert("error", err.message || tl("Restore failed. Previous database preserved."));
     } finally {
       setIsRestoring(false);
     }
@@ -186,12 +188,12 @@ export default function BackupAndRestorePage() {
   return (
     <AppShell>
       <SettingsPageShell
-        title="Database Backup & Safety"
-        description="Local-first atomic SQLite snapshots with SHA-256 cryptographic integrity verification, 30-version retention, and optional Google Drive cloud sync."
+        title={tl("Database Backup & Safety")}
+        description={tl("Download a JSON backup of your school data and keep it safe. On the hosted online version this download is your real backup; local file snapshots only apply to the desktop version.")}
         icon={<DatabaseBackup size={24} color="#fff" />}
         accentColor="#059669"
         accentBg="#F0FDF4"
-        tag="Data Safety"
+        tag={tl("Data Safety")}
         adminOnly={true}
         actions={
 
@@ -205,8 +207,7 @@ export default function BackupAndRestorePage() {
               border: "1px solid rgba(255,255,255,0.3)",
             }}
           >
-            Refresh
-          </Button>
+            {tl("Refresh")} </Button>
         }
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -232,7 +233,7 @@ export default function BackupAndRestorePage() {
                   whiteSpace: "pre-line",
                   lineHeight: 1.5,
                 }}>
-                  {alertBanner.message}
+                  {tl(String(alertBanner.message ?? ""))}
                 </span>
 
               </div>
@@ -244,8 +245,7 @@ export default function BackupAndRestorePage() {
                   opacity: 0.75, background: "none", border: "none", cursor: "pointer",
                 }}
               >
-                Dismiss
-              </button>
+                {tl("Dismiss")} </button>
             </div>
           )}
 
@@ -262,21 +262,19 @@ export default function BackupAndRestorePage() {
           {/* One-click cloud backup download */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", padding: "1rem 1.125rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Download Full Backup</div>
+              <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>{tl("Download Full Backup")}</div>
               <div style={{ fontSize: "0.8125rem", opacity: 0.8, marginTop: "0.25rem" }}>
-                One file with all students, fees and payments. Keep it safe — your school owns its data.
-              </div>
+                {tl("One file with all students, fees and payments. Keep it safe — your school owns its data.")} </div>
             </div>
             <Button onClick={async () => {
               try {
                 await downloadBackupExport();
-                showAlert("success", "Backup downloaded successfully.");
+                showAlert("success", tl("Backup downloaded successfully."));
               } catch (err: any) {
-                showAlert("error", err?.message || "Backup could not be prepared. Please try again.");
+                showAlert("error", err?.message || tl("Backup could not be prepared. Please try again."));
               }
             }}>
-              Download Backup
-            </Button>
+              {tl("Download Backup")} </Button>
           </div>
 
           {/* Restore from downloaded JSON backup (dry-run preview first) */}
@@ -296,8 +294,7 @@ export default function BackupAndRestorePage() {
           >
             <Info size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: "2px" }} />
             <div style={{ fontSize: "0.8125rem", lineHeight: 1.5, color: "var(--color-text-secondary)" }}>
-              <strong style={{ color: "var(--color-text)" }}>Important:</strong> Backups are provided as a data-protection feature. Please periodically verify that your backups are being created successfully and can be restored. Maintaining reliable backups remains the user&apos;s responsibility.
-            </div>
+              <strong style={{ color: "var(--color-text)" }}>{tl("Important:")}</strong>{' '}{tl("Backups are provided as a data-protection feature. Please periodically verify that your backups are being created successfully and can be restored. Maintaining reliable backups remains the user&apos;s responsibility.")}</div>
           </div>
 
           {/* Settings Grid */}
@@ -321,11 +318,9 @@ export default function BackupAndRestorePage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
             <div>
               <h2 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: "0 0 0.25rem", letterSpacing: "-0.01em" }}>
-                Backup Archive & Restore History
-              </h2>
+                {tl("Backup Archive & Restore History")} </h2>
               <p style={{ fontSize: "0.78125rem", color: "var(--color-text-secondary)", margin: 0 }}>
-                Select any verified snapshot to view checksums or perform a safe database restore.
-              </p>
+                {tl("Select any verified snapshot to view checksums or perform a safe database restore.")} </p>
             </div>
             <BackupHistoryTable
               records={history}

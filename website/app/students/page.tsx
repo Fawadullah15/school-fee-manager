@@ -36,7 +36,7 @@ import {
 
 export default function StudentsPage() {
   const { isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t , tl, tlf } = useLanguage();
   const [showImport, setShowImport] = useState<boolean>(false);
   const [students, setStudents] = useState<Student[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -87,7 +87,7 @@ export default function StudentsPage() {
         const classes = await getAvailableClasses();
         setAvailableClasses(classes);
       } catch (err) {
-        console.error("Failed to load classes:", err);
+        console.error(tl("Failed to load classes:"), err);
       }
     }
     loadClasses();
@@ -114,8 +114,8 @@ export default function StudentsPage() {
       setActiveCount(res.active_count);
       setTotalPages(res.total_pages);
     } catch (err: any) {
-      console.error("Failed to fetch active students:", err);
-      setError(err?.message || "Unable to load student directory. Please try again.");
+      console.error(tl("Failed to fetch active students:"), err);
+      setError(err?.message || tl("Unable to load student directory. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -145,17 +145,17 @@ export default function StudentsPage() {
     try {
       if (editingStudent) {
         await updateStudent(editingStudent.id, data);
-        success("Student Updated", `${data.first_name} ${data.last_name || ""} has been updated.`);
+        success(tl("Student Updated"), tlf("{0} {1} has been updated.", data.first_name, data.last_name || ""));
       } else {
         const newStudent = await createStudent(data);
         if (siblingAnchorStudentId && newStudent?.id) {
           try {
             await linkSiblings(siblingAnchorStudentId, newStudent.id);
           } catch (siblingErr: any) {
-            console.error("Failed to link sibling during enrollment:", siblingErr);
+            console.error(tl("Failed to link sibling during enrollment:"), siblingErr);
           }
         }
-        success("Student Enrolled", `${data.first_name} ${data.last_name || ""} enrolled successfully.`);
+        success(tl("Student Enrolled"), tlf("{0} {1} enrolled successfully.", data.first_name, data.last_name || ""));
       }
       setIsFormOpen(false);
       setEditingStudent(null);
@@ -181,15 +181,15 @@ export default function StudentsPage() {
     const { student, reason } = archiveTarget;
     try {
       await archiveStudent(student.id, reason);
-      const label = reason === "Graduated" ? "graduated" : "marked as left school";
+      const label = reason === "Graduated" ? "graduated" : tl("marked as left school");
       success(
-        reason === "Graduated" ? "Student Graduated" : "Student Left School",
-        `${student.full_name} has been ${label}. All historical records are preserved.`
+        reason === "Graduated" ? tl("Student Graduated") : tl("Student Left School"),
+        tlf("{0} has been {1}. All historical records are preserved.", student.full_name, label)
       );
       setArchiveTarget(null);
       await fetchStudentList();
     } catch (err: any) {
-      toastError("Archive Failed", err?.message || "Could not archive student. Please try again.");
+      toastError(tl("Archive Failed"), err?.message || tl("Could not archive student. Please try again."));
     }
   };
 
@@ -288,7 +288,7 @@ export default function StudentsPage() {
                   {t("unableToLoadStudents")}
                 </h3>
                 <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>
-                  {error}
+                  {tl(String(error ?? ""))}
                 </p>
                 <Button variant="primary" size="sm" icon={<RefreshCw size={14} />} onClick={fetchStudentList}>
                   {t("retry")}
@@ -385,8 +385,8 @@ export default function StudentsPage() {
           }
           message={
             archiveTarget?.reason === "Graduated"
-              ? `Are you sure you want to mark ${archiveTarget?.student.full_name} (${archiveTarget?.student.student_id}) as Graduated? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.`
-              : `Are you sure you want to mark ${archiveTarget?.student.full_name} (${archiveTarget?.student.student_id}) as Left School? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.`
+              ? tlf("Are you sure you want to mark {0} ({1}) as Graduated? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.", archiveTarget?.student.full_name, archiveTarget?.student.student_id)
+              : tlf("Are you sure you want to mark {0} ({1}) as Left School? They will be moved to Settings → Archived Students. All fee history and payment records are preserved.", archiveTarget?.student.full_name, archiveTarget?.student.student_id)
           }
           confirmLabel={archiveTarget?.reason === "Graduated" ? t("graduateStudent") : t("markAsLeft")}
           cancelLabel={t("cancel")}

@@ -23,6 +23,7 @@ import { MonthlyFee } from "@/types/monthly_fee";
 import { StudentEnrollmentHistoryItem } from "@/types/academic";
 import { getConcessions, getStudentMonthlyFees, getStudentEnrollments } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentProfileModalProps {
   student: Student | null;
@@ -49,6 +50,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   onArchive,
   onWhatsAppReminder,
 }) => {
+  const { tl , tlf } = useLanguage();
   const { canManageStudents, canSendWhatsApp } = useAuth();
   const [concessions, setConcessions] = React.useState<StudentConcession[]>([]);
   const [vouchers, setVouchers] = React.useState<MonthlyFee[]>([]);
@@ -58,15 +60,15 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
     if (student && isOpen) {
       getConcessions(student.id)
         .then((data) => setConcessions(data.filter((c) => c.is_active)))
-        .catch((err) => console.error("Failed to load student concessions:", err));
+        .catch((err) => console.error(tl("Failed to load student concessions:"), err));
 
       getStudentMonthlyFees(student.id)
         .then(setVouchers)
-        .catch((err) => console.error("Failed to load student fee vouchers:", err));
+        .catch((err) => console.error(tl("Failed to load student fee vouchers:"), err));
 
       getStudentEnrollments(student.id)
         .then(setEnrollments)
-        .catch((err) => console.error("Failed to load student enrollments:", err));
+        .catch((err) => console.error(tl("Failed to load student enrollments:"), err));
     }
   }, [student, isOpen]);
 
@@ -80,7 +82,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Student Profile & Enrollment"
+      title={tl("Student Profile & Enrollment")}
       maxWidth="720px"
       footer={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", flexWrap: "wrap", gap: "0.5rem" }}>
@@ -94,8 +96,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 onClick={() => onArchive(student, "Graduated")}
                 style={{ borderColor: "#D97706", color: "#D97706" }}
               >
-                Graduate
-              </Button>
+                {tl("Graduate")} </Button>
               <Button
                 variant="outline"
                 size="md"
@@ -103,8 +104,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 onClick={() => onArchive(student, "Left")}
                 style={{ borderColor: "#64748B", color: "#64748B" }}
               >
-                Left School
-              </Button>
+                {tl("Left School")} </Button>
             </div>
           ) : (
             <div style={{
@@ -131,12 +131,10 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   onWhatsAppReminder(student);
                 }}
               >
-                WhatsApp Reminder
-              </Button>
+                {tl("WhatsApp Reminder")} </Button>
             )}
             <Button variant="outline" onClick={onClose}>
-              Close
-            </Button>
+              {tl("Close")} </Button>
             {isCurrent && canManageStudents && (
               <Button
                 variant="primary"
@@ -146,8 +144,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   onEdit(student);
                 }}
               >
-                Edit Student
-              </Button>
+                {tl("Edit Student")} </Button>
             )}
           </div>
         </div>
@@ -193,18 +190,18 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <Badge variant={statusVariant}>{statusLabel}</Badge>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "1rem", fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              <span>ID: <code style={{ fontWeight: 600, color: "var(--color-primary)" }}>{student.student_id}</code></span>
+              <span>{tl("ID:")} <code style={{ fontWeight: 600, color: "var(--color-primary)" }}>{student.student_id}</code></span>
               <span>•</span>
-              <span>Class: <strong>{student.class_name}{student.section ? `-${student.section}` : ""}</strong></span>
+              <span>{tl("Class:")} <strong>{student.class_name}{student.section ? `-${student.section}` : ""}</strong></span>
               <span>•</span>
-              <span>Enrolled: {formatDate(student.admission_date)}</span>
+              <span>{tl("Enrolled:")} {formatDate(student.admission_date)}</span>
             </div>
             {/* Show archival info if non-active */}
             {student.status !== "Active" && student.archived_at && (
               <div style={{ marginTop: "0.35rem", fontSize: "0.75rem", color: "#94A3B8", display: "flex", alignItems: "center", gap: "0.3rem" }}>
                 <Calendar size={11} />
                 <span>
-                  {student.status === "Graduated" || student.archive_reason === "Graduated" ? "Graduated" : "Left School"} on{" "}
+                  {student.status === "Graduated" || student.archive_reason === "Graduated" ? tl("Graduated") : tl("Left School")}{' '}{tl("on")}{" "}
                   {formatDate(student.archived_at.split("T")[0])}
                 </span>
               </div>
@@ -220,26 +217,26 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--color-primary)", marginBottom: "0.75rem" }}>
               <Phone size={15} />
-              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>Guardian & Contact</strong>
+              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>{tl("Guardian & Contact")}</strong>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
               <div>
-                <span style={{ color: "var(--color-text-muted)" }}>Father Name:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Father Name:")}</span>
                 <div style={{ fontWeight: 600, color: "var(--color-text)" }}>{student.father_name}</div>
               </div>
               <div>
-                <span style={{ color: "var(--color-text-muted)" }}>Phone Number:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Phone Number:")}</span>
                 <div style={{ fontWeight: 600, color: "var(--color-text)" }}>{student.guardian_phone}</div>
               </div>
               {student.emergency_contact && (
                 <div>
-                  <span style={{ color: "var(--color-text-muted)" }}>Emergency:</span>
+                  <span style={{ color: "var(--color-text-muted)" }}>{tl("Emergency:")}</span>
                   <div>{student.emergency_contact}</div>
                 </div>
               )}
               {student.address && (
                 <div>
-                  <span style={{ color: "var(--color-text-muted)" }}>Address:</span>
+                  <span style={{ color: "var(--color-text-muted)" }}>{tl("Address:")}</span>
                   <div style={{ color: "var(--color-text-secondary)" }}>{student.address}</div>
                 </div>
               )}
@@ -250,28 +247,28 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--color-primary)", marginBottom: "0.75rem" }}>
               <GraduationCap size={15} />
-              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>Academic Details</strong>
+              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>{tl("Academic Details")}</strong>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
               <div>
-                <span style={{ color: "var(--color-text-muted)" }}>Class & Section:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Class & Section:")}</span>
                 <div style={{ fontWeight: 600, color: "var(--color-text)" }}>
-                  {student.class_name} {student.section ? `(Section ${student.section})` : ""}
+                  {student.class_name} {student.section ? tlf("(Section {0})", student.section) : ""}
                 </div>
               </div>
               <div>
-                <span style={{ color: "var(--color-text-muted)" }}>Admission Date:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Admission Date:")}</span>
                 <div style={{ fontWeight: 600, color: "var(--color-text)" }}>{formatDate(student.admission_date)}</div>
               </div>
               {student.gender && (
                 <div>
-                  <span style={{ color: "var(--color-text-muted)" }}>Gender:</span>
-                  <div>{student.gender}</div>
+                  <span style={{ color: "var(--color-text-muted)" }}>{tl("Gender:")}</span>
+                  <div>{tl(String(student.gender ?? ""))}</div>
                 </div>
               )}
               {student.date_of_birth && (
                 <div>
-                  <span style={{ color: "var(--color-text-muted)" }}>Date of Birth:</span>
+                  <span style={{ color: "var(--color-text-muted)" }}>{tl("Date of Birth:")}</span>
                   <div>{formatDate(student.date_of_birth)}</div>
                 </div>
               )}
@@ -282,15 +279,15 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem", backgroundColor: "var(--color-surface)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--color-primary)", marginBottom: "0.75rem" }}>
               <DollarSign size={15} />
-              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>Monthly Fee Structure</strong>
+              <strong style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>{tl("Monthly Fee Structure")}</strong>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--color-text-muted)" }}>Tuition Fee:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Tuition Fee:")}</span>
                 <span style={{ fontWeight: 600 }}>{student.formatted_monthly_fee}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "var(--color-text-muted)" }}>Discount:</span>
+                <span style={{ color: "var(--color-text-muted)" }}>{tl("Discount:")}</span>
                 <span style={{ color: "var(--color-success)", fontWeight: 600 }}>
                   -{student.formatted_discount}
                 </span>
@@ -304,19 +301,19 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   marginTop: "0.25rem",
                 }}
               >
-                <strong style={{ color: "var(--color-text)" }}>Net Payable:</strong>
+                <strong style={{ color: "var(--color-text)" }}>{tl("Net Payable:")}</strong>
                 <strong style={{ color: "var(--color-primary)", fontSize: "0.95rem" }}>
                   {student.formatted_net_fee}
                 </strong>
               </div>
               {concessions.length > 0 && (
                 <div style={{ marginTop: "0.4rem", paddingTop: "0.4rem", borderTop: "1px solid var(--color-border)" }}>
-                  <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>Active Concessions:</span>
+                  <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", fontWeight: 600 }}>{tl("Active Concessions:")}</span>
                   <div style={{ display: "flex", flexDirection: "column", gap: "2px", marginTop: "2px" }}>
                     {concessions.map((c) => (
                       <div key={c.id} style={{ fontSize: "0.725rem", color: "var(--color-success)", display: "flex", justifyContent: "space-between" }}>
                         <span>• {c.fee_head_name}:</span>
-                        <strong>{c.formatted_value} off</strong>
+                        <strong>{c.formatted_value}{' '}{tl("off")}</strong>
                       </div>
                     ))}
                   </div>
@@ -344,19 +341,17 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-primary)" }}>
               <GraduationCap size={16} />
-              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                Academic Enrollment History ({enrollments.length})
+              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Academic Enrollment History (")}{enrollments.length})
               </strong>
             </div>
             {enrollments.length > 0 && (
-              <Badge variant="neutral">{enrollments.length} Session{enrollments.length === 1 ? "" : "s"}</Badge>
+              <Badge variant="neutral">{enrollments.length}  {tl("Session")}{enrollments.length === 1 ? "" : "s"}</Badge>
             )}
           </div>
 
           {enrollments.length === 0 ? (
             <div style={{ fontSize: "0.775rem", color: "var(--color-text-muted)", margin: 0, textAlign: "center", padding: "0.5rem 0" }}>
-              Current Enrollment: <strong>{student.class_name}{student.section ? `-${student.section}` : ""}</strong> (Active Session)
-            </div>
+              {tl("Current Enrollment:")} <strong>{student.class_name}{student.section ? `-${student.section}` : ""}</strong>  {tl("(Active Session)")} </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "150px", overflowY: "auto" }}>
               {enrollments.map((enr) => (
@@ -386,23 +381,22 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                           fontWeight: 700,
                         }}
                       >
-                        Current Session
-                      </span>
+                        {tl("Current Session")} </span>
                     )}
                     <span style={{ color: "var(--color-text-secondary)" }}>
-                      Class: <strong>{enr.class_name}{enr.section ? `-${enr.section}` : ""}</strong>
+                      {tl("Class:")} <strong>{enr.class_name}{enr.section ? `-${enr.section}` : ""}</strong>
                     </span>
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     {enr.status === "Promoted" ? (
-                      <Badge variant="success">Promoted {enr.promoted_to_class ? `to ${enr.promoted_to_class}` : ""}</Badge>
+                      <Badge variant="success">{tl("Promoted")} {enr.promoted_to_class ? `to ${enr.promoted_to_class}` : ""}</Badge>
                     ) : enr.status === "Repeated" ? (
-                      <Badge variant="warning">Repeated</Badge>
+                      <Badge variant="warning">{tl("Repeated")}</Badge>
                     ) : enr.status === "Left" ? (
-                      <Badge variant="neutral">Left School</Badge>
+                      <Badge variant="neutral">{tl("Left School")}</Badge>
                     ) : (
-                      <Badge variant="success">Active</Badge>
+                      <Badge variant="success">{tl("Active")}</Badge>
                     )}
                     {enr.promotion_date && (
                       <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
@@ -428,19 +422,17 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.75rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-primary)" }}>
               <Receipt size={16} />
-              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>
-                Monthly Fee Vouchers & Ledger ({vouchers.length})
+              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Monthly Fee Vouchers & Ledger (")}{vouchers.length})
               </strong>
             </div>
             {vouchers.length > 0 && (
-              <Badge variant="neutral">{vouchers.length} Generated</Badge>
+              <Badge variant="neutral">{vouchers.length}  {tl("Generated")}</Badge>
             )}
           </div>
 
           {vouchers.length === 0 ? (
             <p style={{ fontSize: "0.775rem", color: "var(--color-text-muted)", margin: 0, textAlign: "center", padding: "0.75rem 0" }}>
-              No monthly fee vouchers generated yet. Vouchers generated from the Fee Generation Engine will appear here.
-            </p>
+              {tl("No monthly fee vouchers generated yet. Vouchers generated from the Fee Generation Engine will appear here.")} </p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "150px", overflowY: "auto" }}>
               {vouchers.map((v) => (
@@ -467,11 +459,11 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                   <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                     {v.previous_arrears > 0 && (
                       <span style={{ fontSize: "0.725rem", color: "var(--color-error)" }}>
-                        Arrears: {v.formatted_previous_arrears}
+                        {tl("Arrears:")} {v.formatted_previous_arrears}
                       </span>
                     )}
                     <strong style={{ color: "var(--color-primary)" }}>
-                      Total Due: {v.formatted_total_due}
+                      {tl("Total Due:")} {v.formatted_total_due}
                     </strong>
                   </div>
                 </div>

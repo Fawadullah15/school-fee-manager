@@ -242,7 +242,7 @@ const SETTINGS_TITLE_KEYS: Record<string, TranslationKey> = {
 
 export default function SettingsIndexPage() {
   const { isViewer, isAdmin, isLoading: isAuthLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const { t, language , tl} = useLanguage();
 
   if (!isAuthLoading && isViewer) {
     return (
@@ -426,7 +426,7 @@ export default function SettingsIndexPage() {
                       border: `1px solid ${sec.accent}28`,
                       whiteSpace: "nowrap",
                     }}>
-                      {sec.tag}
+                      {tl(sec.tag)}
                     </span>
                   </div>
 
@@ -445,7 +445,7 @@ export default function SettingsIndexPage() {
                       lineHeight: 1.6,
                       margin: 0,
                     }}>
-                      {sec.description}
+                      {tl(sec.description)}
                     </p>
                   </div>
 
@@ -497,12 +497,9 @@ export default function SettingsIndexPage() {
               boxShadow: "0 0 0 3px var(--color-success-light)",
             }} />
             <span style={{ fontSize: "0.78125rem", color: "var(--color-text-secondary)", fontWeight: 500 }}>
-              All system modules are active and operational
-            </span>
+              {tl("All system modules are active and operational")} </span>
           </div>
-          <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-            School Fee Management System · Local-First · Offline Ready
-          </span>
+          <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>{tl("School Fee Management System · Local-First · Offline Ready")}</span>
         </div>
 
       </div>

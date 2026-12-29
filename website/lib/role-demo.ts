@@ -7,6 +7,64 @@ import { todayISO, todayName } from "@/lib/role-api";
 
 const day = todayName();
 const today = todayISO();
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+
+/** Demo online exams + question bank (labelled sample data only).
+ *  `correct_answer` exists here ONLY so a demo attempt can be marked
+ *  locally; the exam UI never renders it, and the real student API
+ *  returns questions without answers. */
+export const demoQuestions = [
+  { id: 501, subject: "Mathematics", class_name: "Class 6", chapter: "Fractions", difficulty: "easy", question_type: "mcq", question_text: "What is 15 + 27?", options: ["32", "42", "52", "62"], correct_answer: "B", marks: 1 },
+  { id: 502, subject: "Mathematics", class_name: "Class 6", chapter: "Fractions", difficulty: "easy", question_type: "mcq", question_text: "Which of these is a fraction?", options: ["3/4", "7", "100", "0"], correct_answer: "A", marks: 1 },
+  { id: 503, subject: "Mathematics", class_name: "Class 6", chapter: "Decimals", difficulty: "medium", question_type: "mcq", question_text: "What is 0.5 + 0.25?", options: ["0.55", "0.75", "1.25", "0.30"], correct_answer: "B", marks: 2 },
+  { id: 504, subject: "Mathematics", class_name: "Class 7", chapter: "Algebra", difficulty: "medium", question_type: "mcq", question_text: "If x + 5 = 12, what is x?", options: ["5", "6", "7", "17"], correct_answer: "C", marks: 1 },
+  { id: 505, subject: "Science", class_name: "Class 6", chapter: "Water Cycle", difficulty: "easy", question_type: "mcq", question_text: "Water vapour cooling and turning back into liquid is called?", options: ["Evaporation", "Condensation", "Melting", "Freezing"], correct_answer: "B", marks: 1 },
+  { id: 506, subject: "Science", class_name: "Class 8", chapter: "Cells", difficulty: "hard", question_type: "mcq", question_text: "Which part of the cell controls its activities?", options: ["Cell wall", "Cytoplasm", "Nucleus", "Vacuole"], correct_answer: "C", marks: 2 },
+];
+
+export const demoOnlineExams = [
+  {
+    id: 601, title: "Mathematics fractions quiz", subject: "Mathematics", class_name: "Class 6",
+    exam_code: "MTH6K2QX", starts_at: hoursFromNow(-1), ends_at: hoursFromNow(5),
+    duration_minutes: 20, pass_percentage: 40, negative_marking: 0, max_attempts: 1,
+    question_count: 3, total_marks: 4, attempt_count: 12, window_status: "open",
+    attempts_used: 0, attempts_left: 1, result: null,
+    questions: demoQuestions.slice(0, 3).map((q) => ({
+      question_id: q.id, question_text: q.question_text, options: q.options, marks: q.marks,
+    })),
+  },
+  {
+    id: 602, title: "Science water cycle test", subject: "Science", class_name: "Class 6",
+    exam_code: "SCI6P9RT", starts_at: hoursFromNow(26), ends_at: hoursFromNow(30),
+    duration_minutes: 30, pass_percentage: 50, negative_marking: 0.25, max_attempts: 2,
+    question_count: 1, total_marks: 1, attempt_count: 0, window_status: "upcoming",
+    attempts_used: 0, attempts_left: 2, result: null, questions: [],
+  },
+  {
+    id: 603, title: "Mathematics decimals test", subject: "Mathematics", class_name: "Class 6",
+    exam_code: "MTH6D4WZ", starts_at: hoursFromNow(-50), ends_at: hoursFromNow(-46),
+    duration_minutes: 20, pass_percentage: 40, negative_marking: 0, max_attempts: 1,
+    question_count: 3, total_marks: 4, attempt_count: 28, window_status: "closed",
+    attempts_used: 1, attempts_left: 0,
+    result: { score: 3, total_marks: 4, percentage: 75, passed: true },
+    questions: [],
+  },
+];
+
+export const demoExamResults = {
+  exam: { id: 603, title: "Mathematics decimals test", subject: "Mathematics", class_name: "Class 6", total_marks: 4 },
+  attempt_count: 3, average_percentage: 66.7, pass_count: 2, fail_count: 1, highest_score: 4,
+  attempts: [
+    { id: 1, rank: 1, student_name: "Fatima Noor", student_code: "S-102", score: 4, total_marks: 4, percentage: 100, passed: true },
+    { id: 2, rank: 2, student_name: "Ali Hassan", student_code: "S-101", score: 3, total_marks: 4, percentage: 75, passed: true },
+    { id: 3, rank: 3, student_name: "Bilal Ahmed", student_code: "S-103", score: 1, total_marks: 4, percentage: 25, passed: false },
+  ],
+};
+
+export const demoParentOnlineResults = [
+  { id: 603, exam_id: 603, title: "Mathematics decimals test", subject: "Mathematics", class_name: "Class 6", score: 3, total_marks: 4, percentage: 75, passed: true, submitted_at: hoursFromNow(-46) },
+  { id: 604, exam_id: 604, title: "Science cells quiz", subject: "Science", class_name: "Class 6", score: 2, total_marks: 2, percentage: 100, passed: true, submitted_at: hoursFromNow(-120) },
+];
 
 export const demoTeacher = {
   name: "Miss Ayesha Khan",

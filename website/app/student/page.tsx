@@ -27,17 +27,21 @@ import {
   RoleComingSoon, RoleEmpty, RoleHero, RoleLogin, RoleShell,
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
+import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
+import { mustChangePin } from "@/lib/pin-change";
 import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
+import StudentExams from "@/components/exams/StudentExams";
 
 const TABS = ["today", "homework", "results", "attendance", "material", "exams", "library", "notices", "notifications"];
 type T = ReturnType<typeof roleT>;
 
 export default function StudentPortalPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage , tl, tlf } = useLanguage();
   const t = roleT(language);
   const [demo] = useState(isDemoMode);
   const [tab, setTab] = useState(() => initialTab(TABS, "today"));
   const [token, setToken] = useState("");
+  const [mustPin, setMustPin] = useState(false);
   const [form, setForm] = useState({ username: "", pin: "", school_slug: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -154,9 +158,14 @@ export default function StudentPortalPage() {
     const saved = localStorage.getItem("sfm_student_token") || "";
     if (saved) {
       setToken(saved);
+      portalFetch("/student/me", saved)
+        .then((me: any) => setMustPin(mustChangePin(me)))
+        .catch(() => {});
       setSchoolName(localStorage.getItem("sfm_student_school") || "");
       load(saved).catch(() => {
         localStorage.removeItem("sfm_student_token");
+    // Logout returns to the clear chooser link.
+    window.location.href = "/login";
         setToken("");
         setLoading(false);
       });
@@ -179,11 +188,14 @@ export default function StudentPortalPage() {
         () => studentLogin(loginBody.username, loginBody.pin, loginBody.school_slug),
       );
       localStorage.setItem("sfm_student_token", r.access_token);
+      setMustPin(mustChangePin(r));
       localStorage.setItem("sfm_student_school", r.school_name || "");
       setToken(r.access_token);
       setSchoolName(r.school_name || "");
-      setLoading(true);
-      await load(r.access_token);
+      if (!mustChangePin(r)) {
+        setLoading(true);
+        await load(r.access_token);
+      }
     } catch (err: any) {
       setError(err?.message || t("somethingWrong"));
     }
@@ -191,7 +203,13 @@ export default function StudentPortalPage() {
   };
 
   const logout = () => {
+    // Revoke the token on the server first so a copied token stops
+    // working at sign-out, then clear the local copy.
+    if (token && !demo) {
+      portalFetch("/student/logout", token, { method: "POST" }).catch(() => {});
+    }
     localStorage.removeItem("sfm_student_token");
+    setMustPin(false);
     setToken(""); setMe(null); setFees(null);
   };
 
@@ -208,6 +226,25 @@ export default function StudentPortalPage() {
     });
     return total ? `${Math.round((got / total) * 100)}%` : "—";
   })();
+
+  if (token && mustPin && !demo) {
+    return (
+      <ChangePinScreen
+        endpoint="/student/change-pin"
+        token={token}
+        onDone={(data) => {
+          if (data?.access_token) {
+            localStorage.setItem("sfm_student_token", data.access_token);
+            setToken(data.access_token);
+          }
+          setMustPin(false);
+          setLoading(true);
+          load(data?.access_token || token).catch(() => setLoading(false));
+        }}
+        onLogout={logout}
+      />
+    );
+  }
 
   if (!token) {
     return (
@@ -253,7 +290,7 @@ export default function StudentPortalPage() {
         { id: "results", label: t("results"), icon: Award },
         { id: "attendance", label: t("attendance"), icon: CalendarCheck2 },
         { id: "material", label: t("material"), icon: BookMarked },
-        { id: "exams", label: t("exams"), icon: FileText },
+        { id: "exams", label: tl("Online Exams"), icon: FileText },
         { id: "library", label: t("library"), icon: Library },
         { id: "notices", label: t("notices"), icon: Bell, badge: notices.filter((n) => !n.is_read).length },
         { id: "notifications", label: t("notifications"), icon: Inbox },
@@ -340,7 +377,7 @@ export default function StudentPortalPage() {
           )}
         </section>
       ) : tab === "exams" ? (
-        <ExamsTab token={token} demo={demo} exams={exams} me={me} t={t} />
+        <StudentExams token={token} demo={demo} />
       ) : tab === "library" ? (
         <section className="role-card">
           <h2>{t("myBooks")}</h2>
@@ -373,6 +410,7 @@ export default function StudentPortalPage() {
 }
 
 function HomeworkRow({ hw, t, action }: { hw: Rec; t: T; action?: React.ReactNode }) {
+  const { tl, tlf } = useLanguage();
   return (
     <div className="role-row" style={{ alignItems: "flex-start" }}>
       <div className="role-row-main">
@@ -384,8 +422,8 @@ function HomeworkRow({ hw, t, action }: { hw: Rec; t: T; action?: React.ReactNod
         <p style={{ whiteSpace: "pre-wrap" }}>{hw.description}</p>
         {hw.submission && (
           <p style={{ marginTop: ".4rem" }}>
-            <StatusChip status={hw.submission.status || "Submitted"} />{" "}
-            {hw.submission.grade ? <strong>{hw.submission.grade}</strong> : null}
+            <StatusChip status={hw.submission.status || tl("Submitted")} />{" "}
+            {hw.submission.grade ? <strong>{tl(String(hw.submission.grade ?? ""))}</strong> : null}
             {hw.submission.feedback
               ? ` · ${t("teacherFeedback")}: ${hw.submission.feedback}`
               : ""}
@@ -464,139 +502,3 @@ function HomeworkTab({
   );
 }
 
-function ExamsTab({
-  token, demo, exams, me, t,
-}: {
-  token: string; demo: boolean; exams: Rec[] | null; me: Rec | null; t: T;
-}) {
-  const [code, setCode] = useState("");
-  const [exam, setExam] = useState<Rec | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [err, setErr] = useState("");
-
-  const start = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true); setErr(""); setMsg("");
-    try {
-      if (demo) {
-        setExam({
-          title: "Mathematics monthly test (demo)",
-          questions: [
-            { id: 1, question: "What is 15 + 27?", options: ["32", "42", "52"] },
-            { id: 2, question: "Which is a fraction?", options: ["3/4", "7", "100"] },
-          ],
-        });
-      } else {
-        // Existing public-by-code flow; no answers are returned by the API.
-        setExam(await portalFetch(`/online-exams/by-code/${encodeURIComponent(code.trim())}`));
-      }
-    } catch (e2: any) {
-      setErr(e2?.message || t("somethingWrong"));
-    }
-    setBusy(false);
-  };
-
-  const submitAttempt = async () => {
-    setBusy(true); setErr("");
-    try {
-      if (!demo) {
-        await portalFetch(
-          `/online-exams/by-code/${encodeURIComponent(code.trim())}/attempt`,
-          token,
-          postBody({
-            student_name: me?.name || "",
-            class_name: me?.class_name || "",
-            section: me?.section || null,
-            answers: Object.entries(answers).map(([question_id, answer]) => ({
-              question_id: Number(question_id), answer,
-            })),
-          }),
-        );
-      }
-      setExam(null);
-      setCode("");
-      setMsg(t("homeworkSubmitted"));
-    } catch (e2: any) {
-      setErr(e2?.message || t("somethingWrong"));
-    }
-    setBusy(false);
-  };
-
-  const questions: Rec[] = exam?.questions || exam?.items || [];
-
-  return (
-    <>
-      <section className="role-card">
-        <h2>{t("onlineExamByCode")}</h2>
-        {err && <div className="role-alert role-alert--error" role="alert" style={{ marginBottom: "1rem" }}>{err}</div>}
-        {msg && <div className="role-alert role-alert--ok" role="status" style={{ marginBottom: "1rem" }}>{msg}</div>}
-        {!exam ? (
-          <form onSubmit={start} style={{ display: "flex", gap: ".6rem", flexWrap: "wrap", alignItems: "flex-end" }}>
-            <label className="role-field" style={{ flex: 1, minWidth: 200, marginBottom: 0 }}>
-              {t("examCode")}
-              <input className="role-input" value={code} required
-                onChange={(e) => setCode(e.target.value)} />
-            </label>
-            <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
-              {t("startExam")}
-            </button>
-          </form>
-        ) : (
-          <div>
-            <h3 style={{ marginBottom: "1rem" }}>{exam.title || exam.name}</h3>
-            {questions.map((q, qi) => (
-              <div key={q.id ?? qi} style={{ marginBottom: "1.1rem" }}>
-                <p style={{ fontWeight: 700, color: "var(--color-text)" }}>
-                  {qi + 1}. {q.question || q.text}
-                </p>
-                {(q.options || []).length ? (
-                  <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap", marginTop: ".5rem" }}>
-                    {(q.options as string[]).map((opt) => (
-                      <button
-                        key={opt} type="button" aria-pressed={answers[q.id] === opt}
-                        className={`role-att-btn${answers[q.id] === opt ? " sel-present" : ""}`}
-                        onClick={() => setAnswers({ ...answers, [q.id]: opt })}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <input className="role-input" aria-label={`${qi + 1}`}
-                    value={answers[q.id] || ""}
-                    onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
-                )}
-              </div>
-            ))}
-            <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={submitAttempt}>
-              {busy ? t("saving") : t("submit")}
-            </button>
-          </div>
-        )}
-      </section>
-      <section className="role-card">
-        <h2>{t("upcomingExams")}</h2>
-        {exams === null ? (
-          <RoleComingSoon icon={FileText} />
-        ) : exams.length === 0 ? (
-          <RoleEmpty icon={FileText} title={t("noExams")} body={t("noExamsBody")} />
-        ) : (
-          exams.map((x) => (
-            <div className="role-row" key={x.id}>
-              <span className="icon-badge icon-badge--pink"><FileText size={19} aria-hidden="true" /></span>
-              <div className="role-row-main">
-                <div className="role-row-title">{x.title || x.subject}</div>
-                <div className="role-row-sub">
-                  {x.subject || ""} {x.exam_date ? `· ${fmtDate(x.exam_date)}` : ""}
-                  {x.start_time ? ` · ${x.start_time}` : ""}
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </section>
-    </>
-  );
-}

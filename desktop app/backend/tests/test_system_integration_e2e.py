@@ -393,8 +393,8 @@ def test_staff_rbac_and_audit_log():
         json={
             "name": "Integration Cashier",
             "username": cashier_username,
-            "pin": "5566",
-            "confirm_pin": "5566",
+            "pin": "556677",
+            "confirm_pin": "556677",
             "role": "Cashier",
         },
         headers=admin_headers,
@@ -402,9 +402,13 @@ def test_staff_rbac_and_audit_log():
     assert c_res.status_code == 201
 
     # Login as Cashier
-    cashier_login = client.post("/api/v1/auth/login", json={"username": cashier_username, "pin": "5566"}).json()
-    cashier_token = cashier_login["access_token"]
-    cashier_headers = {"Authorization": f"Bearer {cashier_token}"}
+    cashier_login = client.post("/api/v1/auth/login", json={"username": cashier_username, "pin": "556677"}).json()
+    assert cashier_login["user"]["must_change_pin"] is True
+    changed = client.post("/api/v1/auth/change-pin",
+        json={"current_pin": "556677", "new_pin": "556678", "confirm_pin": "556678"},
+        headers={"Authorization": f"Bearer {cashier_login['access_token']}"})
+    assert changed.status_code == 200, changed.text
+    cashier_headers = {"Authorization": f"Bearer {changed.json()['access_token']}"}
 
     # Cashier cannot access /users (Admin only) -> 403
     assert client.get("/api/v1/users", headers=cashier_headers).status_code == 403

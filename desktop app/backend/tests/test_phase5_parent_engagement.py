@@ -85,13 +85,16 @@ def world(client, db):
         json={
             "name": f"P5 School B {SUFFIX}", "slug": f"p5-school-b-{SUFFIX}",
             "plan": "Basic", "admin_name": "B Admin",
-            "admin_username": f"p5_b_admin_{SUFFIX}", "admin_pin": "5678",
+            "admin_username": f"p5_b_admin_{SUFFIX}", "admin_pin": "567890",
         },
     )
     assert resp.status_code == 201, resp.text
     school_b = resp.json()
     admin_b = db.query(User).filter(
         User.username == f"p5_b_admin_{SUFFIX}").first()
+    admin_b.must_change_pin = False  # first-login PIN change done
+    db.expire_on_commit = False
+    db.commit()
 
     child_a1 = _make_student(db, 1, "A1", PHONE_A, "Class 1", "A")
     child_a2 = _make_student(db, 1, "A2", PHONE_B, "Class 1", "B")
@@ -109,6 +112,12 @@ def world(client, db):
         )
         assert r.status_code == 201, r.text
 
+    # Issued PINs force a first-login change; fixtures simulate it done.
+    from backend.app.models.parent_portal import ParentAccount as _PA
+    db.query(_PA).filter(_PA.phone.in_([PHONE_A, PHONE_B, PHONE_C])).update(
+        {_PA.must_change_pin: False}, synchronize_session=False)
+    db.expire_on_commit = False
+    db.commit()
     _WORLD.update({
         "admin": admin, "admin_b": admin_b, "school_b": school_b,
         "child_a1": child_a1.id, "child_a2": child_a2.id,

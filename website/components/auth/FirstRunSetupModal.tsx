@@ -22,6 +22,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface FirstRunSetupModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ interface DraftClass {
 }
 
 export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
+  const { tl } = useLanguage();
   const { bootstrap } = useAuth();
   const { success, warning, error } = useToast();
 
@@ -85,7 +87,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
   const handleNextStep1 = (e: React.FormEvent) => {
     e.preventDefault();
     if (!schoolName.trim()) {
-      warning("School Name Required", "Please enter the official name of your institution.");
+      warning(tl("School Name Required"), tl("Please enter the official name of your institution."));
       return;
     }
     setStep(2);
@@ -95,11 +97,11 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
   // ── Step 2 Handlers: Manage Classes & Sections ──
   const handleAddDraftClass = () => {
     if (!newClassName.trim()) {
-      warning("Name Required", "Please enter a class name (e.g. Grade 8, Nursery, Class 10).");
+      warning(tl("Name Required"), tl("Please enter a class name (e.g. Grade 8, Nursery, Class 10)."));
       return;
     }
     if (draftClasses.some((c) => c.name.toLowerCase() === newClassName.trim().toLowerCase())) {
-      warning("Duplicate Class", "This class is already in the list.");
+      warning(tl("Duplicate Class"), tl("This class is already in the list."));
       return;
     }
     setDraftClasses((prev) => [...prev, { name: newClassName.trim(), sections: [] }]);
@@ -120,7 +122,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
 
     const currentClass = draftClasses[activeClassIndex];
     if (currentClass.sections.some((s) => s.toLowerCase() === newSectionName.trim().toLowerCase())) {
-      warning("Duplicate Section", "This section already exists in this class.");
+      warning(tl("Duplicate Section"), tl("This section already exists in this class."));
       return;
     }
 
@@ -144,15 +146,15 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
   const handleFinalizeSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminName.trim() || !username.trim() || !pin.trim()) {
-      warning("Incomplete Form", "Please fill in all administrator credentials.");
+      warning(tl("Incomplete Form"), tl("Please fill in all administrator credentials."));
       return;
     }
     if (pin.length < 4) {
-      warning("Invalid PIN", "PIN must be at least 4 digits.");
+      warning(tl("Invalid PIN"), tl("PIN must be at least 4 digits."));
       return;
     }
     if (pin !== confirmPin) {
-      error("PIN Mismatch", "PIN and Confirmation PIN do not match.");
+      error(tl("PIN Mismatch"), tl("PIN and Confirmation PIN do not match."));
       return;
     }
 
@@ -195,9 +197,9 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
         }
       }
 
-      success("Setup Complete", "Welcome to your configured School Fee Management System!");
+      success(tl("Setup Complete"), tl("Welcome to your configured School Fee Management System!"));
     } catch (err: any) {
-      error("Setup Failed", err.message || "Failed to finalize initial school setup.");
+      error(tl("Setup Failed"), err.message || tl("Failed to finalize initial school setup."));
     } finally {
       setIsLoading(false);
     }
@@ -209,7 +211,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
     <Modal
       isOpen={isOpen}
       onClose={() => {}}
-      title="Initial School Setup Wizard"
+      title={tl("Initial School Setup Wizard")}
       maxWidth="620px"
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -224,15 +226,9 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             borderBottom: "1px solid var(--color-border)",
           }}
         >
-          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 1 ? "var(--color-primary)" : "var(--color-text-muted)" }}>
-            1. School Identity
-          </div>
-          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 2 ? "var(--color-primary)" : "var(--color-text-muted)" }}>
-            2. Classes & Sections
-          </div>
-          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 3 ? "var(--color-primary)" : "var(--color-text-muted)" }}>
-            3. Admin Account
-          </div>
+          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 1 ? "var(--color-primary)" : "var(--color-text-muted)" }}>{tl("1. School Identity")}</div>
+          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 2 ? "var(--color-primary)" : "var(--color-text-muted)" }}>{tl("2. Classes & Sections")}</div>
+          <div style={{ textAlign: "center", fontSize: "0.75rem", fontWeight: 700, color: step >= 3 ? "var(--color-primary)" : "var(--color-text-muted)" }}>{tl("3. Admin Account")}</div>
         </div>
 
         {/* ── STEP 1: School Identity ── */}
@@ -251,29 +247,27 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             >
               <School size={20} color="var(--color-primary)" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div style={{ fontSize: "0.8125rem", color: "var(--color-text)", lineHeight: 1.4 }}>
-                <strong>Institutional Profile:</strong> Enter your institution's official name to personalize fee vouchers, invoices, and the system header.
-              </div>
+                <strong>{tl("Institutional Profile:")}</strong>{' '}{tl("Enter your institution's official name to personalize fee vouchers, invoices, and the system header.")}</div>
             </div>
 
             <Input
-              label="Official School Name"
-              placeholder="e.g. Al-Noor Academy, The Educators School, Army Public School"
+              label={tl("Official School Name")}
+              placeholder={tl("e.g. Al-Noor Academy, The Educators School, Army Public School")}
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
               required
             />
 
             <Input
-              label="Short Name / Campus Abbreviation (Optional)"
-              placeholder="e.g. ANA-Main, TES-G8"
+              label={tl("Short Name / Campus Abbreviation (Optional)")}
+              placeholder={tl("e.g. ANA-Main, TES-G8")}
               value={shortName}
               onChange={(e) => setShortName(e.target.value)}
             />
 
             <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "0.5rem" }}>
               <Button type="submit" variant="primary" size="md" icon={<ArrowRight size={15} />}>
-                Continue to Classes
-              </Button>
+                {tl("Continue to Classes")} </Button>
             </div>
           </form>
         )}
@@ -295,14 +289,13 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             >
               <Layers size={20} color="var(--color-primary)" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div style={{ fontSize: "0.8125rem", color: "var(--color-text)", lineHeight: 1.4 }}>
-                <strong>Configure Academic Structure:</strong> Add your school's grades (e.g. <em>Nursery, Grade 8, Class 10</em>) and sections (e.g. <em>Jasmine, Blue, A</em>). You can also edit these later in Settings.
-              </div>
+                <strong>{tl("Configure Academic Structure:")}</strong>{' '}{tl("Add your school's grades (e.g.")}{' '}<em>{tl("Nursery, Grade 8, Class 10")}</em>{tl(") and sections (e.g.")}{' '}<em>{tl("Jasmine, Blue, A")}</em>{tl("). You can also edit these later in Settings.")}</div>
             </div>
 
             {/* Class Creator Input Row */}
             <div style={{ display: "flex", gap: "0.5rem" }}>
               <input
-                placeholder="Class Name (e.g. Grade 8, Nursery, Class 10)"
+                placeholder={tl("Class Name (e.g. Grade 8, Nursery, Class 10)")}
                 value={newClassName}
                 onChange={(e) => setNewClassName(e.target.value)}
                 style={{
@@ -314,8 +307,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                 }}
               />
               <Button type="button" variant="primary" size="sm" icon={<Plus size={14} />} onClick={handleAddDraftClass}>
-                Add Class
-              </Button>
+                {tl("Add Class")} </Button>
             </div>
 
             {/* Classes & Sections Manager Box */}
@@ -329,9 +321,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
               }}
             >
               {draftClasses.length === 0 ? (
-                <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>
-                  No classes defined yet. Add at least one class above.
-                </div>
+                <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--color-text-muted)", fontSize: "0.8125rem" }}>{tl("No classes defined yet. Add at least one class above.")}</div>
               ) : (
                 draftClasses.map((cls, cIdx) => (
                   <div
@@ -350,7 +340,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                         type="button"
                         onClick={() => handleRemoveDraftClass(cIdx)}
                         style={{ background: "none", border: "none", color: "var(--color-error)", cursor: "pointer" }}
-                        title="Remove Class"
+                        title={tl("Remove Class")}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -371,7 +361,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                             gap: "0.35rem",
                           }}
                         >
-                          {sec}
+                          {tl(String(sec ?? ""))}
                           <button
                             type="button"
                             onClick={() => handleRemoveDraftSection(cIdx, sIdx)}
@@ -386,7 +376,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                       {activeClassIndex === cIdx && (
                         <div style={{ display: "inline-flex", gap: "0.25rem" }}>
                           <input
-                            placeholder="+ Section (e.g. Jasmine)"
+                            placeholder={tl("+ Section (e.g. Jasmine)")}
                             value={newSectionName}
                             onChange={(e) => setNewSectionName(e.target.value)}
                             style={{
@@ -423,8 +413,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             {/* Navigation Buttons */}
             <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "0.5rem" }}>
               <Button type="button" variant="outline" size="md" icon={<ArrowLeft size={15} />} onClick={() => setStep(1)}>
-                Back
-              </Button>
+                {tl("Back")} </Button>
               <Button
                 type="button"
                 variant="primary"
@@ -433,8 +422,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                 disabled={draftClasses.length === 0}
                 onClick={() => setStep(3)}
               >
-                Continue to Admin Setup
-              </Button>
+                {tl("Continue to Admin Setup")} </Button>
             </div>
           </div>
         )}
@@ -455,14 +443,13 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             >
               <ShieldCheck size={20} color="var(--color-primary)" style={{ marginTop: "2px", flexShrink: 0 }} />
               <div style={{ fontSize: "0.8125rem", color: "var(--color-text)", lineHeight: 1.4 }}>
-                <strong>Create Administrator Account:</strong> Set up your login username and numeric PIN. You will use this account to access Settings, manage fees, and create staff users.
-              </div>
+                <strong>{tl("Create Administrator Account:")}</strong>{' '}{tl("Set up your login username and numeric PIN. You will use this account to access Settings, manage fees, and create staff users.")}</div>
             </div>
 
 
             <Input
-              label="Administrator Full Name"
-              placeholder="e.g. Principal / Administrator"
+              label={tl("Administrator Full Name")}
+              placeholder={tl("e.g. Principal / Administrator")}
               value={adminName}
               onChange={(e) => setAdminName(e.target.value)}
               required
@@ -471,8 +458,8 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             />
 
             <Input
-              label="Administrator Username"
-              placeholder="Enter admin username"
+              label={tl("Administrator Username")}
+              placeholder={tl("Enter admin username")}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -482,7 +469,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
               <Input
-                label="Numeric PIN"
+                label={tl("Numeric PIN")}
                 type="password"
                 placeholder="••••"
                 maxLength={8}
@@ -493,7 +480,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                 data-lpignore="true"
               />
               <Input
-                label="Confirm PIN"
+                label={tl("Confirm PIN")}
                 type="password"
                 placeholder="••••"
                 maxLength={8}
@@ -506,13 +493,11 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
             </div>
 
             <p style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", margin: 0 }}>
-              Minimum 4 digits (numeric only).
-            </p>
+              {tl("Minimum 4 digits (numeric only).")} </p>
 
             <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "0.75rem" }}>
               <Button type="button" variant="outline" size="md" icon={<ArrowLeft size={15} />} onClick={() => setStep(2)}>
-                Back
-              </Button>
+                {tl("Back")} </Button>
 
               <Button
                 type="submit"
@@ -521,8 +506,7 @@ export function FirstRunSetupModal({ isOpen }: FirstRunSetupModalProps) {
                 isLoading={isLoading}
                 icon={<CheckCircle2 size={15} />}
               >
-                Complete Setup & Launch Dashboard
-              </Button>
+                {tl("Complete Setup & Launch Dashboard")} </Button>
             </div>
           </form>
         )}

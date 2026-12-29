@@ -185,7 +185,11 @@ def _stamp_pin_version(data: Dict[str, Any]) -> None:
                     account = db.query(model).filter(model.id == int(raw_id)).first()
             else:
                 from backend.app.models.user import User
-                account = db.query(User).filter(User.username == sub).first()
+                # Usernames are per-school: only stamp when unambiguous
+                # (real minting passes pv explicitly from the account).
+                matches = (db.query(User)
+                           .filter(User.username == sub).all())
+                account = matches[0] if len(matches) == 1 else None
             if account is not None and getattr(account, "pin_hash", None):
                 data["pv"] = pin_version(account.pin_hash)
         finally:
@@ -219,6 +223,8 @@ def create_access_token(payload: Dict[str, Any], expires_delta: Optional[timedel
     else:
         expire = now + timedelta(hours=8)  # Phase 2: shorter-lived sessions
     data["exp"] = int(expire.timestamp())
+    data.setdefault("jti", secrets.token_hex(16))
+    data.setdefault("iat", int(now.timestamp()))
 
     payload_json = json.dumps(data, separators=(",", ":")).encode("utf-8")
     payload_b64 = base64.urlsafe_b64encode(payload_json).decode("utf-8").rstrip("=")
@@ -269,6 +275,77 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
             if datetime.now(timezone.utc).timestamp() > data["exp"]:
                 return None
 
+        # Logout denylist: a signed-out token must stop working even
+        # though its signature and expiry are still fine.
+        if data.get("jti") and _token_revoked(str(data["jti"])):
+            return None
+
         return data
     except Exception:
         return None
+
+
+def _jti_hash(jti: str) -> str:
+    return hashlib.sha256(jti.encode("utf-8")).hexdigest()
+
+
+def _token_revoked(jti: str) -> bool:
+    """True if this token id was signed out. Fails open only when the
+    denylist table is unreachable (pre-migration install), never when
+    the row exists."""
+    try:
+        from backend.app.db.session import SessionLocal
+        from backend.app.models.user import RevokedToken
+        db = SessionLocal()
+        try:
+            return db.query(RevokedToken).filter(
+                RevokedToken.jti_hash == _jti_hash(jti)).first() is not None
+        finally:
+            db.close()
+    except Exception:
+        logger.warning("Revoked-token check unavailable", exc_info=True)
+        return False
+
+
+def revoke_token(token: str, db=None) -> bool:
+    """Denylist the presented token (logout). Returns True if stored."""
+    if not token or "." not in token:
+        return False
+    try:
+        payload_b64 = token.split(".")[0]
+        padding = "=" * (4 - len(payload_b64) % 4) if len(payload_b64) % 4 else ""
+        data = json.loads(base64.urlsafe_b64decode(payload_b64 + padding).decode("utf-8"))
+    except Exception:
+        return False
+    jti = data.get("jti")
+    if not jti:
+        return False
+    # Verify signature before writing anything (no unauthenticated writes).
+    if decode_access_token(token) is None:
+        return False
+    from backend.app.models.user import RevokedToken
+    own = db is None
+    if own:
+        from backend.app.db.session import SessionLocal
+        db = SessionLocal()
+    try:
+        exp = data.get("exp")
+        expires = (datetime.fromtimestamp(exp, tz=timezone.utc).replace(tzinfo=None)
+                   if isinstance(exp, (int, float)) else None)
+        # Prune rows whose tokens have expired anyway.
+        db.query(RevokedToken).filter(
+            RevokedToken.expires_at.isnot(None),
+            RevokedToken.expires_at < datetime.now(timezone.utc).replace(tzinfo=None),
+        ).delete(synchronize_session=False)
+        if db.query(RevokedToken).filter(
+                RevokedToken.jti_hash == _jti_hash(str(jti))).first() is None:
+            db.add(RevokedToken(jti_hash=_jti_hash(str(jti)), expires_at=expires))
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        logger.warning("Could not revoke token on logout", exc_info=True)
+        return False
+    finally:
+        if own:
+            db.close()

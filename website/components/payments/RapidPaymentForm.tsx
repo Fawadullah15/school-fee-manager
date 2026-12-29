@@ -28,6 +28,7 @@ import {
   Sparkles,
   Layers,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface RapidPaymentFormProps {
   onSubmit: (data: PaymentCreate) => Promise<void>;
@@ -38,6 +39,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
   onSubmit,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   // Search State
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [searchResults, setSearchResults] = useState<Student[]>([]);
@@ -88,7 +90,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
         setSearchResults(res.items);
         setShowDropdown(true);
       } catch (err) {
-        console.error("Student search error:", err);
+        console.error(tl("Student search error:"), err);
       } finally {
         setIsSearching(false);
       }
@@ -116,8 +118,8 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
         setAmount("");
       }
     } catch (err: any) {
-      console.error("Failed to load outstanding fees:", err);
-      setFormError(err?.message || "Failed to load student outstanding fees.");
+      console.error(tl("Failed to load outstanding fees:"), err);
+      setFormError(err?.message || tl("Failed to load student outstanding fees."));
     } finally {
       setIsLoadingOutstanding(false);
     }
@@ -139,18 +141,18 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent) {
-      setFormError("Please search and select a student first.");
+      setFormError(tl("Please search and select a student first."));
       return;
     }
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setFormError("Please enter a valid payment amount greater than zero.");
+      setFormError(tl("Please enter a valid payment amount greater than zero."));
       return;
     }
 
     if (outstandingData && numAmount > outstandingData.total_outstanding + 0.01) {
-      setFormError(`Payment amount cannot exceed the total outstanding balance (${outstandingData.formatted_total_outstanding}).`);
+      setFormError(tlf("Payment amount cannot exceed the total outstanding balance ({0}).", outstandingData.formatted_total_outstanding));
       return;
     }
 
@@ -184,11 +186,10 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <CreditCard size={18} color="var(--color-primary)" />
             <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-              Record Fee Payment
-            </span>
+              {tl("Record Fee Payment")} </span>
           </div>
         }
-        subtitle="Search student, verify outstanding vouchers, and record payment transaction instantly."
+        subtitle={tl("Search student, verify outstanding vouchers, and record payment transaction instantly.")}
       />
 
       <CardBody>
@@ -197,13 +198,13 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
           {/* 1. Student Search Auto-Suggest Box */}
           <div ref={searchContainerRef} style={{ position: "relative" }}>
             <Input
-              label="Search Student"
-              placeholder="Type student name, admission ID (e.g. ST-1001), or phone..."
+              label={tl("Search Student")}
+              placeholder={tl("Type student name, admission ID (e.g. ST-1001), or phone...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               leftIcon={<Search size={16} />}
               autoComplete="off"
-              helperText="Find active students across all classes"
+              helperText={tl("Find active students across all classes")}
             />
 
             {/* Dropdown Suggestions */}
@@ -248,7 +249,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
                         ({s.student_id})
                       </span>
                       <div style={{ fontSize: "0.725rem", color: "var(--color-text-muted)" }}>
-                        Father: {s.father_name} • Phone: {s.guardian_phone}
+                        {tl("Father:")} {s.father_name}  {tl("• Phone:")} {s.guardian_phone}
                       </div>
                     </div>
                     <Badge variant="neutral">{s.class_name}</Badge>
@@ -274,22 +275,20 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                    Selected Student
-                  </span>
+                    {tl("Selected Student")} </span>
                   <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)" }}>
                     {selectedStudent.first_name} {selectedStudent.last_name}
                   </div>
                   <div style={{ fontSize: "0.775rem", color: "var(--color-text-secondary)" }}>
-                    ID: <code>{selectedStudent.student_id}</code> • Class: <strong>{selectedStudent.class_name}</strong> • Father: {selectedStudent.father_name}
+                    {tl("ID:")} <code>{selectedStudent.student_id}</code>  {tl("• Class:")} <strong>{selectedStudent.class_name}</strong>  {tl("• Father:")} {selectedStudent.father_name}
                   </div>
                 </div>
 
                 <div style={{ textAlign: "right" }}>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                    Total Outstanding Dues
-                  </span>
+                    {tl("Total Outstanding Dues")} </span>
                   <div style={{ fontSize: "1.35rem", fontWeight: 800, color: (outstandingData?.total_outstanding || 0) > 0 ? "var(--color-error)" : "var(--color-success)" }}>
-                    {isLoadingOutstanding ? "Calculating..." : outstandingData?.formatted_total_outstanding || "Rs. 0"}
+                    {isLoadingOutstanding ? tl("Calculating...") : outstandingData?.formatted_total_outstanding || tl("Rs. 0")}
                   </div>
                 </div>
               </div>
@@ -300,14 +299,13 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
               ) : outstandingData && outstandingData.unpaid_vouchers.length === 0 ? (
                 <div style={{ padding: "0.75rem 0", color: "var(--color-success)", fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
                   <CheckCircle2 size={16} />
-                  <span>All fees are fully paid! No outstanding dues for this student.</span>
+                  <span>{tl("All fees are fully paid! No outstanding dues for this student.")}</span>
                 </div>
               ) : (
                 <div style={{ marginTop: "0.5rem" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
                     <span style={{ fontSize: "0.775rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                      Select Fee Voucher to Pay (or leave unselected to auto-allocate):
-                    </span>
+                      {tl("Select Fee Voucher to Pay (or leave unselected to auto-allocate):")} </span>
                     {selectedVoucherId && (
                       <button
                         type="button"
@@ -321,8 +319,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
                           cursor: "pointer",
                         }}
                       >
-                        Reset to Pay Full Total
-                      </button>
+                        {tl("Reset to Pay Full Total")} </button>
                     )}
                   </div>
 
@@ -330,11 +327,11 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
                     <Table>
                       <Thead>
                         <Tr>
-                          <Th>Billing Period</Th>
-                          <Th style={{ textAlign: "right" }}>Total Due</Th>
-                          <Th style={{ textAlign: "right" }}>Paid So Far</Th>
-                          <Th style={{ textAlign: "right" }}>Outstanding</Th>
-                          <Th style={{ textAlign: "center" }}>Action</Th>
+                          <Th>{tl("Billing Period")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Total Due")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Paid So Far")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Outstanding")}</Th>
+                          <Th style={{ textAlign: "center" }}>{tl("Action")}</Th>
                         </Tr>
                       </Thead>
                       <Tbody>
@@ -379,7 +376,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
                                     cursor: "pointer",
                                   }}
                                 >
-                                  {isSelected ? "Selected" : "Select"}
+                                  {isSelected ? tl("Selected") : tl("Select")}
                                 </button>
                               </Td>
                             </Tr>
@@ -399,24 +396,24 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
               
               {/* Payment Amount */}
               <Input
-                label="Payment Amount (PKR)"
+                label={tl("Payment Amount (PKR)")}
                 type="number"
                 step="any"
                 min="1"
-                placeholder="e.g. 5000"
+                placeholder={tl("e.g. 5000")}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 required
                 helperText={
                   selectedVoucherId
-                    ? "Paying specific selected voucher"
-                    : "Auto-allocates to oldest unpaid vouchers"
+                    ? tl("Paying specific selected voucher")
+                    : tl("Auto-allocates to oldest unpaid vouchers")
                 }
               />
 
               {/* Payment Date */}
               <Input
-                label="Payment Date"
+                label={tl("Payment Date")}
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
@@ -425,11 +422,11 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
 
               {/* Reference Number */}
               <Input
-                label="Receipt Reference (Optional)"
-                placeholder="e.g. Receipt book slip #"
+                label={tl("Receipt Reference (Optional)")}
+                placeholder={tl("e.g. Receipt book slip #")}
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
-                helperText="Optional reference number for physical receipt tracking"
+                helperText={tl("Optional reference number for physical receipt tracking")}
               />
             </div>
           )}
@@ -437,8 +434,8 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
           {/* Optional Remarks */}
           {selectedStudent && (outstandingData?.total_outstanding || 0) > 0 && (
             <Input
-              label="Payment Notes (Optional)"
-              placeholder="e.g. Received from student's father in cash"
+              label={tl("Payment Notes (Optional)")}
+              placeholder={tl("e.g. Received from student's father in cash")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
@@ -475,7 +472,7 @@ export const RapidPaymentForm: React.FC<RapidPaymentFormProps> = ({
                 isLoading={isLoading}
                 disabled={isLoading || !amount || parseFloat(amount) <= 0}
               >
-                {isLoading ? "Recording Payment..." : `Record Payment of Rs. ${parseFloat(amount || "0").toLocaleString()}`}
+                {isLoading ? tl("Recording Payment...") : tlf("Record Payment of Rs. {0}", parseFloat(amount || "0").toLocaleString())}
               </Button>
             </div>
           )}

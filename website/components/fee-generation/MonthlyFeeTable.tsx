@@ -16,6 +16,7 @@ import { waiveVoucherPenalty, generateCustomVoucherPDF } from "@/lib/api";
 import { printPDFDocument } from "@/lib/pdf-service";
 import { MonthlyFee, MonthlyFeeFilterParams } from "@/types/monthly_fee";
 import { Eye, Search, Receipt, ChevronLeft, ChevronRight, ShieldCheck, ShieldAlert, Printer, FileDown } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface MonthlyFeeTableProps {
   fees: MonthlyFee[];
@@ -42,6 +43,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
   availableClasses,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error: toastError, info } = useToast();
 
@@ -56,26 +58,26 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
       setIsPrintingBatch(true);
       const studentIds = fees.map((f) => f.student_id);
       if (studentIds.length === 0) {
-        info("No Vouchers", "There are no vouchers in the current view to print.");
+        info(tl("No Vouchers"), tl("There are no vouchers in the current view to print."));
         return;
       }
 
       const res = await generateCustomVoucherPDF({
         student_ids: studentIds,
         class_name: filters.class_name && filters.class_name !== "All" ? filters.class_name : undefined,
-        billing_month: filters.billing_month ? `Month ${filters.billing_month}` : undefined,
+        billing_month: filters.billing_month ? tlf("Month {0}", filters.billing_month) : undefined,
       });
 
       if (res?.file_id) {
         await printPDFDocument(res.file_id);
-        success("Native Print Ready", `Opened system printer dialog for ${res.total_vouchers} vouchers (${res.pages_count} pages).`);
+        success(tl("Native Print Ready"), tlf("Opened system printer dialog for {0} vouchers ({1} pages).", res.total_vouchers, res.pages_count));
       }
     } catch (err: any) {
-      console.error("Batch voucher printing failed:", err);
+      console.error(tl("Batch voucher printing failed:"), err);
       const msg = err?.message?.includes("template")
-        ? "Please configure and save your voucher design in Settings → Voucher Customization before generating vouchers."
-        : (err?.message || "Could not generate customized fee voucher PDF.");
-      toastError("Print Error", msg);
+        ? tl("Please configure and save your voucher design in Settings → Voucher Customization before generating vouchers.")
+        : (err?.message || tl("Could not generate customized fee voucher PDF."));
+      toastError(tl("Print Error"), msg);
     } finally {
       setIsPrintingBatch(false);
     }
@@ -91,14 +93,14 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
 
       if (res?.file_id) {
         await printPDFDocument(res.file_id);
-        success("Native Print Ready", `Opened system printer dialog for ${fee.student_name}.`);
+        success(tl("Native Print Ready"), tlf("Opened system printer dialog for {0}.", fee.student_name));
       }
     } catch (err: any) {
       console.error("Single voucher printing failed:", err);
       const msg = err?.message?.includes("template")
-        ? "Please configure and save your voucher design in Settings → Voucher Customization before generating vouchers."
-        : (err?.message || "Could not generate customized fee voucher PDF.");
-      toastError("Print Error", msg);
+        ? tl("Please configure and save your voucher design in Settings → Voucher Customization before generating vouchers.")
+        : (err?.message || tl("Could not generate customized fee voucher PDF."));
+      toastError(tl("Print Error"), msg);
     } finally {
       setPrintingStudentId(null);
     }
@@ -125,14 +127,14 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
       const res = await waiveVoucherPenalty(waivingFee.id, {
         reason: "Administrative waiver from fee management dashboard",
       });
-      success("Penalty Waived", res.message || "Late fee waived successfully.");
+      success(tl("Penalty Waived"), res.message || tl("Late fee waived successfully."));
       setWaivingFee(null);
       if (onRefresh) {
         onRefresh();
       }
     } catch (err: any) {
       console.error("Penalty waiver failed:", err);
-      toastError("Waiver Failed", err?.message || "Could not waive penalty on this voucher.");
+      toastError(tl("Waiver Failed"), err?.message || tl("Could not waive penalty on this voucher."));
     } finally {
       setIsWaiving(false);
     }
@@ -158,7 +160,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1, minWidth: "260px" }}>
           <Input
-            placeholder="Search by student name, roll number, or phone..."
+            placeholder={tl("Search by student name, roll number, or phone...")}
             value={filters.search || ""}
             onChange={(e) => onFilterChange({ ...filters, search: e.target.value, page: 1 })}
             leftIcon={<Search size={16} />}
@@ -170,10 +172,10 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
           {/* Class Filter */}
           <div style={{ width: "140px" }}>
             <Select
-              value={filters.class_name || "All"}
+              value={filters.class_name || tl("All")}
               onChange={(e) => onFilterChange({ ...filters, class_name: e.target.value, page: 1 })}
               options={[
-                { value: "All", label: "All Classes" },
+                { value: "All", label: tl("All Classes") },
                 ...availableClasses.map((c) => ({ value: c, label: c })),
               ]}
             />
@@ -182,13 +184,13 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
           {/* Status Filter */}
           <div style={{ width: "130px" }}>
             <Select
-              value={filters.status || "All"}
+              value={filters.status || tl("All")}
               onChange={(e) => onFilterChange({ ...filters, status: e.target.value, page: 1 })}
               options={[
-                { value: "All", label: "All Status" },
-                { value: "Unpaid", label: "Unpaid" },
-                { value: "Partially Paid", label: "Partially Paid" },
-                { value: "Paid", label: "Paid" },
+                { value: "All", label: tl("All Status") },
+                { value: "Unpaid", label: tl("Unpaid") },
+                { value: "Partially Paid", label: tl("Partially Paid") },
+                { value: "Paid", label: tl("Paid") },
               ]}
             />
           </div>
@@ -199,10 +201,9 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
             size="sm"
             icon={<Printer size={14} />}
             onClick={() => setIsBulkPrintModalOpen(true)}
-            title="Open Bulk Voucher Printing dialog with filtering and multi-page layout controls"
+            title={tl("Open Bulk Voucher Printing dialog with filtering and multi-page layout controls")}
           >
-            Bulk Print Vouchers
-          </Button>
+            {tl("Bulk Print Vouchers")} </Button>
         </div>
       </div>
 
@@ -218,8 +219,8 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
             icon={<Receipt size={28} />}
-            title="No monthly fee vouchers found"
-            description="Use the generator above to generate monthly fee vouchers for the selected period."
+            title={tl("No monthly fee vouchers found")}
+            description={tl("Use the generator above to generate monthly fee vouchers for the selected period.")}
           />
         </div>
       ) : (
@@ -227,15 +228,15 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
           <Table>
             <Thead>
               <Tr>
-                <Th>Student</Th>
-                <Th>Class</Th>
-                <Th>Billing Period</Th>
-                <Th>Current Month</Th>
-                <Th>Prior Arrears</Th>
-                <Th>Late Fee / Penalty</Th>
-                <Th>Total Due</Th>
-                <Th>Status</Th>
-                <Th style={{ textAlign: "right" }}>Actions</Th>
+                <Th>{tl("Student")}</Th>
+                <Th>{tl("Class")}</Th>
+                <Th>{tl("Billing Period")}</Th>
+                <Th>{tl("Current Month")}</Th>
+                <Th>{tl("Prior Arrears")}</Th>
+                <Th>{tl("Late Fee / Penalty")}</Th>
+                <Th>{tl("Total Due")}</Th>
+                <Th>{tl("Status")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -277,8 +278,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                     {fee.is_penalty_waived ? (
                       <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                         <span style={{ fontSize: "0.75rem", color: "var(--color-success)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: "3px" }}>
-                          <ShieldCheck size={13} />
-                          Waived ({fee.formatted_waived_late_fee})
+                          <ShieldCheck size={13} />{tl("Waived (")}{fee.formatted_waived_late_fee})
                         </span>
                       </div>
                     ) : fee.late_fee > 0 ? (
@@ -290,7 +290,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                           <button
                             type="button"
                             onClick={() => setWaivingFee(fee)}
-                            title="Waive Late Penalty"
+                            title={tl("Waive Late Penalty")}
                             style={{
                               padding: "0.15rem 0.4rem",
                               borderRadius: "var(--radius-xs)",
@@ -302,14 +302,11 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                               cursor: "pointer",
                             }}
                           >
-                            Waive
-                          </button>
+                            {tl("Waive")} </button>
                         )}
                       </div>
                     ) : (
-                      <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
-                        Rs. 0
-                      </span>
+                      <span style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>{tl("Rs. 0")}</span>
                     )}
                   </Td>
 
@@ -332,7 +329,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                     <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
                       <button
                         onClick={() => onViewVoucher(fee)}
-                        title="View Fee Voucher Breakdown"
+                        title={tl("View Fee Voucher Breakdown")}
                         style={{
                           padding: "0.35rem 0.65rem",
                           borderRadius: "var(--radius-xs)",
@@ -350,13 +347,13 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
                       >
                         <Eye size={13} />
-                        <span>Breakdown</span>
+                        <span>{tl("Breakdown")}</span>
                       </button>
 
                       <button
                         onClick={() => handlePrintSingle(fee)}
                         disabled={printingStudentId === fee.student_id}
-                        title="Print Customized Fee Voucher PDF"
+                        title={tl("Print Customized Fee Voucher PDF")}
                         style={{
                           padding: "0.35rem 0.65rem",
                           borderRadius: "var(--radius-xs)",
@@ -373,7 +370,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                         }}
                       >
                         <Printer size={13} />
-                        <span>{printingStudentId === fee.student_id ? "..." : "Print"}</span>
+                        <span>{printingStudentId === fee.student_id ? "..." : tl("Print")}</span>
                       </button>
                     </div>
                   </Td>
@@ -397,8 +394,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
               }}
             >
               <span>
-                Showing Page {page} of {totalPages} ({total} total vouchers)
-              </span>
+                {tl("Showing Page")} {page}  {tl("of")} {totalPages} ({total}{' '}{tl("total vouchers)")}</span>
 
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button
@@ -408,8 +404,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                   onClick={() => onFilterChange({ ...filters, page: page - 1 })}
                   disabled={page <= 1}
                 >
-                  Previous
-                </Button>
+                  {tl("Previous")} </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -417,8 +412,7 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
                   onClick={() => onFilterChange({ ...filters, page: page + 1 })}
                   disabled={page >= totalPages}
                 >
-                  Next
-                </Button>
+                  {tl("Next")} </Button>
               </div>
             </div>
           )}
@@ -431,10 +425,10 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
         isOpen={Boolean(waivingFee)}
         onClose={() => setWaivingFee(null)}
         onConfirm={handleConfirmWaive}
-        title="Waive Late Fee Penalty"
-        message={`Are you sure you want to waive the penalty of ${waivingFee?.formatted_late_fee} for ${waivingFee?.student_name} (${waivingFee?.billing_period})? The late penalty will be removed from this voucher without modifying the underlying tuition or payment history.`}
-        confirmLabel="Yes, Waive Penalty"
-        cancelLabel="Cancel"
+        title={tl("Waive Late Fee Penalty")}
+        message={tlf("Are you sure you want to waive the penalty of {0} for {1} ({2})? The late penalty will be removed from this voucher without modifying the underlying tuition or payment history.", waivingFee?.formatted_late_fee, waivingFee?.student_name, waivingFee?.billing_period)}
+        confirmLabel={tl("Yes, Waive Penalty")}
+        cancelLabel={tl("Cancel")}
         variant="primary"
         isLoading={isWaiving}
       />
@@ -443,8 +437,8 @@ export const MonthlyFeeTable: React.FC<MonthlyFeeTableProps> = ({
       <BulkPrintVoucherModal
         isOpen={isBulkPrintModalOpen}
         onClose={() => setIsBulkPrintModalOpen(false)}
-        defaultBillingMonth={filters.billing_month ? `Month ${filters.billing_month}` : "August 2026"}
-        initialClassName={filters.class_name || "All"}
+        defaultBillingMonth={filters.billing_month ? tlf("Month {0}", filters.billing_month) : tl("August 2026")}
+        initialClassName={filters.class_name || tl("All")}
       />
 
     </div>
