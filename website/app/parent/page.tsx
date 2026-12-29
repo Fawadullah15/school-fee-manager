@@ -67,7 +67,8 @@ export default function ParentPortalPage() {
       return;
     }
     try {
-      if (!window.localStorage.getItem("sfm_parent_lang_set")) {
+      if (!window.localStorage.getItem("sfm_parent_lang_set")
+          && !window.localStorage.getItem("sfm_language")) {
         setLanguage("ur", false);
       }
     } catch { /* storage unavailable */ }

@@ -29,7 +29,7 @@ export default function RemindersPage() {
     try {
       const [r, d, l] = await Promise.all([
         getReminderRules(), getRemindersDue(), getReminderLog()]);
-      setRules(r); setDue(d); setLog(l);
+      setRules(Array.isArray(r) ? r : []); setDue(d); setLog(Array.isArray(l) ? l : []);
     } catch { error(tl("Could not load reminders")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -121,7 +121,7 @@ export default function RemindersPage() {
                           tl("Marked sent"))}>{tl("Mark sent")}</button>
                     </td>
                   </tr>))}
-                {due && !due.reminders.length &&
+                {due && !(due.reminders || []).length &&
                   <tr><td colSpan={7} className="py-3">{tl("No reminders due today.")}</td></tr>}
               </tbody>
             </table>
