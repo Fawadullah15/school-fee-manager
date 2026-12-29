@@ -1168,15 +1168,56 @@ def _letter_body(db, school, row):
     return "\n".join(lines)
 
 
+def _letter_body_ur(db, school, row):
+    """Urdu system letter text; school-authored body is never
+    machine-translated (it is shaped as written instead)."""
+    if row.body:
+        return row.body
+    school_name = _school_name(db, school)
+    dept = _letter_out(db, school, row)["department_name"]
+    lines = [f"محترم {row.employee_name}،", ""]
+    if row.letter_type == "experience":
+        lines.append(
+            f"تصدیق کی جاتی ہے کہ {row.employee_name} نے {school_name} "
+            f"میں بطور {row.designation}"
+            + (f" شعبہ {dept} میں" if dept else "")
+            + (f" {row.joining_date} سے" if row.joining_date else "")
+            + " خدمات انجام دی ہیں۔ ہم ان کے روشن مستقبل کے لیے "
+              "نیک خواہشات رکھتے ہیں۔")
+    else:
+        verb = {"offer": "آپ کو تقرری کی پیشکش کی جاتی ہے",
+                "confirmation": "آپ کی تقرری کی تصدیق کی جاتی ہے",
+                "appointment": "آپ کو مقرر کیا جاتا ہے"}[row.letter_type]
+        lines.append(
+            f"ہمیں خوشی ہے کہ {school_name} میں بطور {row.designation} "
+            f"{verb}۔"
+            + (f" شعبہ: {dept}۔" if dept else "")
+            + (f" آپ کی جوائننگ کی تاریخ {row.joining_date} ہے۔"
+               if row.joining_date else "")
+            + (f" آپ کی ماہانہ تنخواہ Rs {row.salary:,.0f} ہوگی۔"
+               if row.salary else "")
+            + (f" یہ تقرری {row.probation_months} ماہ کی آزمائشی مدت "
+               f"سے مشروط ہے۔" if row.probation_months else ""))
+        lines += ["", "براہ کرم قبولیت کی تصدیق کے لیے اس خط کی ایک "
+                      "نقل پر دستخط کر کے واپس بھیجیں۔"]
+    lines += ["", "مخلص،", school_name]
+    return "\n".join(lines)
+
+
 @departments_router.get("/job-letters/{letter_id}/pdf")
-def job_letter_pdf(letter_id: int, db: Session = Depends(get_db),
+def job_letter_pdf(letter_id: int, lang: str = "en",
+                   db: Session = Depends(get_db),
                    user: User = Depends(require_cashier_or_admin)):
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
     school = _school(db, user)
     row = _get(db, JobLetter, letter_id, school, "Job letter")
     title = {"appointment": "Appointment Letter", "offer": "Offer Letter",
              "experience": "Experience Certificate",
              "confirmation": "Confirmation Letter"}[row.letter_type]
-    body = _letter_body(db, school, row)
+    title = pdf_i18n.translate_label(title, lang)
+    body = _letter_body_ur(db, school, row) if lang == "ur" \
+        else _letter_body(db, school, row)
     try:
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.units import mm
@@ -1185,42 +1226,67 @@ def job_letter_pdf(letter_id: int, db: Session = Depends(get_db),
         pdf = canvas.Canvas(buf, pagesize=A4)
         width, height = A4
         y = height - 25 * mm
-        pdf.setFont("Helvetica-Bold", 16)
-        pdf.drawCentredString(width / 2, y, _school_name(db, school))
+        # draw_text shapes Urdu (labels / Urdu-authored body) as
+        # Nastaliq images; plain English draws exactly as before.
+        pdf_i18n.draw_text(pdf, _school_name(db, school), width / 2, y,
+                           "Helvetica-Bold", 16, align="center", bold=True)
         y -= 10 * mm
-        pdf.setFont("Helvetica-Bold", 13)
-        pdf.drawCentredString(width / 2, y, title)
+        pdf_i18n.draw_text(pdf, title, width / 2, y,
+                           "Helvetica-Bold", 13, align="center", bold=True)
         y -= 12 * mm
-        pdf.setFont("Helvetica", 11)
-        pdf.drawString(20 * mm, y, f"Ref: {row.reference_number or '-'}")
-        pdf.drawRightString(width - 20 * mm, y, f"Date: {row.issue_date}")
+        ref_label = pdf_i18n.translate_label("Ref", lang)
+        date_label = pdf_i18n.translate_label("Date", lang)
+        pdf_i18n.draw_text(pdf, f"{ref_label}: {row.reference_number or '-'}",
+                           width - 20 * mm if lang == "ur" else 20 * mm, y,
+                           "Helvetica", 11,
+                           align="right" if lang == "ur" else "left")
+        pdf_i18n.draw_text(pdf, f"{date_label}: {row.issue_date}",
+                           20 * mm if lang == "ur" else width - 20 * mm, y,
+                           "Helvetica", 11,
+                           align="left" if lang == "ur" else "right")
         y -= 12 * mm
+        max_w = width - 40 * mm
         for para in body.split("\n"):
             if not para:
                 y -= 6 * mm
                 continue
-            # simple wrap at ~95 chars
-            words, line = para.split(), ""
-            for word in words + [""]:
-                if len(line) + len(word) + 1 > 95:
-                    pdf.drawString(20 * mm, y, line)
-                    y -= 6 * mm
+            # Wrap by measured width (Urdu image width or Helvetica).
+            lines, line = [], ""
+            for word in para.split():
+                candidate = f"{line} {word}".strip()
+                if line and pdf_i18n.text_width_pt(
+                        candidate, "Helvetica", 11) > max_w:
+                    lines.append(line)
                     line = word
-                    if y < 25 * mm:
-                        pdf.showPage(); pdf.setFont("Helvetica", 11)
-                        y = height - 25 * mm
                 else:
-                    line = f"{line} {word}".strip()
+                    line = candidate
             if line:
-                pdf.drawString(20 * mm, y, line)
-                y -= 6 * mm
+                lines.append(line)
+            for text_line in lines:
+                rtl = pdf_i18n.has_arabic(text_line) or lang == "ur"
+                pdf_i18n.draw_text(
+                    pdf, text_line,
+                    width - 20 * mm if rtl else 20 * mm, y,
+                    "Helvetica", 11, align="right" if rtl else "left")
+                y -= 8 * mm if rtl else 6 * mm
+                if y < 25 * mm:
+                    pdf.showPage()
+                    y = height - 25 * mm
         y -= 14 * mm
-        pdf.drawString(20 * mm, y, "Principal / Authorised Signature: __________")
+        sign_label = pdf_i18n.translate_label(
+            "Principal / Authorised Signature", lang)
+        pdf_i18n.draw_text(pdf, f"{sign_label}: __________",
+                           width - 20 * mm if lang == "ur" else 20 * mm, y,
+                           "Helvetica", 11,
+                           align="right" if lang == "ur" else "left")
         pdf.showPage(); pdf.save()
         content, media, ext = buf.getvalue(), "application/pdf", "pdf"
     except ImportError:  # honest fallback, never fake a PDF
         content = (f"{_school_name(db, school)}\n{title}\n"
-                   f"Ref: {row.reference_number or '-'}  Date: {row.issue_date}"
+                   f"{pdf_i18n.translate_label('Ref', lang)}: "
+                   f"{row.reference_number or '-'}  "
+                   f"{pdf_i18n.translate_label('Date', lang)}: "
+                   f"{row.issue_date}"
                    f"\n\n{body}\n").encode()
         media, ext = "text/plain", "txt"
     return Response(content=content, media_type=media, headers={
@@ -1362,35 +1428,39 @@ def delete_date_sheet_entry(entry_id: int, db: Session = Depends(get_db),
 def print_date_sheet(exam_name: Optional[str] = None,
                      class_name: Optional[str] = None,
                      section: Optional[str] = None,
+                     lang: str = "en",
                      db: Session = Depends(get_db),
                      user: User = Depends(get_current_active_user)):
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
+    L = lambda t: pdf_i18n.translate_label(t, lang)
     school = _school(db, user)
     rows = _datesheet_query(db, school, exam_name, class_name, section).all()
-    title = exam_name or (rows[0].exam_name if rows else "Exam Date Sheet")
+    title = exam_name or (rows[0].exam_name if rows else L("Exam Date Sheet"))
     trs = "".join(
         f"<tr><td>{html.escape(r.exam_date)}<br><small>"
-        f"{WEEKDAYS[_parse_date(r.exam_date).weekday()]}</small></td>"
+        f"{L(WEEKDAYS[_parse_date(r.exam_date).weekday()])}</small></td>"
         f"<td>{html.escape(r.class_name)}"
         f"{(' - ' + html.escape(r.section)) if r.section else ''}</td>"
-        f"<td>{html.escape(r.subject)}</td>"
+        f"<td dir='auto'>{html.escape(r.subject)}</td>"
         f"<td>{html.escape(r.start_time or '-')} - "
         f"{html.escape(r.end_time or '-')}</td>"
         f"<td>{html.escape(r.room or '-')}</td>"
         f"<td>{('%g' % r.max_marks) if r.max_marks else '-'}</td></tr>"
-        for r in rows) or '<tr><td colspan="6">No entries yet.</td></tr>'
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>{html.escape(title)} - Date Sheet</title>
-<style>body{{font-family:Arial,sans-serif;margin:24px;color:#111}}
+        for r in rows) or f'<tr><td colspan="6">{L("No entries yet")}.</td></tr>'
+    align = "right" if lang == "ur" else "left"
+    page = f"""<!DOCTYPE html><html {pdf_i18n.html_attrs(lang)}><head><meta charset="utf-8">
+<title>{html.escape(title)} - {L('Date Sheet')}</title>
+<style>body{{font-family:{pdf_i18n.html_font_family(lang)};margin:24px;color:#111}}
 h1,h2{{text-align:center;margin:4px}}table{{width:100%;border-collapse:collapse;margin-top:16px}}
-th,td{{border:1px solid #555;padding:8px;text-align:left}}th{{background:#eef}}
+th,td{{border:1px solid #555;padding:8px;text-align:{align}}}th{{background:#eef}}
 @media print{{button{{display:none}}}}</style></head><body>
-<h1>{html.escape(_school_name(db, school))}</h1>
-<h2>{html.escape(title)} - Date Sheet</h2>
-{f'<p style="text-align:center">Class: {html.escape(class_name)}</p>' if class_name else ''}
-<table><thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Time</th>
-<th>Room</th><th>Max Marks</th></tr></thead><tbody>{trs}</tbody></table>
-<p><small>Students must reach 15 minutes before the paper. Bring your roll
-number slip.</small></p><button onclick="window.print()">Print</button>
+<h1 dir="auto">{html.escape(_school_name(db, school))}</h1>
+<h2 dir="auto">{html.escape(title)} - {L('Date Sheet')}</h2>
+{f'<p style="text-align:center">{L("Class")}: {html.escape(class_name)}</p>' if class_name else ''}
+<table><thead><tr><th>{L('Date')}</th><th>{L('Class')}</th><th>{L('Subject')}</th><th>{L('Time')}</th>
+<th>{L('Room')}</th><th>{L('Max Marks')}</th></tr></thead><tbody>{trs}</tbody></table>
+<p><small>{L('Students must reach 15 minutes before the paper. Bring your roll number slip')}.</small></p><button onclick="window.print()">{L('Print')}</button>
 </body></html>"""
     return Response(content=page, media_type="text/html")
 
@@ -1524,70 +1594,74 @@ def get_challan(fee_id: int, db: Session = Depends(get_db),
 
 @challan_router.get("/{fee_id}/print")
 def print_challan(fee_id: int, copies: int = Query(3, ge=1, le=3),
+                  lang: str = "en",
                   db: Session = Depends(get_db),
                   user: User = Depends(require_cashier_or_admin)):
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
+    L = lambda t: pdf_i18n.translate_label(t, lang)
     data = _challan_data(db, _school(db, user), fee_id)
     bank = data["bank"] or {}
     labels = ["Bank Copy", "School Copy", "Student Copy"][:copies]
     if not bank.get("show_bank_copy", True) and "Bank Copy" in labels:
         labels.remove("Bank Copy")
     item_rows = "".join(
-        f"<tr><td>{html.escape(i['head_name'])}</td>"
+        f"<tr><td dir='auto'>{html.escape(L(i['head_name']))}</td>"
         f"<td class='r'>{i['final_amount']:,.0f}</td></tr>"
         for i in data["items"]) or (
-        f"<tr><td>Fee for {html.escape(data['billing_period'])}</td>"
+        f"<tr><td>{html.escape(data['billing_period'] + ' کی فیس') if lang == 'ur' else 'Fee for ' + html.escape(data['billing_period'])}</td>"
         f"<td class='r'>{data['current_amount']:,.0f}</td></tr>")
     if data["previous_arrears"]:
-        item_rows += (f"<tr><td>Previous arrears</td>"
+        item_rows += (f"<tr><td>{L('Previous arrears')}</td>"
                       f"<td class='r'>{data['previous_arrears']:,.0f}</td></tr>")
     if data["late_fee"]:
-        item_rows += (f"<tr><td>Late fee</td>"
+        item_rows += (f"<tr><td>{L('Late fee')}</td>"
                       f"<td class='r'>{data['late_fee']:,.0f}</td></tr>")
     bank_block = ""
     if data["bank_configured"]:
         bank_block = (
-            f"<p><b>Deposit in:</b> {html.escape(bank.get('bank_name') or '')}"
+            f"<p><b>{L('Deposit in')}:</b> {html.escape(bank.get('bank_name') or '')}"
             f"{(' - ' + html.escape(bank['branch_name'])) if bank.get('branch_name') else ''}<br>"
-            f"<b>Account Title:</b> {html.escape(bank.get('account_title') or '')}<br>"
-            f"<b>Account No:</b> {html.escape(bank.get('account_number') or '')}"
-            f"{('<br><b>IBAN:</b> ' + html.escape(bank['iban'])) if bank.get('iban') else ''}</p>")
+            f"<b>{L('Account Title')}:</b> {html.escape(bank.get('account_title') or '')}<br>"
+            f"<b>{L('Account No')}:</b> {html.escape(bank.get('account_number') or '')}"
+            f"{('<br><b>' + L('IBAN') + ':</b> ' + html.escape(bank['iban'])) if bank.get('iban') else ''}</p>")
     else:
-        bank_block = ("<p><i>Bank details not configured yet - pay at the "
-                      "school office.</i></p>")
+        bank_block = (f"<p><i>{L('Bank details not configured yet - pay at the school office')}.</i></p>")
     note = bank.get("instructions") or bank.get("late_fee_note") or ""
     sections = []
     for label in labels:
         sections.append(f"""<section class="copy">
-<div class="head"><h1>{html.escape(data['school_name'])}</h1>
-<h2>Fee Challan - {label}</h2></div>
-<p><b>Challan No:</b> {data['challan_number']} &nbsp; <b>Month:</b>
-{html.escape(data['billing_period'])} &nbsp; <b>Due Date:</b>
+<div class="head"><h1 dir="auto">{html.escape(data['school_name'])}</h1>
+<h2>{L('Fee Challan')} - {L(label)}</h2></div>
+<p><b>{L('Challan No')}:</b> {data['challan_number']} &nbsp; <b>{L('Month')}:</b>
+{html.escape(data['billing_period'])} &nbsp; <b>{L('Due Date')}:</b>
 {html.escape(data['due_date'] or '-')}</p>
-<p><b>Student:</b> {html.escape(data['student']['name'])}
+<p><b>{L('Student')}:</b> {html.escape(data['student']['name'])}
 ({html.escape(data['student']['student_code'] or '-')}) &nbsp;
-<b>Father:</b> {html.escape(data['student']['father_name'] or '-')} &nbsp;
-<b>Class:</b> {html.escape(data['student']['class_name'])}
+<b>{L('Father')}:</b> {html.escape(data['student']['father_name'] or '-')} &nbsp;
+<b>{L('Class')}:</b> {html.escape(data['student']['class_name'])}
 {html.escape(data['student']['section'] or '')}</p>
-<table><thead><tr><th>Fee Head</th><th class="r">Amount (Rs)</th></tr></thead>
+<table><thead><tr><th>{L('Fee Head')}</th><th class="r">{L('Amount (Rs)')}</th></tr></thead>
 <tbody>{item_rows}
-<tr class="total"><td>Total Due</td><td class="r">{data['total_due']:,.0f}</td></tr>
-<tr><td>Already Paid</td><td class="r">{data['paid_amount']:,.0f}</td></tr>
-<tr class="total"><td>Amount Payable</td>
+<tr class="total"><td>{L('Total Due')}</td><td class="r">{data['total_due']:,.0f}</td></tr>
+<tr><td>{L('Already Paid')}</td><td class="r">{data['paid_amount']:,.0f}</td></tr>
+<tr class="total"><td>{L('Amount Payable')}</td>
 <td class="r">{data['amount_payable']:,.0f}</td></tr></tbody></table>
-<p><b>In words:</b> {html.escape(data['amount_in_words'])}</p>
+<p><b>{L('In words')}:</b> {html.escape(data['amount_in_words'])}</p>
 {bank_block}
-{f'<p><small>{html.escape(note)}</small></p>' if note else ''}
-<p class="sign">Depositor Signature: __________ &nbsp;&nbsp;
-Bank Stamp: __________</p></section>""")
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Fee Challan {data['challan_number']}</title>
-<style>body{{font-family:Arial,sans-serif;margin:16px;color:#111}}
+{f'<p dir="auto"><small>{html.escape(note)}</small></p>' if note else ''}
+<p class="sign">{L('Depositor Signature')}: __________ &nbsp;&nbsp;
+{L('Bank Stamp')}: __________</p></section>""")
+    amt_align = "left" if lang == "ur" else "right"
+    page = f"""<!DOCTYPE html><html {pdf_i18n.html_attrs(lang)}><head><meta charset="utf-8">
+<title>{L('Fee Challan')} {data['challan_number']}</title>
+<style>body{{font-family:{pdf_i18n.html_font_family(lang)};margin:16px;color:#111}}
 .copy{{border:1px dashed #666;padding:16px;margin-bottom:16px}}
 h1{{font-size:18px;text-align:center;margin:2px}}h2{{font-size:14px;text-align:center;margin:2px}}
 table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #888;padding:6px}}
-.r{{text-align:right}}.total{{font-weight:bold;background:#eef}}
+.r{{text-align:{amt_align}}}.total{{font-weight:bold;background:#eef}}
 .sign{{margin-top:28px}}@media print{{button{{display:none}}}}</style></head>
-<body>{''.join(sections)}<button onclick="window.print()">Print</button>
+<body>{''.join(sections)}<button onclick="window.print()">{L('Print')}</button>
 </body></html>"""
     return Response(content=page, media_type="text/html")
 
