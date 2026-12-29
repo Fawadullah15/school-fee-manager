@@ -1,4 +1,5 @@
 import { HealthStatus, ThemeSettings, ThemeSettingsUpdate } from "@/types/api";
+import { normalizeLanguage } from "@/lib/language-state";
 
 import {
 
@@ -600,9 +601,11 @@ export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOption
 
     let friendlyMessage = "";
 
+    let errorData: any = null;
+
     try {
 
-      const errorData = await res.json();
+      errorData = await res.json();
 
       if (res.status < 500 && errorData?.detail) {
 
@@ -654,8 +657,17 @@ export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOption
 
 
 
-    const apiError = new Error(friendlyMessage) as Error & { status?: number };
+    const apiError = new Error(friendlyMessage) as Error & {
+      status?: number; code?: string; detail?: unknown;
+    };
     apiError.status = res.status;
+    // Preserve machine-readable codes (e.g. school_code_required)
+    // so login can react without parsing the human message.
+    try {
+      if (errorData?.code || errorData?.error_code)
+        apiError.code = errorData.code || errorData.error_code;
+      if (errorData?.detail) apiError.detail = errorData.detail;
+    } catch { /* ignore */ }
     throw apiError;
 
   }
@@ -674,7 +686,10 @@ export async function fetchFromApi<T>(endpoint: string, options?: FetchApiOption
 
 export async function getHealthStatus(): Promise<HealthStatus> {
 
-  return await fetchFromApi<HealthStatus>("/health");
+  // Short timeout: the navbar badge must resolve to Online or
+  // Offline (Retry) quickly, never sit on "Checking API..." for
+  // the generic 30s request timeout (2026-12-29 screenshot).
+  return await fetchFromApi<HealthStatus>("/health", { timeoutMs: 10000 });
 
 }
 
@@ -2074,7 +2089,7 @@ export async function bootstrapAdmin(data: {
 
 
 
-export async function staffLogin(data: { username: string; pin: string; totp_code?: string }): Promise<AuthTokenResponse> {
+export async function staffLogin(data: { username: string; pin: string; totp_code?: string; school_code?: string; school_slug?: string }): Promise<AuthTokenResponse> {
 
   const res = await fetchFromApi<AuthTokenResponse>("/auth/login", {
 
@@ -2688,13 +2703,22 @@ export async function prepareWhatsAppReminder(data: WhatsAppReminderPreviewReque
 
 
 
+/** Current UI language for backend PDF labels (en default). */
+export function currentPdfLang(): "en" | "ur" {
+  try {
+    return normalizeLanguage(window.localStorage.getItem("sfm_language")) ?? "en";
+  } catch {
+    return "en";
+  }
+}
+
 export async function generateFeeVoucher(data: VoucherGenerateRequest): Promise<VoucherGenerateResponse> {
 
   return await fetchFromApi<VoucherGenerateResponse>("/vouchers/generate", {
 
     method: "POST",
 
-    body: JSON.stringify(data),
+    body: JSON.stringify({ lang: currentPdfLang(), ...data }),
 
   });
 
@@ -3128,7 +3152,7 @@ export async function previewCustomVoucherPDF(data: CustomVoucherPDFRequest): Pr
 
     method: "POST",
 
-    body: JSON.stringify(data),
+    body: JSON.stringify({ lang: currentPdfLang(), ...data }),
 
     timeoutMs: 30000,
 
@@ -3144,7 +3168,7 @@ export async function generateCustomVoucherPDF(data: CustomVoucherPDFRequest): P
 
     method: "POST",
 
-    body: JSON.stringify(data),
+    body: JSON.stringify({ lang: currentPdfLang(), ...data }),
 
     timeoutMs: 60000,
 
@@ -3264,7 +3288,7 @@ export async function generateBulkReceiptsPDF(req: BulkReceiptsRequest): Promise
 
     method: "POST",
 
-    body: JSON.stringify(req),
+    body: JSON.stringify({ lang: currentPdfLang(), ...req }),
 
     timeoutMs: 60000,
 
@@ -3506,7 +3530,7 @@ export async function getExamResults(termId: number, className: string, section?
   return await fetchFromApi<Phase4BRecord>(`/exams/results?${qs}`);
 }
 export async function fetchResultCardObjectUrl(studentId: number, termId: number): Promise<string> {
-  const blob = await fetchBlobFromApi(`/exams/result-card/${studentId}.pdf?exam_term_id=${termId}`);
+  const blob = await fetchBlobFromApi(`/exams/result-card/${studentId}.pdf?exam_term_id=${termId}&lang=${currentPdfLang()}`);
   return URL.createObjectURL(blob);
 }
 

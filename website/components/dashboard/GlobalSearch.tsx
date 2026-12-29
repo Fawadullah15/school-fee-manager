@@ -46,6 +46,7 @@ import {
   ExternalLink,
   MessageSquare,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface GlobalSearchProps {
   onSearchActiveChange?: (isActive: boolean) => void;
@@ -54,6 +55,7 @@ export interface GlobalSearchProps {
 type SearchCategory = "all" | "students" | "classes" | "payments" | "fees" | "expenses" | "parents";
 
 export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange }) => {
+  const { tl , tlf } = useLanguage();
   const router = useRouter();
   const [query, setQuery] = useState<string>("");
   const [activeCategory, setActiveCategory] = useState<SearchCategory>("all");
@@ -106,8 +108,8 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
         setResults(data);
         setHasSearched(true);
       } catch (err: any) {
-        console.error("Global search failed:", err);
-        setError("Unable to complete search. Please try again.");
+        console.error(tl("Global search failed:"), err);
+        setError(tl("Unable to complete search. Please try again."));
       } finally {
         setIsSearching(false);
       }
@@ -132,7 +134,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
       setProfileStudent(student);
       setIsProfileModalOpen(true);
     } catch (err) {
-      console.error("Failed to load student profile:", err);
+      console.error(tl("Failed to load student profile:"), err);
       router.push(`/students?studentId=${studentId}`);
     }
   };
@@ -180,12 +182,11 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Search size={18} color="var(--color-primary)" />
                 <span style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  Global Search
-                </span>
+                  {tl("Global Search")} </span>
               </div>
               {hasSearched && results && (
                 <Badge variant={totalResultsCount > 0 ? "info" : "neutral"}>
-                  {totalResultsCount} {totalResultsCount === 1 ? "match found" : "matches found"}
+                  {totalResultsCount} {totalResultsCount === 1 ? tl("match found") : tl("matches found")}
                 </Badge>
               )}
             </div>
@@ -210,7 +211,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search student, receipt, payment, fee, class, expense..."
+                placeholder={tl("Search student, receipt, payment, fee, class, expense...")}
                 style={{
                   width: "100%",
                   padding: "0.75rem 2.5rem 0.75rem 2.6rem",
@@ -245,7 +246,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                     alignItems: "center",
                     padding: "4px",
                   }}
-                  title="Clear search"
+                  title={tl("Clear search")}
                 >
                   <X size={16} />
                 </button>
@@ -260,7 +261,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
         <Card>
           <CardBody>
             <div style={{ padding: "3rem 0" }}>
-              <LoadingState message={`Searching records for "${query}"...`} />
+              <LoadingState message={tlf("Searching records for \"{0}\"...", query)} />
             </div>
           </CardBody>
         </Card>
@@ -279,10 +280,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
               }}
             >
               <AlertCircle size={28} />
-              <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{error}</div>
+              <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl(String(error ?? ""))}</div>
               <Button variant="secondary" size="sm" onClick={handleClear}>
-                Clear
-              </Button>
+                {tl("Clear")} </Button>
             </div>
           </CardBody>
         </Card>
@@ -314,14 +314,10 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Search size={24} />
               </div>
               <div style={{ fontWeight: 700, fontSize: "1rem", color: "var(--color-text)" }}>
-                No results found.
-              </div>
-              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "420px", margin: 0 }}>
-                No records matched &quot;{query}&quot;. Try another student name, ID, receipt number, fee, class, or expense.
-              </p>
+                {tl("No results found.")} </div>
+              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "420px", margin: 0 }}>{tl("No records matched &quot;")}{query}{tl("&quot;. Try another student name, ID, receipt number, fee, class, or expense.")}</p>
               <Button variant="secondary" size="sm" onClick={handleClear}>
-                Clear Search
-              </Button>
+                {tl("Clear Search")} </Button>
             </div>
           </CardBody>
         </Card>
@@ -355,7 +351,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 gap: "0.35rem",
               }}
             >
-              <span>All Results ({totalResultsCount})</span>
+              <span>{tl("All Results (")}{totalResultsCount})</span>
             </button>
 
             {results.students.length > 0 && (
@@ -377,7 +373,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <Users size={13} />
-                <span>Students ({results.students.length})</span>
+                <span>{tl("Students (")}{results.students.length})</span>
               </button>
             )}
 
@@ -400,7 +396,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <User size={13} />
-                <span>Parents ({results.parents.length})</span>
+                <span>{tl("Parents (")}{results.parents.length})</span>
               </button>
             )}
 
@@ -423,7 +419,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <Receipt size={13} />
-                <span>Payments & Receipts ({results.payments.length})</span>
+                <span>{tl("Payments & Receipts (")}{results.payments.length})</span>
               </button>
             )}
 
@@ -446,7 +442,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <FileSpreadsheet size={13} />
-                <span>Fee Vouchers ({results.fees.length})</span>
+                <span>{tl("Fee Vouchers (")}{results.fees.length})</span>
               </button>
             )}
 
@@ -469,7 +465,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <GraduationCap size={13} />
-                <span>Classes ({results.classes.length})</span>
+                <span>{tl("Classes (")}{results.classes.length})</span>
               </button>
             )}
 
@@ -492,7 +488,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 }}
               >
                 <CreditCard size={13} />
-                <span>Expenses ({results.expenses.length})</span>
+                <span>{tl("Expenses (")}{results.expenses.length})</span>
               </button>
             )}
           </div>
@@ -504,7 +500,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Users size={16} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>Students ({results.students.length})</span>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Students (")}{results.students.length})</span>
                   </div>
                 }
               />
@@ -512,13 +508,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th style={{ width: "115px" }}>ID</Th>
-                      <Th>Student Name</Th>
-                      <Th>Class & Section</Th>
-                      <Th>Father / Phone</Th>
-                      <Th style={{ textAlign: "right" }}>Current Balance</Th>
-                      <Th style={{ textAlign: "center" }}>Status</Th>
-                      <Th style={{ textAlign: "right", minWidth: "320px" }}>Actions</Th>
+                      <Th style={{ width: "115px" }}>{tl("ID")}</Th>
+                      <Th>{tl("Student Name")}</Th>
+                      <Th>{tl("Class & Section")}</Th>
+                      <Th>{tl("Father / Phone")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Current Balance")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Status")}</Th>
+                      <Th style={{ textAlign: "right", minWidth: "320px" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -609,8 +605,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                 onClick={() => handleOpenStudentProfile(st.id)}
                                 style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                               >
-                                Profile
-                              </Button>
+                                {tl("Profile")} </Button>
 
                               {/* 2. Financial History */}
                               <Button
@@ -620,8 +615,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                 onClick={() => handleOpenFinancialHistory(st.id)}
                                 style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                               >
-                                History
-                              </Button>
+                                {tl("History")} </Button>
 
                               {/* 3. Receive Payment */}
                               <Button
@@ -631,8 +625,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                 onClick={() => handleReceivePayment(st.id)}
                                 style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem", fontWeight: 600 }}
                               >
-                                Pay Fee
-                              </Button>
+                                {tl("Pay Fee")} </Button>
 
                               {/* 4. More Actions Dropdown */}
                               <div style={{ position: "relative" }}>
@@ -641,7 +634,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                   size="sm"
                                   onClick={(e) => toggleDropdown(e, `student-${st.id}`)}
                                   style={{ padding: "0.3rem 0.45rem", fontSize: "0.75rem" }}
-                                  title="More actions"
+                                  title={tl("More actions")}
                                 >
                                   <ChevronDown size={12} />
                                 </Button>
@@ -687,7 +680,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                       onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                                     >
                                       <Printer size={13} color="var(--color-primary)" />
-                                      <span>Print Class Voucher</span>
+                                      <span>{tl("Print Class Voucher")}</span>
                                     </button>
 
                                     {st.last_payment_id && (
@@ -714,7 +707,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                                       >
                                         <Receipt size={13} color="#059669" />
-                                        <span>Print Latest Receipt</span>
+                                        <span>{tl("Print Latest Receipt")}</span>
                                       </button>
                                     )}
 
@@ -742,7 +735,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                                       >
                                         <MessageSquare size={13} color="#25D366" />
-                                        <span>Send WhatsApp</span>
+                                        <span>{tl("Send WhatsApp")}</span>
                                       </button>
                                     )}
                                   </div>
@@ -766,7 +759,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <User size={16} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>Parents & Guardians ({results.parents.length})</span>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Parents & Guardians (")}{results.parents.length})</span>
                   </div>
                 }
               />
@@ -774,10 +767,10 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Father / Guardian Name</Th>
-                      <Th>Phone Number</Th>
-                      <Th>Enrolled Children</Th>
-                      <Th style={{ textAlign: "right" }}>Actions</Th>
+                      <Th>{tl("Father / Guardian Name")}</Th>
+                      <Th>{tl("Phone Number")}</Th>
+                      <Th>{tl("Enrolled Children")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -809,7 +802,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                   alignItems: "center",
                                   gap: "0.3rem",
                                 }}
-                                title="Click to view child profile"
+                                title={tl("Click to view child profile")}
                               >
                                 <span>{c.full_name}</span>
                                 <span style={{ color: "var(--color-primary)", fontWeight: 700 }}>({c.class_name})</span>
@@ -825,16 +818,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => router.push(`/students?search=${encodeURIComponent(pr.father_name)}`)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              View Students
-                            </Button>
+                              {tl("View Students")} </Button>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => router.push("/siblings")}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              Siblings
-                            </Button>
+                              {tl("Siblings")} </Button>
                           </div>
                         </Td>
                       </Tr>
@@ -852,8 +843,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Receipt size={16} color="#059669" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                      Payments & Receipts ({results.payments.length})
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Payments & Receipts (")}{results.payments.length})
                     </span>
                   </div>
                 }
@@ -862,13 +852,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th style={{ width: "180px" }}>Receipt #</Th>
-                      <Th>Student Name</Th>
-                      <Th>Class</Th>
-                      <Th>Payment Date</Th>
-                      <Th style={{ textAlign: "center" }}>Method</Th>
-                      <Th style={{ textAlign: "right" }}>Amount</Th>
-                      <Th style={{ textAlign: "right", minWidth: "260px" }}>Actions</Th>
+                      <Th style={{ width: "180px" }}>{tl("Receipt #")}</Th>
+                      <Th>{tl("Student Name")}</Th>
+                      <Th>{tl("Class")}</Th>
+                      <Th>{tl("Payment Date")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Method")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Amount")}</Th>
+                      <Th style={{ textAlign: "right", minWidth: "260px" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -923,8 +913,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => handleOpenReceipt(p.id)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem", fontWeight: 600 }}
                             >
-                              Receipt
-                            </Button>
+                              {tl("Receipt")} </Button>
 
                             <Button
                               variant="secondary"
@@ -932,8 +921,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => handleOpenFinancialHistory(p.student_id)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              History
-                            </Button>
+                              {tl("History")} </Button>
 
                             <Button
                               variant="outline"
@@ -941,8 +929,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => handleOpenStudentProfile(p.student_id)}
                               style={{ padding: "0.3rem 0.5rem", fontSize: "0.75rem" }}
                             >
-                              Student
-                            </Button>
+                              {tl("Student")} </Button>
                           </div>
                         </Td>
                       </Tr>
@@ -960,8 +947,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <FileSpreadsheet size={16} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>
-                      Fee Vouchers ({results.fees.length})
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Fee Vouchers (")}{results.fees.length})
                     </span>
                   </div>
                 }
@@ -970,14 +956,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Billing Period</Th>
-                      <Th>Student Name</Th>
-                      <Th>Class</Th>
-                      <Th style={{ textAlign: "right" }}>Total Due</Th>
-                      <Th style={{ textAlign: "right" }}>Paid Amount</Th>
-                      <Th style={{ textAlign: "right" }}>Remaining</Th>
-                      <Th style={{ textAlign: "center" }}>Status</Th>
-                      <Th style={{ textAlign: "right", minWidth: "260px" }}>Actions</Th>
+                      <Th>{tl("Billing Period")}</Th>
+                      <Th>{tl("Student Name")}</Th>
+                      <Th>{tl("Class")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Total Due")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Paid Amount")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Remaining")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Status")}</Th>
+                      <Th style={{ textAlign: "right", minWidth: "260px" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -1034,8 +1020,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                                 onClick={() => handleReceivePayment(f.student_id)}
                                 style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem", fontWeight: 600 }}
                               >
-                                Receive
-                              </Button>
+                                {tl("Receive")} </Button>
                             )}
 
                             <Button
@@ -1044,15 +1029,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => handleOpenFinancialHistory(f.student_id)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              History
-                            </Button>
+                              {tl("History")} </Button>
 
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => router.push(`/fee-generation?class=${encodeURIComponent(f.class_name)}&tab=vouchers`)}
                               style={{ padding: "0.3rem 0.5rem", fontSize: "0.75rem" }}
-                              title="Print class voucher"
+                              title={tl("Print class voucher")}
                             >
                               <Printer size={12} />
                             </Button>
@@ -1073,7 +1057,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <GraduationCap size={16} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>Classes ({results.classes.length})</span>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Classes (")}{results.classes.length})</span>
                   </div>
                 }
               />
@@ -1081,13 +1065,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Class Name</Th>
-                      <Th>Sections</Th>
-                      <Th style={{ textAlign: "center" }}>Enrolled Students</Th>
-                      <Th style={{ textAlign: "right" }}>Total Billed</Th>
-                      <Th style={{ textAlign: "right" }}>Total Collected</Th>
-                      <Th style={{ textAlign: "right" }}>Outstanding Dues</Th>
-                      <Th style={{ textAlign: "right", minWidth: "300px" }}>Actions</Th>
+                      <Th>{tl("Class Name")}</Th>
+                      <Th>{tl("Sections")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Enrolled Students")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Total Billed")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Total Collected")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Outstanding Dues")}</Th>
+                      <Th style={{ textAlign: "right", minWidth: "300px" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -1101,9 +1085,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                         </Td>
                         <Td style={{ textAlign: "center" }}>
                           <span style={{ fontWeight: 700, color: "var(--color-primary)" }}>{c.active_student_count}</span>
-                          <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginLeft: "0.25rem" }}>
-                            active ({c.student_count} total)
-                          </span>
+                          <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginLeft: "0.25rem" }}>{tl("active (")}{c.student_count}{' '}{tl("total)")}</span>
                         </Td>
                         <Td style={{ textAlign: "right", fontWeight: 600, fontSize: "0.825rem" }}>{c.formatted_total_billed}</Td>
                         <Td style={{ textAlign: "right", fontWeight: 600, color: "#059669", fontSize: "0.825rem" }}>
@@ -1128,8 +1110,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => router.push(`/students?class_name=${encodeURIComponent(c.name)}`)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              Students
-                            </Button>
+                              {tl("Students")} </Button>
 
                             {/* 2. Generate Fees */}
                             <Button
@@ -1139,8 +1120,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => router.push(`/fee-generation?class=${encodeURIComponent(c.name)}`)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem", fontWeight: 600 }}
                             >
-                              Generate
-                            </Button>
+                              {tl("Generate")} </Button>
 
                             {/* 3. Print Vouchers */}
                             <Button
@@ -1150,8 +1130,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                               onClick={() => router.push(`/fee-generation?class=${encodeURIComponent(c.name)}&tab=vouchers`)}
                               style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                             >
-                              Vouchers
-                            </Button>
+                              {tl("Vouchers")} </Button>
                           </div>
                         </Td>
                       </Tr>
@@ -1169,7 +1148,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <CreditCard size={16} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>Expenses ({results.expenses.length})</span>
+                    <span style={{ fontWeight: 700, fontSize: "0.95rem" }}>{tl("Expenses (")}{results.expenses.length})</span>
                   </div>
                 }
               />
@@ -1177,13 +1156,13 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Expense Title</Th>
-                      <Th>Category</Th>
-                      <Th>Date</Th>
-                      <Th>Method</Th>
-                      <Th style={{ textAlign: "right" }}>Amount</Th>
-                      <Th>Vendor / Notes</Th>
-                      <Th style={{ textAlign: "right" }}>Actions</Th>
+                      <Th>{tl("Expense Title")}</Th>
+                      <Th>{tl("Category")}</Th>
+                      <Th>{tl("Date")}</Th>
+                      <Th>{tl("Method")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Amount")}</Th>
+                      <Th>{tl("Vendor / Notes")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -1196,12 +1175,12 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                           <Badge variant="neutral">{e.category_name}</Badge>
                         </Td>
                         <Td style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>{e.formatted_date}</Td>
-                        <Td style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>{e.payment_method}</Td>
+                        <Td style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>{tl(String(e.payment_method ?? ""))}</Td>
                         <Td style={{ textAlign: "right", fontWeight: 700, color: "var(--color-text)", fontSize: "0.85rem" }}>
                           {e.formatted_amount}
                         </Td>
                         <Td style={{ fontSize: "0.775rem", color: "var(--color-text-muted)" }}>
-                          {e.vendor ? `Vendor: ${e.vendor}` : ""} {e.description ? `(${e.description})` : (e.vendor ? "" : "—")}
+                          {e.vendor ? tlf("Vendor: {0}", e.vendor) : ""} {e.description ? `(${e.description})` : (e.vendor ? "" : "—")}
                         </Td>
                         <Td style={{ textAlign: "right" }}>
                           <Button
@@ -1210,8 +1189,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({ onSearchActiveChange
                             onClick={() => router.push("/expenses")}
                             style={{ padding: "0.3rem 0.6rem", fontSize: "0.75rem" }}
                           >
-                            View Expenses
-                          </Button>
+                            {tl("View Expenses")} </Button>
                         </Td>
                       </Tr>
                     ))}

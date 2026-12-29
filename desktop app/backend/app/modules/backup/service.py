@@ -472,6 +472,25 @@ class BackupService:
         settings = self.get_settings(db)
         is_cloud_configured = bool(settings.google_drive_folder_path and settings.google_drive_folder_path.strip())
 
+        # Hosted Postgres: there is no local SQLite file holding the
+        # live data, so a file snapshot would be empty/misleading.
+        # The real cloud backup is the JSON download (Backup page).
+        try:
+            dialect = db.bind.dialect.name if db.bind is not None else ""
+        except Exception:
+            dialect = ""
+        if dialect == "postgresql":
+            return BackupCreateResponse(
+                success=False,
+                message=("This school runs on the hosted database, so "
+                         "local file snapshots do not contain your "
+                         "data. Use 'Download JSON backup' on this "
+                         "page instead and keep the file safe."),
+                local_status="Not available on hosted database",
+                cloud_status="Skipped",
+                backup_records=[],
+            )
+
         created_records = self.create_backup(
             db=db,
             destination=destination,

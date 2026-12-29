@@ -28,6 +28,7 @@ import {
   User,
   GraduationCap,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentFinancialHistoryModalProps {
   studentId: number | null;
@@ -40,6 +41,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
   isOpen,
   onClose,
 }) => {
+  const { tl , tlf } = useLanguage();
   const [data, setData] = useState<StudentFinancialHistoryResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -67,8 +69,8 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
           setExpandedMonths(initExp);
         })
         .catch((err: any) => {
-          console.error("Failed to load student financial history:", err);
-          setError(err?.message || "Failed to load student financial history record.");
+          console.error(tl("Failed to load student financial history:"), err);
+          setError(err?.message || tl("Failed to load student financial history record."));
         })
         .finally(() => {
           setIsLoading(false);
@@ -139,7 +141,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <span style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)" }}>
-                    {data ? data.student.full_name : "Student Financial History"}
+                    {data ? data.student.full_name : tl("Student Financial History")}
                   </span>
                   {data && (
                     <Badge variant={data.student.status === "Active" ? "success" : "neutral"}>
@@ -149,8 +151,8 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                 </div>
                 <div style={{ fontSize: "0.775rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
                   {data
-                    ? `${data.student.class_name}${data.student.section && data.student.section !== "—" ? ` (${data.student.section})` : ""} • ID: ${data.student.student_id} • Father: ${data.student.father_name}`
-                    : "Complete fee vouchers, payments, and account ledger statements"}
+                    ? tlf("{0}{1} • ID: {2} • Father: {3}", data.student.class_name, data.student.section && data.student.section !== "—" ? ` (${data.student.section})` : "", data.student.student_id, data.student.father_name)
+                    : tl("Complete fee vouchers, payments, and account ledger statements")}
                 </div>
               </div>
             </div>
@@ -163,26 +165,24 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                 onClick={handlePrint}
                 disabled={isLoading || !data}
               >
-                Print Statement
-              </Button>
+                {tl("Print Statement")} </Button>
             </div>
           </div>
         }
         footer={
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
             <div style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>
-              {data ? `Showing financial history for ${data.student.full_name} (${data.student.student_id})` : ""}
+              {data ? tlf("Showing financial history for {0} ({1})", data.student.full_name, data.student.student_id) : ""}
             </div>
             <Button variant="outline" size="md" onClick={onClose}>
-              Close
-            </Button>
+              {tl("Close")} </Button>
           </div>
         }
       >
         <div id="printable-financial-history-section" style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
           {isLoading ? (
             <div style={{ padding: "4rem 0" }}>
-              <LoadingState message="Loading complete student financial history..." />
+              <LoadingState message={tl("Loading complete student financial history...")} />
             </div>
           ) : error ? (
             <div
@@ -200,10 +200,9 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
               }}
             >
               <AlertCircle size={32} />
-              <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>{error}</p>
+              <p style={{ fontWeight: 600, fontSize: "0.875rem" }}>{tl(String(error ?? ""))}</p>
               <Button variant="outline" size="sm" onClick={onClose}>
-                Close
-              </Button>
+                {tl("Close")} </Button>
             </div>
           ) : !data ? (
             <div
@@ -214,8 +213,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                 fontSize: "0.875rem",
               }}
             >
-              No financial records found for this student.
-            </div>
+              {tl("No financial records found for this student.")} </div>
           ) : (
             <>
               {/* ── 1. Top Summary KPI Metrics Cards ── */}
@@ -239,14 +237,12 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 700, color: "var(--color-text-secondary)", letterSpacing: "0.05em" }}>
-                    Total Fees Billed
-                  </span>
+                    {tl("Total Fees Billed")} </span>
                   <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--color-text)", marginTop: "0.25rem" }}>
                     {data.summary.formatted_total_fees_billed}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.25rem" }}>
-                    {data.summary.total_vouchers_count} Billing Vouchers
-                  </span>
+                    {data.summary.total_vouchers_count}  {tl("Billing Vouchers")} </span>
                 </div>
 
                 {/* Total Paid */}
@@ -262,14 +258,12 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 700, color: "#15803D", letterSpacing: "0.05em" }}>
-                    Total Paid
-                  </span>
+                    {tl("Total Paid")} </span>
                   <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "#16A34A", marginTop: "0.25rem" }}>
                     {data.summary.formatted_total_amount_paid}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "#16A34A", marginTop: "0.25rem" }}>
-                    {data.summary.paid_vouchers_count} Vouchers Cleared
-                  </span>
+                    {data.summary.paid_vouchers_count}  {tl("Vouchers Cleared")} </span>
                 </div>
 
                 {/* Remaining Balance */}
@@ -293,8 +287,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                       letterSpacing: "0.05em",
                     }}
                   >
-                    Remaining Balance
-                  </span>
+                    {tl("Remaining Balance")} </span>
                   <span
                     style={{
                       fontSize: "1.25rem",
@@ -313,8 +306,8 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                     }}
                   >
                     {data.summary.unpaid_vouchers_count > 0
-                      ? `${data.summary.unpaid_vouchers_count} Unpaid / Partial`
-                      : "All Vouchers Cleared"}
+                      ? tlf("{0} Unpaid / Partial", data.summary.unpaid_vouchers_count)
+                      : tl("All Vouchers Cleared")}
                   </span>
                 </div>
 
@@ -331,14 +324,12 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 700, color: "#0369A1", letterSpacing: "0.05em" }}>
-                    Total Concessions
-                  </span>
+                    {tl("Total Concessions")} </span>
                   <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0284C7", marginTop: "0.25rem" }}>
                     {data.summary.formatted_total_concessions}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "#0284C7", marginTop: "0.25rem" }}>
-                    Discounts Awarded
-                  </span>
+                    {tl("Discounts Awarded")} </span>
                 </div>
 
                 {/* Penalties */}
@@ -354,14 +345,12 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 700, color: "#B45309", letterSpacing: "0.05em" }}>
-                    Late Penalties
-                  </span>
+                    {tl("Late Penalties")} </span>
                   <span style={{ fontSize: "1.25rem", fontWeight: 800, color: "#D97706", marginTop: "0.25rem" }}>
                     {data.summary.formatted_total_penalties}
                   </span>
                   <span style={{ fontSize: "0.75rem", color: "#B45309", marginTop: "0.25rem" }}>
-                    Applied Fines
-                  </span>
+                    {tl("Applied Fines")} </span>
                 </div>
               </div>
 
@@ -394,7 +383,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <Calendar size={15} />
-                  <span>Month-wise History ({data.monthly_records.length})</span>
+                  <span>{tl("Month-wise History (")}{data.monthly_records.length})</span>
                 </button>
 
                 <button
@@ -415,7 +404,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <Receipt size={15} />
-                  <span>All Payments ({data.all_payments.length})</span>
+                  <span>{tl("All Payments (")}{data.all_payments.length})</span>
                 </button>
 
                 <button
@@ -436,7 +425,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                   }}
                 >
                   <FileText size={15} />
-                  <span>Account Statement Ledger ({data.ledger_entries.length})</span>
+                  <span>{tl("Account Statement Ledger (")}{data.ledger_entries.length})</span>
                 </button>
               </div>
 
@@ -461,8 +450,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                         fontSize: "0.875rem",
                       }}
                     >
-                      No monthly fee records generated for this student yet.
-                    </div>
+                      {tl("No monthly fee records generated for this student yet.")} </div>
                   ) : (
                     data.monthly_records.map((m) => {
                       const isExpanded = expandedMonths[m.monthly_fee_id] ?? false;
@@ -524,7 +512,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                   </Badge>
                                 </div>
                                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                                  Class: <strong>{m.class_name}</strong> {m.due_date ? `• Due Date: ${formatDate(m.due_date)}` : ""}
+                                  {tl("Class:")} <strong>{m.class_name}</strong> {m.due_date ? tlf("• Due Date: {0}", formatDate(m.due_date)) : ""}
                                 </div>
                               </div>
                             </div>
@@ -532,15 +520,14 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                             <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                               <div style={{ textAlign: "right" }}>
                                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                  Total: <strong style={{ color: "var(--color-text)" }}>{m.formatted_total_due}</strong> • Paid: <strong style={{ color: "#16A34A" }}>{m.formatted_paid_amount}</strong>
+                                  {tl("Total:")} <strong style={{ color: "var(--color-text)" }}>{m.formatted_total_due}</strong>  {tl("• Paid:")} <strong style={{ color: "#16A34A" }}>{m.formatted_paid_amount}</strong>
                                 </div>
                                 <div style={{ fontSize: "0.8rem", fontWeight: 700, marginTop: "2px" }}>
                                   {m.remaining_balance > 0 ? (
-                                    <span style={{ color: "#DC2626" }}>Remaining: {m.formatted_remaining_balance}</span>
+                                    <span style={{ color: "#DC2626" }}>{tl("Remaining:")} {m.formatted_remaining_balance}</span>
                                   ) : (
                                     <span style={{ color: "#16A34A", display: "inline-flex", alignItems: "center", gap: "3px" }}>
-                                      <CheckCircle2 size={13} /> Cleared
-                                    </span>
+                                      <CheckCircle2 size={13} />  {tl("Cleared")} </span>
                                   )}
                                 </div>
                               </div>
@@ -567,35 +554,35 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                               }}
                             >
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Fee Amount</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Fee Amount")}</span>
                                 <strong style={{ color: "var(--color-text)" }}>{m.formatted_current_amount}</strong>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Previous Dues</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Previous Dues")}</span>
                                 <strong style={{ color: "var(--color-text)" }}>{m.formatted_previous_arrears}</strong>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Penalty</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Penalty")}</span>
                                 <span style={{ color: m.late_fee > 0 ? "#DC2626" : "var(--color-text)", fontWeight: m.late_fee > 0 ? 700 : 500 }}>
                                   {m.formatted_late_fee}
                                 </span>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Concession</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Concession")}</span>
                                 <span style={{ color: m.concession_amount > 0 ? "#16A34A" : "var(--color-text)", fontWeight: m.concession_amount > 0 ? 700 : 500 }}>
-                                  {m.concession_amount > 0 ? `-${m.formatted_concession_amount}` : "Rs. 0"}
+                                  {m.concession_amount > 0 ? `-${m.formatted_concession_amount}` : tl("Rs. 0")}
                                 </span>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Total Due</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Total Due")}</span>
                                 <strong style={{ color: "var(--color-text)" }}>{m.formatted_total_due}</strong>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Amount Paid</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Amount Paid")}</span>
                                 <strong style={{ color: "#16A34A" }}>{m.formatted_paid_amount}</strong>
                               </div>
                               <div>
-                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>Remaining</span>
+                                <span style={{ color: "var(--color-text-secondary)", display: "block", fontSize: "0.6875rem", textTransform: "uppercase", fontWeight: 600 }}>{tl("Remaining")}</span>
                                 <strong style={{ color: m.remaining_balance > 0 ? "#DC2626" : "var(--color-text)" }}>
                                   {m.formatted_remaining_balance}
                                 </strong>
@@ -610,16 +597,16 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                   <div>
                                     <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.375rem", display: "flex", alignItems: "center", gap: "0.375rem" }}>
                                       <Tag size={13} color="var(--color-primary)" />
-                                      <span>Itemized Fee Heads Breakdown</span>
+                                      <span>{tl("Itemized Fee Heads Breakdown")}</span>
                                     </div>
                                     <Table style={{ fontSize: "0.8rem" }}>
                                       <Thead>
                                         <Tr>
-                                          <Th>Fee Head Name</Th>
-                                          <Th>Type</Th>
-                                          <Th style={{ textAlign: "right" }}>Base Amount</Th>
-                                          <Th style={{ textAlign: "right" }}>Concession</Th>
-                                          <Th style={{ textAlign: "right" }}>Net Payable</Th>
+                                          <Th>{tl("Fee Head Name")}</Th>
+                                          <Th>{tl("Type")}</Th>
+                                          <Th style={{ textAlign: "right" }}>{tl("Base Amount")}</Th>
+                                          <Th style={{ textAlign: "right" }}>{tl("Concession")}</Th>
+                                          <Th style={{ textAlign: "right" }}>{tl("Net Payable")}</Th>
                                         </Tr>
                                       </Thead>
                                       <Tbody>
@@ -645,7 +632,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                 <div>
                                   <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.375rem", display: "flex", alignItems: "center", gap: "0.375rem" }}>
                                     <CreditCard size={13} color="#16A34A" />
-                                    <span>Payments Allocated to {m.billing_period} ({m.payments.length})</span>
+                                    <span>{tl("Payments Allocated to")} {m.billing_period} ({m.payments.length})</span>
                                   </div>
 
                                   {m.payments.length === 0 ? (
@@ -660,18 +647,17 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                         fontStyle: "italic",
                                       }}
                                     >
-                                      No payments recorded against this fee voucher yet.
-                                    </div>
+                                      {tl("No payments recorded against this fee voucher yet.")} </div>
                                   ) : (
                                     <Table style={{ fontSize: "0.8rem" }}>
                                       <Thead>
                                         <Tr>
-                                          <Th>Receipt Number</Th>
-                                          <Th>Payment Date</Th>
-                                          <Th style={{ textAlign: "center" }}>Method</Th>
-                                          <Th style={{ textAlign: "right" }}>Allocated to Month</Th>
-                                          <Th>Reference / Notes</Th>
-                                          <Th className="no-print" style={{ textAlign: "right" }}>Action</Th>
+                                          <Th>{tl("Receipt Number")}</Th>
+                                          <Th>{tl("Payment Date")}</Th>
+                                          <Th style={{ textAlign: "center" }}>{tl("Method")}</Th>
+                                          <Th style={{ textAlign: "right" }}>{tl("Allocated to Month")}</Th>
+                                          <Th>{tl("Reference / Notes")}</Th>
+                                          <Th className="no-print" style={{ textAlign: "right" }}>{tl("Action")}</Th>
                                         </Tr>
                                       </Thead>
                                       <Tbody>
@@ -690,7 +676,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                               {p.formatted_allocated_amount}
                                             </Td>
                                             <Td style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                              {p.reference_number ? `Ref: ${p.reference_number}` : ""} {p.notes ? `(${p.notes})` : (p.reference_number ? "" : "—")}
+                                              {p.reference_number ? tlf("Ref: {0}", p.reference_number) : ""} {p.notes ? `(${p.notes})` : (p.reference_number ? "" : "—")}
                                             </Td>
                                             <Td className="no-print" style={{ textAlign: "right" }}>
                                               <Button
@@ -700,8 +686,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                                 onClick={() => handleOpenReceipt(p.payment_id)}
                                                 style={{ padding: "0.25rem 0.5rem", fontSize: "0.75rem" }}
                                               >
-                                                Receipt
-                                              </Button>
+                                                {tl("Receipt")} </Button>
                                             </Td>
                                           </Tr>
                                         ))}
@@ -734,19 +719,18 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                         fontSize: "0.875rem",
                       }}
                     >
-                      No payment transactions recorded for this student.
-                    </div>
+                      {tl("No payment transactions recorded for this student.")} </div>
                   ) : (
                     <Table>
                       <Thead>
                         <Tr>
-                          <Th>Receipt #</Th>
-                          <Th>Payment Date</Th>
-                          <Th style={{ textAlign: "center" }}>Method</Th>
-                          <Th style={{ textAlign: "right" }}>Total Amount</Th>
-                          <Th>Reference / Notes</Th>
-                          <Th style={{ textAlign: "center" }}>Allocated Periods</Th>
-                          <Th className="no-print" style={{ textAlign: "right" }}>Action</Th>
+                          <Th>{tl("Receipt #")}</Th>
+                          <Th>{tl("Payment Date")}</Th>
+                          <Th style={{ textAlign: "center" }}>{tl("Method")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Total Amount")}</Th>
+                          <Th>{tl("Reference / Notes")}</Th>
+                          <Th style={{ textAlign: "center" }}>{tl("Allocated Periods")}</Th>
+                          <Th className="no-print" style={{ textAlign: "right" }}>{tl("Action")}</Th>
                         </Tr>
                       </Thead>
                       <Tbody>
@@ -765,7 +749,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                               {p.formatted_amount}
                             </Td>
                             <Td style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                              {p.reference_number ? `Ref: ${p.reference_number}` : ""} {p.notes ? `(${p.notes})` : (p.reference_number ? "" : "—")}
+                              {p.reference_number ? tlf("Ref: {0}", p.reference_number) : ""} {p.notes ? `(${p.notes})` : (p.reference_number ? "" : "—")}
                             </Td>
                             <Td style={{ textAlign: "center", fontSize: "0.75rem", color: "var(--color-text)", fontWeight: 600 }}>
                               {p.allocations?.map((a) => a.billing_period).join(", ") || "—"}
@@ -778,8 +762,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                 onClick={() => handleOpenReceipt(p.id)}
                                 style={{ padding: "0.25rem 0.6rem", fontSize: "0.75rem" }}
                               >
-                                Receipt
-                              </Button>
+                                {tl("Receipt")} </Button>
                             </Td>
                           </Tr>
                         ))}
@@ -804,19 +787,18 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                         fontSize: "0.875rem",
                       }}
                     >
-                      No ledger statement entries available.
-                    </div>
+                      {tl("No ledger statement entries available.")} </div>
                   ) : (
                     <Table>
                       <Thead>
                         <Tr>
-                          <Th>Date</Th>
-                          <Th>Type</Th>
-                          <Th>Description</Th>
-                          <Th>Reference</Th>
-                          <Th style={{ textAlign: "right" }}>Debit (Billed)</Th>
-                          <Th style={{ textAlign: "right" }}>Credit (Paid)</Th>
-                          <Th style={{ textAlign: "right" }}>Running Balance</Th>
+                          <Th>{tl("Date")}</Th>
+                          <Th>{tl("Type")}</Th>
+                          <Th>{tl("Description")}</Th>
+                          <Th>{tl("Reference")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Debit (Billed)")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Credit (Paid)")}</Th>
+                          <Th style={{ textAlign: "right" }}>{tl("Running Balance")}</Th>
                         </Tr>
                       </Thead>
                       <Tbody>
@@ -833,7 +815,7 @@ export const StudentFinancialHistoryModal: React.FC<StudentFinancialHistoryModal
                                     : "neutral"
                                 }
                               >
-                                {entry.is_reversed ? "REVERSED" : entry.credit ? "PAYMENT" : "FEE CHARGE"}
+                                {entry.is_reversed ? tl("REVERSED") : entry.credit ? tl("PAYMENT") : tl("FEE CHARGE")}
                               </Badge>
                             </Td>
                             <Td style={{ fontWeight: 600, color: "var(--color-text)" }}>

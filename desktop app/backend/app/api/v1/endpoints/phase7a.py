@@ -280,11 +280,13 @@ def _portal_login(db, request, *, model, actor_type, payload, name_of):
         "school_id": account.school_id, "pv": pin_version(account.pin_hash)})
     return {"access_token": token, "token_type": "bearer",
             "name": name_of(db, account), "school_id": account.school_id,
-            "school_name": school.name if school else "School"}
+            "school_name": school.name if school else "School",
+            "must_change_pin": bool(getattr(account, "must_change_pin", False))}
 
 
 def _portal_dep(model, actor_type, label):
-    def _dep(authorization: Optional[str] = Header(None),
+    def _dep(request: Request = None,
+             authorization: Optional[str] = Header(None),
              db: Session = Depends(get_db)):
         token = None
         if authorization:
@@ -312,12 +314,66 @@ def _portal_dep(model, actor_type, label):
             raise HTTPException(status_code=403, detail=(
                 "This account has been disabled. Please contact the school office."))
         apply_tenant_context(db, account)
+        from backend.app.core.auth_deps import enforce_must_change_pin
+        enforce_must_change_pin(request, account)
         return account
     return _dep
 
 
 get_current_teacher = _portal_dep(TeacherAccount, "teacher", "Teacher")
 get_current_student = _portal_dep(StudentAccount, "student", "Student")
+
+
+class ChangePinRequest(BaseModel):
+    current_pin: str
+    new_pin: str = Field(..., min_length=6, max_length=12)
+    confirm_pin: str = Field(..., min_length=6, max_length=12)
+
+
+def portal_change_pin(db, account, actor_type, payload):
+    """Self-service PIN change for teacher/student/parent accounts.
+    Returns a fresh token; earlier tokens stop working (pv claim)."""
+    if payload.new_pin != payload.confirm_pin:
+        raise HTTPException(status_code=400,
+                            detail="PIN and Confirmation PIN do not match.")
+    if not payload.new_pin.isdigit():
+        raise HTTPException(status_code=400,
+                            detail="New PIN must contain digits only.")
+    if not verify_pin(payload.current_pin, account.pin_hash):
+        raise HTTPException(status_code=401,
+                            detail="Current PIN is incorrect.")
+    if payload.new_pin == payload.current_pin:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose a different PIN from the one issued to you.")
+    account.pin_hash = hash_pin(payload.new_pin)
+    account.must_change_pin = False
+    account.failed_attempts = 0
+    account.locked_until = None
+    db.commit()
+    role = actor_type.capitalize()
+    token = create_access_token({
+        "sub": f"{actor_type}:{account.id}", "typ": actor_type,
+        "role": role, "school_id": account.school_id,
+        "pv": pin_version(account.pin_hash)})
+    return {"access_token": token, "token_type": "bearer",
+            "must_change_pin": False,
+            "message": "PIN changed successfully."}
+
+
+@router.post("/teacher/change-pin")
+def teacher_change_pin(payload: ChangePinRequest,
+                       account: TeacherAccount = Depends(get_current_teacher),
+                       db: Session = Depends(get_db)):
+    return portal_change_pin(db, account, "teacher", payload)
+
+
+@router.post("/student/change-pin")
+def student_change_pin(payload: ChangePinRequest,
+                       account: StudentAccount = Depends(get_current_student),
+                       db: Session = Depends(get_db)):
+    return portal_change_pin(db, account, "student", payload)
+
 
 # --------------------------------------------------------------------------
 # Teacher portal
@@ -393,7 +449,8 @@ def teacher_me(account: TeacherAccount = Depends(get_current_teacher),
             "staff_member_id": account.staff_member_id,
             "name": staff.name if staff else account.username,
             "designation": staff.designation if staff else None,
-            "school_id": account.school_id}
+            "school_id": account.school_id,
+            "must_change_pin": bool(getattr(account, "must_change_pin", False))}
 
 
 @router.get("/teacher/classes")
@@ -613,7 +670,8 @@ def student_me(account: StudentAccount = Depends(get_current_student),
     return {"id": account.id, "username": account.username,
             "student_id": s.id, "student_code": s.student_id, "name": s.full_name,
             "class_name": s.class_name, "section": s.section, "status": s.status,
-            "school_id": account.school_id, "fee_balance": balance}
+            "school_id": account.school_id, "fee_balance": balance,
+            "must_change_pin": bool(getattr(account, "must_change_pin", False))}
 
 
 @router.get("/student/fees")
@@ -934,10 +992,11 @@ def generate_credentials(payload: CredentialGenerateRequest,
             account = TeacherAccount(
                 school_id=sid, staff_member_id=staff.id,
                 username=_unique_username(db, TeacherAccount, sid, base),
-                pin_hash=hash_pin(pin), is_active=True)
+                pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
             db.add(account)
         else:
             account.pin_hash = hash_pin(pin)
+            account.must_change_pin = True
             account.is_active = True
             account.failed_attempts = 0
             account.locked_until = None
@@ -957,13 +1016,14 @@ def generate_credentials(payload: CredentialGenerateRequest,
             raise HTTPException(status_code=403, detail=(
                 "Only the super administrator can reset that account's PIN."))
         user.pin_hash = hash_pin(pin)
+        user.must_change_pin = True
         user.failed_attempts = 0
         user.locked_until = None
         db.commit()
         _audit("staff_user", user.id, user.username)
         return {"kind": "staff_user", "account_id": user.id, "name": user.name,
                 "username": user.username, "pin": pin,
-                "login_path": "/", "note": note}
+                "login_path": "/admin-login", "note": note}
     if payload.kind == "student":
         student = (db.query(Student).filter(Student.id == payload.target_id,
                                             Student.school_id == sid).first())
@@ -978,10 +1038,11 @@ def generate_credentials(payload: CredentialGenerateRequest,
             account = StudentAccount(
                 school_id=sid, student_id=student.id,
                 username=_unique_username(db, StudentAccount, sid, base),
-                pin_hash=hash_pin(pin), is_active=True)
+                pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
             db.add(account)
         else:
             account.pin_hash = hash_pin(pin)
+            account.must_change_pin = True
             account.is_active = True
             account.failed_attempts = 0
             account.locked_until = None
@@ -1008,7 +1069,7 @@ def generate_credentials(payload: CredentialGenerateRequest,
             if parent is None:
                 parent = ParentAccount(
                     school_id=sid, name=student.father_name or "Parent",
-                    phone=phone, pin_hash=hash_pin(pin), is_active=True)
+                    phone=phone, pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
                 db.add(parent)
                 db.flush()
             link = (db.query(ParentStudentLink).filter(
@@ -1025,6 +1086,7 @@ def generate_credentials(payload: CredentialGenerateRequest,
             if parent is None:
                 raise HTTPException(status_code=404, detail="Parent account not found in this school.")
         parent.pin_hash = hash_pin(pin)
+        parent.must_change_pin = True
         parent.is_active = True
         parent.failed_attempts = 0
         parent.locked_until = None
@@ -1158,11 +1220,12 @@ def generate_credentials_bulk(payload: CredentialBulkRequest,
                     username=_unique_username(
                         db, StudentAccount, sid,
                         _slugify_username(s.student_id, "s")),
-                    pin_hash=hash_pin(pin), is_active=True)
+                    pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
                 db.add(account)
                 db.flush()
             else:
                 account.pin_hash = hash_pin(pin)
+                account.must_change_pin = True
                 account.is_active = True
                 account.failed_attempts = 0
                 account.locked_until = None
@@ -1208,11 +1271,12 @@ def generate_credentials_bulk(payload: CredentialBulkRequest,
             if parent is None:
                 parent = ParentAccount(
                     school_id=sid, name=kids[0].father_name or "Parent",
-                    phone=phone, pin_hash=hash_pin(pin), is_active=True)
+                    phone=phone, pin_hash=hash_pin(pin), must_change_pin=True, is_active=True)
                 db.add(parent)
                 db.flush()
             else:
                 parent.pin_hash = hash_pin(pin)
+                parent.must_change_pin = True
                 parent.is_active = True
                 parent.failed_attempts = 0
                 parent.locked_until = None

@@ -7,17 +7,21 @@ migration 013_phase7c, mount in api.py:
     api_router.include_router(phase7c.behaviour_router, prefix="/behaviour", tags=["Behaviour & Skills (Phase 7C)"])
     api_router.include_router(phase7c.question_bank_router, prefix="/question-bank", tags=["Question Bank & Papers (Phase 7C)"])
     api_router.include_router(phase7c.online_exams_router, prefix="/online-exams", tags=["Online Exams (Phase 7C)"])
+    api_router.include_router(phase7c.teacher_exams_router, prefix="/teacher", tags=["Teacher Online Exams & Question Bank"])
+    api_router.include_router(phase7c.student_exams_router, prefix="/student", tags=["Student Online Exams"])
+    api_router.include_router(phase7c.parent_exams_router, prefix="/parent", tags=["Parent Online Exam Results"])
 Reads = active user, writes = cashier-or-admin, deletes = admin (existing
-pattern). Student exam fetch/attempt by exam code + student id is public
-by design, scoped to the exam's school and its time window; correct
-answers are never sent to students. Every staff query is explicitly
-scoped to the active school.
+pattern). Student exam fetch/attempt by exam code requires the
+student's own portal sign-in: the exam code alone never opens an exam
+or records an attempt in another student's name. Correct answers are
+never sent to students. Every staff query is explicitly scoped to
+the active school.
 """
 import html as html_lib
 import json
 import random
+import re
 import secrets
-import string
 from collections import defaultdict
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -29,8 +33,11 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.auth_deps import (get_current_active_user, require_admin,
                                         require_cashier_or_admin)
+from backend.app.core.class_names import canonical_class_name, class_aliases
+from backend.app.core.parent_auth import get_current_parent
 from backend.app.db.session import get_db
 from backend.app.db.tenancy import active_tenant
+from backend.app.models.parent_portal import ParentStudentLink
 from backend.app.models.phase4c import TimetableEntry
 from backend.app.models.phase7c import (BehaviourRecord, GeneratedPaper,
                                         OnlineExam, OnlineExamAttempt,
@@ -38,11 +45,19 @@ from backend.app.models.phase7c import (BehaviourRecord, GeneratedPaper,
 from backend.app.models.student import Student
 from backend.app.models.user import User
 from backend.app.services.phase7c_service import auto_mark, find_clashes, generate_schedule
+from backend.app.api.v1.endpoints.phase7a import (get_current_student,
+                                                  get_current_teacher,
+                                                  teacher_scope)
 
 timetable_generator_router = APIRouter()
 behaviour_router = APIRouter()
 question_bank_router = APIRouter()
 online_exams_router = APIRouter()
+# Portal routers, mounted by api.py under /teacher, /student and
+# /parent alongside role_portals (paths here do not collide with it).
+teacher_exams_router = APIRouter()
+student_exams_router = APIRouter()
+parent_exams_router = APIRouter()
 
 DOMAINS = ["behaviour", "punctuality", "discipline", "teamwork", "communication",
            "creativity", "leadership", "participation", "responsibility", "respect"]
@@ -343,22 +358,63 @@ def class_report(class_name: str, term: Optional[str] = None, db: Session = Depe
 
 
 # ============================ question bank + papers ============================
+# Class names are stored canonically ("5th", "Class 5" and "5" all
+# become "Grade 5"); comparisons canonicalize both sides so legacy
+# rows and student/assignment records in older spellings still match.
+_ORDINAL_CLASS = re.compile(r"^(?:class|grade)?\s*[-_]?\s*(\d{1,2})(?:st|nd|rd|th)$", re.I)
+_PLAIN_CLASS = re.compile(r"^(\d{1,2})$")
+
+
+def _canon_class(name):
+    if name is None:
+        return None
+    text = " ".join(str(name).strip().split())
+    if not text:
+        return None
+    m = _ORDINAL_CLASS.match(text) or _PLAIN_CLASS.match(text)
+    if m:
+        return f"Grade {int(m.group(1))}"
+    return canonical_class_name(text)
+
+
+def _class_alias_set(name):
+    canon = _canon_class(name)
+    if not canon:
+        return set()
+    aliases = set(class_aliases(canon)) | {canon, str(name).strip()}
+    m = re.match(r"^Grade (\d{1,2})$", canon)
+    if m:
+        n = int(m.group(1))
+        suffix = "th" if 11 <= n <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+        aliases |= {f"{n}{suffix}", str(n), f"Class {n}", f"Grade {n}"}
+    return {a for a in aliases if a}
+
+
+def _same_class(a, b):
+    ca, cb = _canon_class(a), _canon_class(b)
+    return ca is not None and ca == cb
+
+
+def _clean_text(value):
+    return str(value).strip() if value is not None else ""
+
+
 class QuestionIn(BaseModel):
-    subject: str = Field(..., min_length=1, max_length=100)
+    subject: Optional[str] = Field(None, max_length=100)
     class_name: Optional[str] = None
     chapter: Optional[str] = None
     difficulty: str = Field("medium", pattern="^(easy|medium|hard)$")
     question_type: str = Field("mcq", pattern="^(mcq|short|long|true_false|fill_blank)$")
-    question_text: str = Field(..., min_length=1)
+    question_text: Optional[str] = None
     options: List[str] = []
     correct_answer: Optional[str] = None
-    marks: float = Field(1.0, gt=0)
+    marks: Optional[float] = 1.0
     explanation: Optional[str] = None
     is_active: bool = True
 
 
 class QuestionUpdate(BaseModel):
-    subject: Optional[str] = None
+    subject: Optional[str] = Field(None, max_length=100)
     class_name: Optional[str] = None
     chapter: Optional[str] = None
     difficulty: Optional[str] = Field(None, pattern="^(easy|medium|hard)$")
@@ -366,18 +422,18 @@ class QuestionUpdate(BaseModel):
     question_text: Optional[str] = None
     options: Optional[List[str]] = None
     correct_answer: Optional[str] = None
-    marks: Optional[float] = Field(None, gt=0)
+    marks: Optional[float] = None
     explanation: Optional[str] = None
     is_active: Optional[bool] = None
 
 
 def _validate_question(qtype, options, correct):
     if qtype == "mcq":
-        if len([o for o in options if str(o).strip()]) < 2:
-            raise HTTPException(422, "MCQ needs at least 2 options")
-        if not correct:
-            raise HTTPException(422, "MCQ needs a correct_answer (letter, index or option text)")
-        opts = [str(o).strip() for o in options if str(o).strip()]
+        opts = [str(o).strip() for o in (options or []) if str(o).strip()]
+        if len(opts) < 2:
+            raise HTTPException(422, "MCQ questions need at least 2 options.")
+        if not correct or not str(correct).strip():
+            raise HTTPException(422, "MCQ questions need a correct answer.")
         if len({o.lower() for o in opts}) != len(opts):
             raise HTTPException(422, "MCQ options must be different from each other.")
         ans = str(correct).strip()
@@ -385,7 +441,38 @@ def _validate_question(qtype, options, correct):
         index_ok = ans.isdigit() and 0 <= int(ans) < len(opts)
         text_ok = ans.lower() in {o.lower() for o in opts}
         if not (letter_ok or index_ok or text_ok):
-            raise HTTPException(422, "correct_answer must be an option letter, index, or exact option text.")
+            raise HTTPException(
+                422, "The correct answer must be an option letter, index, or exact option text.")
+
+
+def _validate_marks(marks, label="Question marks"):
+    if marks is None or not (0.5 <= float(marks) <= 100):
+        raise HTTPException(422, f"{label} must be between 0.5 and 100.")
+    return float(marks)
+
+
+def _clean_question_values(subject, class_name, chapter, difficulty,
+                           question_type, question_text, options,
+                           correct_answer, marks, explanation, is_active):
+    """Validate + normalize one question; returns column values."""
+    subject = _clean_text(subject)
+    if not subject:
+        raise HTTPException(422, "Subject is required.")
+    question_text = _clean_text(question_text)
+    if not question_text:
+        raise HTTPException(422, "Question text is required.")
+    marks = _validate_marks(marks)
+    options = [str(o).strip() for o in (options or []) if str(o).strip()]
+    correct = _clean_text(correct_answer) or None
+    _validate_question(question_type, options, correct)
+    return {"subject": subject, "class_name": _canon_class(class_name),
+            "chapter": _clean_text(chapter) or None,
+            "difficulty": difficulty, "question_type": question_type,
+            "question_text": question_text,
+            "options_json": json.dumps(options), "correct_answer": correct,
+            "marks": marks,
+            "explanation": _clean_text(explanation) or None,
+            "is_active": True if is_active is None else bool(is_active)}
 
 
 def _q_out(q):
@@ -397,19 +484,58 @@ def _q_out(q):
             "school_id": q.school_id}
 
 
+def _create_question(db, school, payload):
+    values = _clean_question_values(
+        payload.subject, payload.class_name, payload.chapter,
+        payload.difficulty, payload.question_type, payload.question_text,
+        payload.options, payload.correct_answer, payload.marks,
+        payload.explanation, payload.is_active)
+    q = QuestionBankItem(school_id=school, **values)
+    db.add(q); db.commit(); db.refresh(q)
+    return q
+
+
+def _question_query(db, school, subject=None, class_name=None, chapter=None,
+                    difficulty=None, question_type=None, search=None,
+                    allowed_classes=None):
+    q = db.query(QuestionBankItem).filter(QuestionBankItem.school_id == school)
+    if subject:
+        q = q.filter(QuestionBankItem.subject == _clean_text(subject))
+    if class_name:
+        q = q.filter(QuestionBankItem.class_name.in_(
+            sorted(_class_alias_set(class_name))))
+    if chapter:
+        q = q.filter(QuestionBankItem.chapter == _clean_text(chapter))
+    if difficulty:
+        q = q.filter(QuestionBankItem.difficulty == difficulty)
+    if question_type:
+        q = q.filter(QuestionBankItem.question_type == question_type)
+    if search:
+        q = q.filter(QuestionBankItem.question_text.ilike(f"%{search}%"))
+    rows = q.order_by(QuestionBankItem.id.desc()).all()
+    if allowed_classes is not None:
+        # Teacher view: own classes plus unclassed (general) questions.
+        rows = [r for r in rows if r.class_name is None
+                or _canon_class(r.class_name) in allowed_classes]
+    return rows
+
+
+def _question_summary(rows):
+    def count(attr):
+        c = defaultdict(int)
+        for r in rows:
+            c[getattr(r, attr) or "—"] += 1
+        return dict(sorted(c.items()))
+    return {"total": len(rows), "by_subject": count("subject"),
+            "by_difficulty": count("difficulty"), "by_type": count("question_type"),
+            "by_chapter": count("chapter"),
+            "by_class": count("class_name")}
+
+
 @question_bank_router.post("/questions", status_code=201)
 def create_question(payload: QuestionIn, db: Session = Depends(get_db),
                     u: User = Depends(require_cashier_or_admin)):
-    _validate_question(payload.question_type, payload.options, payload.correct_answer)
-    q = QuestionBankItem(school_id=_school(db, u), subject=payload.subject,
-                         class_name=payload.class_name, chapter=payload.chapter,
-                         difficulty=payload.difficulty, question_type=payload.question_type,
-                         question_text=payload.question_text,
-                         options_json=json.dumps(payload.options),
-                         correct_answer=payload.correct_answer, marks=payload.marks,
-                         explanation=payload.explanation, is_active=payload.is_active)
-    db.add(q); db.commit(); db.refresh(q)
-    return _q_out(q)
+    return _q_out(_create_question(db, _school(db, u), payload))
 
 
 @question_bank_router.get("/questions")
@@ -419,16 +545,9 @@ def list_questions(subject: Optional[str] = None, class_name: Optional[str] = No
                    limit: int = Query(500, ge=1, le=500),
                    offset: int = Query(0, ge=0),
                    db: Session = Depends(get_db), u: User = Depends(get_current_active_user)):
-    q = db.query(QuestionBankItem).filter(QuestionBankItem.school_id == _school(db, u))
-    for col, val in [(QuestionBankItem.subject, subject), (QuestionBankItem.class_name, class_name),
-                     (QuestionBankItem.chapter, chapter), (QuestionBankItem.difficulty, difficulty),
-                     (QuestionBankItem.question_type, question_type)]:
-        if val:
-            q = q.filter(col == val)
-    if search:
-        q = q.filter(QuestionBankItem.question_text.ilike(f"%{search}%"))
-    return [_q_out(x) for x in q.order_by(QuestionBankItem.id.desc())
-            .offset(offset).limit(limit).all()]
+    rows = _question_query(db, _school(db, u), subject, class_name, chapter,
+                           difficulty, question_type, search)
+    return [_q_out(x) for x in rows[offset:offset + limit]]
 
 
 @question_bank_router.get("/summary")
@@ -436,14 +555,7 @@ def question_summary(db: Session = Depends(get_db), u: User = Depends(get_curren
     rows = (db.query(QuestionBankItem)
             .filter(QuestionBankItem.school_id == _school(db, u),
                     QuestionBankItem.is_active.is_(True)).all())
-    def count(attr):
-        c = defaultdict(int)
-        for r in rows:
-            c[getattr(r, attr) or "—"] += 1
-        return dict(sorted(c.items()))
-    return {"total": len(rows), "by_subject": count("subject"),
-            "by_difficulty": count("difficulty"), "by_type": count("question_type"),
-            "by_chapter": count("chapter")}
+    return _question_summary(rows)
 
 
 @question_bank_router.get("/questions/{qid}")
@@ -457,11 +569,22 @@ def update_question(qid: int, payload: QuestionUpdate, db: Session = Depends(get
                     u: User = Depends(require_cashier_or_admin)):
     q = _get(db, QuestionBankItem, qid, _school(db, u), "Question")
     data = payload.model_dump(exclude_unset=True)
-    if "options" in data:
-        q.options_json = json.dumps(data.pop("options") or [])
-    for k, v in data.items():
+    merged = {"subject": q.subject, "class_name": q.class_name,
+              "chapter": q.chapter, "difficulty": q.difficulty,
+              "question_type": q.question_type,
+              "question_text": q.question_text,
+              "options": _loads(q.options_json, []),
+              "correct_answer": q.correct_answer, "marks": q.marks,
+              "explanation": q.explanation, "is_active": q.is_active}
+    merged.update(data)
+    values = _clean_question_values(
+        merged["subject"], merged["class_name"], merged["chapter"],
+        merged["difficulty"], merged["question_type"],
+        merged["question_text"], merged["options"],
+        merged["correct_answer"], merged["marks"], merged["explanation"],
+        merged["is_active"])
+    for k, v in values.items():
         setattr(q, k, v)
-    _validate_question(q.question_type, _loads(q.options_json, []), q.correct_answer)
     db.commit(); db.refresh(q)
     return _q_out(q)
 
@@ -478,85 +601,136 @@ class BlueprintSection(BaseModel):
     question_type: Optional[str] = None
     difficulty: Optional[str] = None
     chapter: Optional[str] = None
-    count: int = Field(..., ge=1, le=500)
-    marks_each: Optional[float] = Field(None, gt=0)
+    count: Optional[int] = None
+    marks_each: Optional[float] = None
 
 
 class PaperIn(BaseModel):
-    title: str = Field(..., min_length=1, max_length=250)
-    subject: str = Field(..., min_length=1)
+    title: Optional[str] = Field(None, max_length=250)
+    subject: Optional[str] = None
     class_name: Optional[str] = None
     exam_date: Optional[str] = None
-    duration_minutes: Optional[int] = Field(None, ge=1)
+    duration_minutes: Optional[int] = None
     instructions: Optional[str] = None
     blueprint: List[BlueprintSection] = []
     question_ids: List[int] = []
     seed: int = 42
 
 
+def _marks_override(paper):
+    for entry in _loads(paper.blueprint_json, []):
+        if isinstance(entry, dict) and isinstance(entry.get("marks_override"), dict):
+            return {int(k): v for k, v in entry["marks_override"].items()}
+    return {}
+
+
 def _paper_out(p, db, school):
     ids = _loads(p.question_ids_json, [])
     qs = {q.id: q for q in db.query(QuestionBankItem).filter(
         QuestionBankItem.school_id == school, QuestionBankItem.id.in_(ids or [0])).all()}
+    override = _marks_override(p)
+    questions = []
+    for i in ids:
+        if i in qs:
+            out = _q_out(qs[i])
+            if i in override:
+                out["marks"] = override[i]
+            questions.append(out)
     return {"id": p.id, "title": p.title, "subject": p.subject, "class_name": p.class_name,
             "exam_date": p.exam_date, "duration_minutes": p.duration_minutes,
-            "total_marks": p.total_marks, "blueprint": _loads(p.blueprint_json, []),
+            "total_marks": p.total_marks,
+            "blueprint": [b for b in _loads(p.blueprint_json, [])
+                          if not (isinstance(b, dict) and "marks_override" in b)],
             "question_ids": ids, "instructions": p.instructions,
-            "questions": [_q_out(qs[i]) for i in ids if i in qs],
-            "school_id": p.school_id}
+            "questions": questions, "school_id": p.school_id}
 
 
 @question_bank_router.post("/papers/generate", status_code=201)
 def generate_paper(payload: PaperIn, db: Session = Depends(get_db),
                    u: User = Depends(require_cashier_or_admin)):
     school = _school(db, u)
+    title = _clean_text(payload.title)
+    if not title:
+        raise HTTPException(422, "Paper title is required.")
+    subject = _clean_text(payload.subject)
+    if not subject:
+        raise HTTPException(422, "Subject is required.")
+    class_name = _canon_class(payload.class_name)
+    if payload.duration_minutes is not None and payload.duration_minutes < 1:
+        raise HTTPException(422, "Paper duration must be at least 1 minute.")
+    if not payload.blueprint and not payload.question_ids:
+        raise HTTPException(
+            422, "Add at least one blueprint section or select questions for the paper.")
+    for section in payload.blueprint:
+        if section.count is None or not (1 <= section.count <= 100):
+            raise HTTPException(
+                422, "Each blueprint section must ask for between 1 and 100 questions.")
+        if section.marks_each is not None:
+            _validate_marks(section.marks_each, "Marks per question")
+        if section.question_type and section.question_type not in QUESTION_TYPES:
+            raise HTTPException(422, "Question type is not valid.")
+        if section.difficulty and section.difficulty not in DIFFICULTIES:
+            raise HTTPException(422, "Difficulty must be easy, medium, or hard.")
     rng = random.Random(payload.seed)
     selected, used = [], set()
     marks_override = {}
-    if payload.question_ids:
-        for qid in payload.question_ids:
-            selected.append(_get(db, QuestionBankItem, qid, school, "Question"))
+    for qid in dict.fromkeys(payload.question_ids):
+        q = _get(db, QuestionBankItem, qid, school, "Question")
+        selected.append(q); used.add(q.id)
     for section in payload.blueprint:
         pool_q = db.query(QuestionBankItem).filter(
             QuestionBankItem.school_id == school, QuestionBankItem.is_active.is_(True),
-            QuestionBankItem.subject == payload.subject)
-        if payload.class_name:
-            pool_q = pool_q.filter((QuestionBankItem.class_name == payload.class_name) |
-                                   (QuestionBankItem.class_name.is_(None)))
+            QuestionBankItem.subject == subject)
+        if class_name:
+            pool_q = pool_q.filter(
+                (QuestionBankItem.class_name.in_(sorted(_class_alias_set(class_name)))) |
+                (QuestionBankItem.class_name.is_(None)))
         if section.question_type:
             pool_q = pool_q.filter(QuestionBankItem.question_type == section.question_type)
         if section.difficulty:
             pool_q = pool_q.filter(QuestionBankItem.difficulty == section.difficulty)
         if section.chapter:
-            pool_q = pool_q.filter(QuestionBankItem.chapter == section.chapter)
-        pool = [q for q in pool_q.all() if q.id not in used and q not in selected]
+            pool_q = pool_q.filter(QuestionBankItem.chapter == _clean_text(section.chapter))
+        pool = [q for q in pool_q.all() if q.id not in used]
         if len(pool) < section.count:
-            raise HTTPException(422, {"message": "Not enough questions in bank for blueprint section",
-                                      "section": section.model_dump(),
-                                      "available": len(pool), "needed": section.count})
+            type_label = {"mcq": "MCQ", "true_false": "true/false",
+                          "fill_blank": "fill-in-the-blank"}.get(
+                              section.question_type, section.question_type or "")
+            parts = [str(section.count)]
+            if type_label:
+                parts.append(type_label)
+            if section.difficulty:
+                parts.append(section.difficulty)
+            message = (f"Need {' '.join(parts)} questions, only {len(pool)} "
+                       "available. Add questions or reduce the count.")
+            raise HTTPException(422, {
+                "message": message,
+                "section": {"question_type": section.question_type,
+                            "difficulty": section.difficulty,
+                            "chapter": section.chapter,
+                            "count": section.count,
+                            "marks_each": section.marks_each},
+                "available": len(pool), "needed": section.count})
         rng.shuffle(pool)
         for q in pool[:section.count]:
             selected.append(q); used.add(q.id)
-            if section.marks_each:
-                marks_override[q.id] = section.marks_each
+            if section.marks_each is not None:
+                marks_override[q.id] = float(section.marks_each)
     if not selected:
-        raise HTTPException(422, "Provide a blueprint or question_ids")
+        raise HTTPException(
+            422, "Add at least one blueprint section or select questions for the paper.")
     total = round(sum(marks_override.get(q.id, q.marks) for q in selected), 2)
     blueprint = [s.model_dump() for s in payload.blueprint]
     if marks_override:
         blueprint.append({"marks_override": {str(k): v for k, v in marks_override.items()}})
-    paper = GeneratedPaper(school_id=school, title=payload.title, subject=payload.subject,
-                           class_name=payload.class_name, exam_date=payload.exam_date,
+    paper = GeneratedPaper(school_id=school, title=title, subject=subject,
+                           class_name=class_name, exam_date=payload.exam_date,
                            duration_minutes=payload.duration_minutes, total_marks=total,
                            blueprint_json=json.dumps(blueprint),
                            question_ids_json=json.dumps([q.id for q in selected]),
                            instructions=payload.instructions, created_by_user_id=u.id)
     db.add(paper); db.commit(); db.refresh(paper)
-    out = _paper_out(paper, db, school)
-    for q in out["questions"]:
-        if q["id"] in marks_override:
-            q["marks"] = marks_override[q["id"]]
-    return out
+    return _paper_out(paper, db, school)
 
 
 @question_bank_router.get("/papers")
@@ -574,49 +748,63 @@ def get_paper(paper_id: int, db: Session = Depends(get_db),
     return _paper_out(_get(db, GeneratedPaper, paper_id, school, "Paper"), db, school)
 
 
-def _paper_html(paper, questions, answer_key=False):
+def _paper_html(paper, questions, answer_key=False, lang="en"):
+    # Labels translate; paper title/subject/instructions/questions
+    # are school-authored and print exactly as written (dir=auto so
+    # Urdu-authored papers shape RTL in the browser).
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
+    L = lambda t: pdf_i18n.translate_label(t, lang)
     esc = html_lib.escape
-    title = esc(paper.title) + (" — ANSWER KEY" if answer_key else "")
-    head = (f"<h1>{title}</h1><p>{esc(paper.subject)}"
+    title = esc(paper.title) + (f" — {L('ANSWER KEY')}" if answer_key else "")
+    head = (f"<h1 dir='auto'>{title}</h1><p dir='auto'>{esc(paper.subject)}"
             f"{' · ' + esc(paper.class_name) if paper.class_name else ''}"
             f"{' · ' + esc(paper.exam_date) if paper.exam_date else ''}"
-            f" · Total marks: {paper.total_marks:g}"
-            f"{' · Time: ' + str(paper.duration_minutes) + ' minutes' if paper.duration_minutes else ''}</p>")
+            f" · {L('Total marks')}: {paper.total_marks:g}"
+            f"{' · ' + L('Time') + ': ' + str(paper.duration_minutes) + ' ' + L('minutes') if paper.duration_minutes else ''}</p>")
     if not answer_key:
-        head += "<p>Name: ______________________ &nbsp; Class: __________ &nbsp; Roll No: __________</p>"
+        head += (f"<p>{L('Name')}: ______________________ &nbsp; "
+                 f"{L('Class')}: __________ &nbsp; "
+                 f"{L('Roll No')}: __________</p>")
     if paper.instructions and not answer_key:
-        head += f"<p><em>{esc(paper.instructions)}</em></p>"
+        head += f"<p dir='auto'><em>{esc(paper.instructions)}</em></p>"
     items = []
     for i, q in enumerate(questions, 1):
         opts = "".join(f"<li>{chr(64 + j)}. {esc(str(o))}</li>"
                        for j, o in enumerate(q["options"], 1)) if q["options"] else ""
-        ans = (f"<p><strong>Answer:</strong> {esc(str(q['correct_answer'] or '—'))}"
+        ans = (f"<p dir='auto'><strong>{L('Answer')}:</strong> {esc(str(q['correct_answer'] or '—'))}"
                f"{'<br>' + esc(q['explanation']) if q.get('explanation') else ''}</p>"
                if answer_key else "")
-        items.append(f"<li><p>{esc(q['question_text'])} <strong>[{q['marks']:g}]</strong></p>"
+        items.append(f"<li><p dir='auto'>{esc(q['question_text'])} <strong>[{q['marks']:g}]</strong></p>"
                      f"{'<ol style=\"list-style:none\">' + opts + '</ol>' if opts else ''}{ans}</li>")
-    return ("<!doctype html><html><head><meta charset='utf-8'>"
-            f"<title>{title}</title><style>body{{font-family:Georgia,serif;max-width:800px;"
+    return ("<!doctype html><html " + pdf_i18n.html_attrs(lang) +
+            "><head><meta charset='utf-8'>"
+            f"<title>{title}</title><style>body{{font-family:"
+            f"{pdf_i18n.html_font_family(lang, 'Georgia,serif')};max-width:800px;"
             "margin:24px auto;padding:0 16px;line-height:1.5}h1{text-align:center}"
             "@media print{button{display:none}}</style></head><body>"
-            "<button onclick='window.print()'>Print / Save as PDF</button>"
+            f"<button onclick='window.print()'>{L('Print / Save as PDF')}</button>"
             f"{head}<ol>{''.join(items)}</ol></body></html>")
 
 
 @question_bank_router.get("/papers/{paper_id}/print", response_class=HTMLResponse)
-def print_paper(paper_id: int, db: Session = Depends(get_db),
+def print_paper(paper_id: int, lang: str = "en",
+                db: Session = Depends(get_db),
                 u: User = Depends(get_current_active_user)):
     school = _school(db, u)
     paper = _get(db, GeneratedPaper, paper_id, school, "Paper")
-    return _paper_html(paper, _paper_out(paper, db, school)["questions"], answer_key=False)
+    return _paper_html(paper, _paper_out(paper, db, school)["questions"],
+                       answer_key=False, lang=lang)
 
 
 @question_bank_router.get("/papers/{paper_id}/answer-key", response_class=HTMLResponse)
-def print_answer_key(paper_id: int, db: Session = Depends(get_db),
+def print_answer_key(paper_id: int, lang: str = "en",
+                     db: Session = Depends(get_db),
                      u: User = Depends(require_cashier_or_admin)):
     school = _school(db, u)
     paper = _get(db, GeneratedPaper, paper_id, school, "Paper")
-    return _paper_html(paper, _paper_out(paper, db, school)["questions"], answer_key=True)
+    return _paper_html(paper, _paper_out(paper, db, school)["questions"],
+                       answer_key=True, lang=lang)
 
 
 @question_bank_router.delete("/papers/{paper_id}")
@@ -629,16 +817,16 @@ def delete_paper(paper_id: int, db: Session = Depends(get_db),
 
 # ============================ online exams ============================
 class OnlineExamIn(BaseModel):
-    title: str = Field(..., min_length=1, max_length=250)
+    title: Optional[str] = Field(None, max_length=250)
     subject: Optional[str] = None
     class_name: Optional[str] = None
     exam_code: Optional[str] = Field(None, max_length=30)
     starts_at: Optional[str] = None
     ends_at: Optional[str] = None
-    duration_minutes: Optional[int] = Field(None, ge=1)
-    pass_percentage: float = Field(40.0, ge=0, le=100)
-    negative_marking: float = Field(0.0, ge=0)
-    max_attempts: int = Field(1, ge=1, le=20)
+    duration_minutes: Optional[int] = None
+    pass_percentage: Optional[float] = 40.0
+    negative_marking: Optional[float] = 0.0
+    max_attempts: Optional[int] = 1
     is_published: bool = True
     show_result_immediately: bool = True
     question_ids: List[int] = []
@@ -647,19 +835,34 @@ class OnlineExamIn(BaseModel):
 
 
 class AttemptIn(BaseModel):
-    student_code: str = Field(..., min_length=1)
+    # Identity comes from the student portal token; student_code is
+    # accepted for compatibility and must match the signed-in student.
+    student_code: Optional[str] = None
     school_id: Optional[int] = None
-    answers: Dict[str, Any] = {}
+    answers: Any = {}
     started_at: Optional[str] = None
 
 
-def _parse_dt(s):
+def _normalise_answers(raw):
+    """Accept {question_id: answer} or [{question_id, answer}, ...]."""
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, list):
+        out = {}
+        for item in raw:
+            if isinstance(item, dict) and "question_id" in item:
+                out[str(item["question_id"])] = item.get("answer")
+        return out
+    return {}
+
+
+def _parse_dt(s, label="date and time"):
     if not s:
         return None
     try:
-        dt = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(str(s).strip().replace("Z", "+00:00"))
     except Exception:
-        raise HTTPException(422, f"Invalid datetime: {s!r} (expected ISO format)")
+        raise HTTPException(422, f"Exam {label} must be a valid date and time.")
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
@@ -670,7 +873,8 @@ def _exam_out(e, include_answers=True):
                      for q in questions]
     return {"id": e.id, "title": e.title, "subject": e.subject, "class_name": e.class_name,
             "exam_code": e.exam_code, "starts_at": e.starts_at, "ends_at": e.ends_at,
-            "duration_minutes": e.duration_minutes, "total_marks": e.total_marks,
+            "duration_minutes": e.duration_minutes, "duration": e.duration_minutes,
+            "total_marks": e.total_marks,
             "pass_percentage": e.pass_percentage, "negative_marking": e.negative_marking,
             "max_attempts": e.max_attempts, "is_published": e.is_published,
             "show_result_immediately": e.show_result_immediately,
@@ -678,8 +882,11 @@ def _exam_out(e, include_answers=True):
 
 
 def _window_status(e, now=None):
+    """Backend window values: not_started (upcoming), open, ended
+    (closed); the frontend maps these to its own labels."""
     now = now or datetime.now(timezone.utc)
-    start, end = _parse_dt(e.starts_at), _parse_dt(e.ends_at)
+    start = _parse_dt(e.starts_at, "start time") if e.starts_at else None
+    end = _parse_dt(e.ends_at, "end time") if e.ends_at else None
     if start and now < start:
         return "not_started"
     if end and now > end:
@@ -687,72 +894,199 @@ def _window_status(e, now=None):
     return "open"
 
 
-@online_exams_router.post("", status_code=201)
-def create_exam(payload: OnlineExamIn, db: Session = Depends(get_db),
-                u: User = Depends(require_cashier_or_admin)):
-    school = _school(db, u)
-    start, end = _parse_dt(payload.starts_at), _parse_dt(payload.ends_at)
-    if start and end and end <= start:
-        raise HTTPException(422, "ends_at must be after starts_at")
+_WINDOW_STATE = {"not_started": "upcoming", "open": "open", "ended": "closed"}
+
+
+# --- exam code strength -------------------------------------------------
+_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
+_COMMON_CODE_WORDS = ("PASSWORD", "PASSWD", "QWERTY", "EXAM", "TEST",
+                      "QUIZ", "SCHOOL", "ADMIN", "WELCOME", "LETMEIN",
+                      "STUDENT", "TEACHER", "SECRET", "LOGIN")
+
+
+def _is_weak_code(code):
+    if len(set(code)) == 1:
+        return True
+    # Repeated pattern, e.g. ABABAB, ABCABC, 121212.
+    for period in range(1, len(code) // 2 + 1):
+        if all(code[i] == code[i % period] for i in range(len(code))):
+            return True
+    # Common word alone or followed by digits, e.g. EXAM123, PASSWORD.
+    for word in _COMMON_CODE_WORDS:
+        if code == word or (code.startswith(word)
+                            and code[len(word):].isdigit()):
+            return True
+    if "PASSWORD" in code or "QWERTY" in code:
+        return True
+    # Sequential runs: the whole code is one run (123456, ABCDEF,
+    # 654321) or consecutive runs of 3+ (ABC123, XYZ789).
+    def _step(a, b):
+        if a.isalpha() and b.isalpha():
+            return ord(b) - ord(a)
+        if a.isdigit() and b.isdigit():
+            return ord(b) - ord(a)
+        return None
+    runs, run = [], 1
+    for i in range(1, len(code)):
+        step = _step(code[i - 1], code[i])
+        if step in (1, -1) and (run == 1 or step == _step(code[i - 2], code[i - 1])):
+            run += 1
+        else:
+            runs.append(run); run = 1
+    runs.append(run)
+    if len(runs) == 1 and runs[0] == len(code):
+        return True
+    if sum(runs) == len(code) and all(r >= 3 for r in runs) and len(runs) > 1:
+        return True
+    if any(r >= 5 for r in runs):
+        return True
+    return False
+
+
+def _resolve_exam_code(db, school, raw_code):
+    code = _clean_text(raw_code).upper()
+    if not code:
+        for _ in range(100):
+            candidate = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
+            if _is_weak_code(candidate):
+                continue
+            if not db.query(OnlineExam).filter(
+                    OnlineExam.school_id == school,
+                    OnlineExam.exam_code == candidate).first():
+                return candidate
+        raise HTTPException(409, "Could not generate a unique exam code, please try again.")
+    if not (6 <= len(code) <= 12) or not code.isalnum():
+        raise HTTPException(422, "Exam code must be 6 to 12 letters or numbers.")
+    if _is_weak_code(code):
+        raise HTTPException(
+            422, "This exam code is too easy to guess, please choose a less predictable code.")
+    if db.query(OnlineExam).filter(OnlineExam.school_id == school,
+                                   OnlineExam.exam_code == code).first():
+        raise HTTPException(409, f"Exam code {code} already exists in this school.")
+    return code
+
+
+def _create_exam(db, school, payload, created_by_user_id=None,
+                 allowed_classes=None):
+    """Shared staff/teacher exam creation with full validation.
+    Every validation message is one clear sentence for translation."""
+    title = _clean_text(payload.title)
+    if not title:
+        raise HTTPException(422, "Exam title is required.")
+    subject = _clean_text(payload.subject)
+    if not subject:
+        raise HTTPException(422, "Subject is required.")
+    class_name = _canon_class(payload.class_name)
+    if not class_name:
+        raise HTTPException(422, "Class is required.")
+    if allowed_classes is not None and class_name not in allowed_classes:
+        raise HTTPException(
+            403, "This class is not assigned to you, so you cannot create an exam for it.")
+    if not _clean_text(payload.starts_at):
+        raise HTTPException(422, "Exam start time is required.")
+    if not _clean_text(payload.ends_at):
+        raise HTTPException(422, "Exam end time is required.")
+    start = _parse_dt(payload.starts_at, "start time")
+    end = _parse_dt(payload.ends_at, "end time")
+    if end <= start:
+        raise HTTPException(422, "Exam end time must be after the start time.")
+    if payload.duration_minutes is None:
+        raise HTTPException(422, "Exam duration is required.")
+    if not (1 <= payload.duration_minutes <= 600):
+        raise HTTPException(422, "Exam duration must be between 1 and 600 minutes.")
+    window_minutes = (end - start).total_seconds() / 60
+    if payload.duration_minutes > window_minutes:
+        raise HTTPException(
+            422, "Exam duration must fit inside the exam window "
+                 f"of {int(window_minutes)} minutes.")
+    pass_percentage = 40.0 if payload.pass_percentage is None else float(payload.pass_percentage)
+    if not (1 <= pass_percentage <= 100):
+        raise HTTPException(422, "Pass percentage must be between 1 and 100.")
+    negative = 0.0 if payload.negative_marking is None else float(payload.negative_marking)
+    if not (0 <= negative <= 2):
+        raise HTTPException(
+            422, "Negative marking must be between 0 and 2 marks deducted per wrong answer.")
+    max_attempts = 1 if payload.max_attempts is None else payload.max_attempts
+    if not (1 <= max_attempts <= 5):
+        raise HTTPException(422, "Maximum attempts must be between 1 and 5.")
     if len(payload.question_ids) != len(set(payload.question_ids)):
-        raise HTTPException(422, "Duplicate question_ids in online exam.")
+        raise HTTPException(422, "The same question cannot be added to an exam twice.")
     snapshot = []
     for qid in payload.question_ids:
         q = _get(db, QuestionBankItem, qid, school, "Question")
         if q.question_type != "mcq":
-            raise HTTPException(422, f"Question {qid} is not MCQ; online exams are MCQ only")
+            raise HTTPException(
+                422, "Online exams can only contain MCQ questions.")
         snapshot.append({"question_id": q.id, "question_text": q.question_text,
                          "options": _loads(q.options_json, []),
                          "correct_answer": q.correct_answer, "marks": q.marks,
                          "explanation": q.explanation})
-    for i, q in enumerate(payload.questions):
-        opts = q.get("options") or []
+    for i, q in enumerate(payload.questions or []):
+        if not isinstance(q, dict):
+            raise HTTPException(422, "Each exam question must include its text and options.")
+        text = _clean_text(q.get("question_text") or q.get("text"))
+        if not text:
+            raise HTTPException(422, "Question text is required.")
+        opts = [str(o).strip() for o in (q.get("options") or []) if str(o).strip()]
         _validate_question("mcq", opts, q.get("correct_answer"))
+        marks = _validate_marks(1 if q.get("marks") is None else q.get("marks"))
         snapshot.append({"question_id": f"inline-{i + 1}",
-                         "question_text": q.get("question_text") or q.get("text") or "",
-                         "options": opts, "correct_answer": q.get("correct_answer"),
-                         "marks": float(q.get("marks") or 1),
-                         "explanation": q.get("explanation")})
+                         "question_text": text, "options": opts,
+                         "correct_answer": _clean_text(q.get("correct_answer")),
+                         "marks": marks, "explanation": q.get("explanation")})
     if not snapshot:
-        raise HTTPException(422, "Provide question_ids (MCQ from question bank) or inline questions")
-    code = (payload.exam_code or "".join(secrets.choice(string.ascii_uppercase + string.digits)
-                                         for _ in range(6))).strip().upper()
-    if db.query(OnlineExam).filter(OnlineExam.school_id == school,
-                                   OnlineExam.exam_code == code).first():
-        raise HTTPException(409, f"Exam code {code} already exists in this school")
-    exam = OnlineExam(school_id=school, title=payload.title, subject=payload.subject,
-                      class_name=payload.class_name, exam_code=code,
-                      starts_at=payload.starts_at, ends_at=payload.ends_at,
+        raise HTTPException(422, "Add at least one MCQ question to the exam.")
+    code = _resolve_exam_code(db, school, payload.exam_code)
+    exam = OnlineExam(school_id=school, title=title, subject=subject,
+                      class_name=class_name, exam_code=code,
+                      starts_at=_clean_text(payload.starts_at),
+                      ends_at=_clean_text(payload.ends_at),
                       duration_minutes=payload.duration_minutes,
                       total_marks=round(sum(q["marks"] for q in snapshot), 2),
-                      pass_percentage=payload.pass_percentage,
-                      negative_marking=payload.negative_marking,
-                      max_attempts=payload.max_attempts, is_published=payload.is_published,
+                      pass_percentage=pass_percentage,
+                      negative_marking=negative,
+                      max_attempts=max_attempts, is_published=payload.is_published,
                       show_result_immediately=payload.show_result_immediately,
-                      questions_snapshot_json=json.dumps(snapshot), created_by_user_id=u.id)
+                      questions_snapshot_json=json.dumps(snapshot),
+                      created_by_user_id=created_by_user_id)
     db.add(exam); db.commit(); db.refresh(exam)
-    return _exam_out(exam)
+    out = _exam_out(exam)
+    out["window_status"] = _window_status(exam)
+    out["window_state"] = _WINDOW_STATE[out["window_status"]]
+    return out
+
+
+@online_exams_router.post("", status_code=201)
+def create_exam(payload: OnlineExamIn, db: Session = Depends(get_db),
+                u: User = Depends(require_cashier_or_admin)):
+    return _create_exam(db, _school(db, u), payload, created_by_user_id=u.id)
+
+
+def _exam_list_item(db, e):
+    d = _exam_out(e, include_answers=False)
+    d.pop("questions")
+    d["window_status"] = _window_status(e)
+    d["window_state"] = _WINDOW_STATE[d["window_status"]]
+    d["attempt_count"] = db.query(OnlineExamAttempt).filter(
+        OnlineExamAttempt.exam_id == e.id,
+        OnlineExamAttempt.school_id == e.school_id).count()
+    return d
 
 
 @online_exams_router.get("")
 def list_exams(db: Session = Depends(get_db), u: User = Depends(get_current_active_user)):
     rows = (db.query(OnlineExam).filter(OnlineExam.school_id == _school(db, u))
             .order_by(OnlineExam.id.desc()).limit(200).all())
-    out = []
-    for e in rows:
-        d = _exam_out(e, include_answers=False)
-        d.pop("questions"); d["window_status"] = _window_status(e)
-        d["attempt_count"] = db.query(OnlineExamAttempt).filter(
-            OnlineExamAttempt.exam_id == e.id).count()
-        out.append(d)
-    return out
+    return [_exam_list_item(db, e) for e in rows]
 
 
 @online_exams_router.get("/{exam_id}")
 def get_exam(exam_id: int, db: Session = Depends(get_db),
              u: User = Depends(get_current_active_user)):
     e = _get(db, OnlineExam, exam_id, _school(db, u), "Online exam")
-    return {**_exam_out(e), "window_status": _window_status(e)}
+    status_ = _window_status(e)
+    return {**_exam_out(e), "window_status": status_,
+            "window_state": _WINDOW_STATE[status_]}
 
 
 @online_exams_router.delete("/{exam_id}")
@@ -770,22 +1104,64 @@ def _exam_by_code(db, code, school_id=None):
         q = q.filter(OnlineExam.school_id == school_id)
     rows = q.all()
     if not rows:
-        raise HTTPException(404, "Exam not found for this code")
+        raise HTTPException(404, "Exam not found for this code.")
     if len(rows) > 1:
-        raise HTTPException(409, "Exam code exists in more than one school; provide school_id")
+        raise HTTPException(409, "This exam code exists in more than one school.")
     return rows[0]
+
+
+def _signed_in_student(db, account):
+    student = (db.query(Student)
+               .filter(Student.id == account.student_id,
+                       Student.school_id == account.school_id).first())
+    if student is None:
+        raise HTTPException(404, "Student record not found.")
+    return student
+
+
+def _check_student_exam_access(student, e):
+    """Class + window gate shared by by-code and student-portal routes."""
+    if e.class_name and not _same_class(student.class_name, e.class_name):
+        raise HTTPException(
+            403, f"This exam is for {_canon_class(e.class_name)}, "
+                 f"not {_canon_class(student.class_name) or 'your class'}.")
+    status_ = _window_status(e)
+    if status_ == "not_started":
+        raise HTTPException(403, "This exam has not opened yet.")
+    if status_ == "ended":
+        raise HTTPException(403, "This exam has closed.")
+    return status_
+
+
+def _student_attempts(db, exam, student):
+    return (db.query(OnlineExamAttempt)
+            .filter(OnlineExamAttempt.exam_id == exam.id,
+                    OnlineExamAttempt.school_id == exam.school_id,
+                    (OnlineExamAttempt.student_id == student.id) |
+                    (OnlineExamAttempt.student_code == student.student_id))
+            .order_by(OnlineExamAttempt.id).all())
+
+
+def _attempt_summary(a):
+    if a is None:
+        return None
+    return {"id": a.id, "score": a.score, "total_marks": a.total_marks,
+            "percentage": a.percentage, "passed": a.passed,
+            "correct_count": a.correct_count, "wrong_count": a.wrong_count,
+            "unanswered_count": a.unanswered_count,
+            "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None}
 
 
 @online_exams_router.get("/by-code/{code}")
 def student_fetch_exam(code: str, school_id: Optional[int] = None,
-                       db: Session = Depends(get_db)):
-    """Public: student opens exam by code. No correct answers included."""
-    e = _exam_by_code(db, code, school_id)
-    status_ = _window_status(e)
-    if status_ != "open":
-        raise HTTPException(403, f"Exam is {status_.replace('_', ' ')}"
-                            f" (window: {e.starts_at or 'any time'} to {e.ends_at or 'no end'})")
-    return {**_exam_out(e, include_answers=False), "window_status": status_}
+                       db: Session = Depends(get_db),
+                       account=Depends(get_current_student)):
+    """Signed-in student opens exam by code. No answers included."""
+    student = _signed_in_student(db, account)
+    e = _exam_by_code(db, code, account.school_id)
+    status_ = _check_student_exam_access(student, e)
+    return {**_exam_out(e, include_answers=False), "window_status": status_,
+            "window_state": _WINDOW_STATE[status_]}
 
 
 def _attempt_out(a, detail=True):
@@ -801,36 +1177,29 @@ def _attempt_out(a, detail=True):
     return out
 
 
-@online_exams_router.post("/by-code/{code}/attempt", status_code=201)
-def student_attempt(code: str, payload: AttemptIn, db: Session = Depends(get_db)):
-    """Public: student submits by exam code + student id; auto-marked."""
-    e = _exam_by_code(db, code, payload.school_id)
-    status_ = _window_status(e)
-    if status_ != "open":
-        raise HTTPException(403, f"Exam is {status_.replace('_', ' ')}; submissions closed")
-    student = (db.query(Student).filter(Student.school_id == e.school_id,
-                                        Student.student_id == payload.student_code).first())
-    if not student:
-        raise HTTPException(404, "Student id not found in this school")
-    if e.class_name and student.class_name and student.class_name != e.class_name:
-        raise HTTPException(403, f"This exam is for {e.class_name}, not {student.class_name}")
-    prior = db.query(OnlineExamAttempt).filter(
-        OnlineExamAttempt.exam_id == e.id,
-        OnlineExamAttempt.student_code == payload.student_code).count()
-    if prior >= e.max_attempts:
-        raise HTTPException(409, f"Maximum attempts ({e.max_attempts}) reached")
+def _submit_attempt(db, student, e, payload):
+    """Marking/attempts/window/duration rules shared by by-code and
+    student-portal submission. Identity is the signed-in student."""
+    if payload.student_code and payload.student_code != student.student_id:
+        raise HTTPException(403, "You can only submit an exam for yourself.")
+    _check_student_exam_access(student, e)
+    prior = _student_attempts(db, e, student)
+    if len(prior) >= e.max_attempts:
+        raise HTTPException(
+            409, f"You have used all {e.max_attempts} attempt(s) for this exam.")
     if e.duration_minutes and payload.started_at:
-        started = _parse_dt(payload.started_at)
+        started = _parse_dt(payload.started_at, "start time")
         elapsed_min = (datetime.now(timezone.utc) - started).total_seconds() / 60
         if elapsed_min > e.duration_minutes + 2:  # 2-minute grace
-            raise HTTPException(422, "Time limit exceeded for this attempt")
+            raise HTTPException(422, "The time limit for this attempt has ended.")
     questions = _loads(e.questions_snapshot_json, [])
-    result = auto_mark(questions, payload.answers, e.negative_marking, e.pass_percentage)
+    answers = _normalise_answers(payload.answers)
+    result = auto_mark(questions, answers, e.negative_marking, e.pass_percentage)
     attempt = OnlineExamAttempt(
         school_id=e.school_id, exam_id=e.id, student_id=student.id,
-        student_code=payload.student_code,
+        student_code=student.student_id,
         student_name=f"{student.first_name} {student.last_name or ''}".strip(),
-        class_name=student.class_name, answers_json=json.dumps(payload.answers),
+        class_name=student.class_name, answers_json=json.dumps(answers),
         detail_json=json.dumps(result["detail"]), score=result["score"],
         total_marks=result["total_marks"], correct_count=result["correct_count"],
         wrong_count=result["wrong_count"], unanswered_count=result["unanswered_count"],
@@ -838,16 +1207,23 @@ def student_attempt(code: str, payload: AttemptIn, db: Session = Depends(get_db)
         started_at=payload.started_at)
     db.add(attempt); db.commit(); db.refresh(attempt)
     if not e.show_result_immediately:
-        return {"id": attempt.id, "status": "Submitted",
+        return {"id": attempt.id, "exam_id": e.id, "status": "Submitted",
                 "message": "Submitted. Results will be announced by your teacher."}
     return _attempt_out(attempt)
 
 
-@online_exams_router.get("/{exam_id}/results")
-def exam_results(exam_id: int, db: Session = Depends(get_db),
-                 u: User = Depends(get_current_active_user)):
-    school = _school(db, u)
-    e = _get(db, OnlineExam, exam_id, school, "Online exam")
+@online_exams_router.post("/by-code/{code}/attempt", status_code=201)
+def student_attempt(code: str, payload: AttemptIn,
+                    db: Session = Depends(get_db),
+                    account=Depends(get_current_student)):
+    """Signed-in student submits by exam code; auto-marked. The
+    attempt is always recorded for the signed-in student."""
+    student = _signed_in_student(db, account)
+    e = _exam_by_code(db, code, account.school_id)
+    return _submit_attempt(db, student, e, payload)
+
+
+def _results_payload(db, school, e):
     rows = (db.query(OnlineExamAttempt)
             .filter(OnlineExamAttempt.exam_id == e.id,
                     OnlineExamAttempt.school_id == school)
@@ -856,8 +1232,11 @@ def exam_results(exam_id: int, db: Session = Depends(get_db),
     for i, a in enumerate(attempts, 1):
         a["rank"] = i
     n = len(rows)
-    return {"exam": {k: v for k, v in _exam_out(e, include_answers=False).items()
-                     if k != "questions"},
+    exam = {k: v for k, v in _exam_out(e, include_answers=False).items()
+            if k != "questions"}
+    exam["window_status"] = _window_status(e)
+    exam["window_state"] = _WINDOW_STATE[exam["window_status"]]
+    return {"exam": exam,
             "attempt_count": n,
             "average_percentage": round(sum(a.percentage for a in rows) / n, 2) if n else 0,
             "highest_score": max((a.score for a in rows), default=0),
@@ -865,3 +1244,197 @@ def exam_results(exam_id: int, db: Session = Depends(get_db),
             "pass_count": sum(1 for a in rows if a.passed),
             "fail_count": sum(1 for a in rows if not a.passed),
             "attempts": attempts}
+
+
+@online_exams_router.get("/{exam_id}/results")
+def exam_results(exam_id: int, db: Session = Depends(get_db),
+                 u: User = Depends(get_current_active_user)):
+    school = _school(db, u)
+    e = _get(db, OnlineExam, exam_id, school, "Online exam")
+    return _results_payload(db, school, e)
+
+
+# ============================ teacher portal ============================
+def _teacher_classes(db, account):
+    """Canonical assigned classes: TeacherClassAssignment UNION
+    timetable-derived classes (phase7a.teacher_scope)."""
+    return {_canon_class(cls) for (cls, _section) in teacher_scope(db, account)
+            if _canon_class(cls)}
+
+
+def _require_teacher_class(db, account, class_name):
+    if _canon_class(class_name) not in _teacher_classes(db, account):
+        raise HTTPException(
+            403, "This class is not assigned to you. Ask the administrator to assign it.")
+
+
+@teacher_exams_router.get("/online-exams")
+def teacher_list_exams(db: Session = Depends(get_db),
+                       account=Depends(get_current_teacher)):
+    allowed = _teacher_classes(db, account)
+    rows = (db.query(OnlineExam)
+            .filter(OnlineExam.school_id == account.school_id)
+            .order_by(OnlineExam.id.desc()).limit(200).all())
+    return [_exam_list_item(db, e) for e in rows
+            if _canon_class(e.class_name) in allowed]
+
+
+@teacher_exams_router.post("/online-exams", status_code=201)
+def teacher_create_exam(payload: OnlineExamIn, db: Session = Depends(get_db),
+                        account=Depends(get_current_teacher)):
+    return _create_exam(db, account.school_id, payload,
+                        created_by_user_id=None,
+                        allowed_classes=_teacher_classes(db, account))
+
+
+@teacher_exams_router.get("/online-exams/{exam_id}/results")
+def teacher_exam_results(exam_id: int, db: Session = Depends(get_db),
+                         account=Depends(get_current_teacher)):
+    e = _get(db, OnlineExam, exam_id, account.school_id, "Online exam")
+    _require_teacher_class(db, account, e.class_name)
+    return _results_payload(db, account.school_id, e)
+
+
+@teacher_exams_router.get("/question-bank/questions")
+def teacher_list_questions(subject: Optional[str] = None,
+                           class_name: Optional[str] = None,
+                           chapter: Optional[str] = None,
+                           difficulty: Optional[str] = None,
+                           question_type: Optional[str] = None,
+                           search: Optional[str] = None,
+                           limit: int = Query(500, ge=1, le=500),
+                           offset: int = Query(0, ge=0),
+                           db: Session = Depends(get_db),
+                           account=Depends(get_current_teacher)):
+    allowed = _teacher_classes(db, account)
+    if class_name:
+        _require_teacher_class(db, account, class_name)
+    rows = _question_query(db, account.school_id, subject, class_name,
+                           chapter, difficulty, question_type, search,
+                           allowed_classes=allowed)
+    return [_q_out(x) for x in rows[offset:offset + limit]]
+
+
+@teacher_exams_router.post("/question-bank/questions", status_code=201)
+def teacher_create_question(payload: QuestionIn, db: Session = Depends(get_db),
+                            account=Depends(get_current_teacher)):
+    if _clean_text(payload.class_name):
+        _require_teacher_class(db, account, payload.class_name)
+    return _q_out(_create_question(db, account.school_id, payload))
+
+
+@teacher_exams_router.get("/question-bank/summary")
+def teacher_question_summary(db: Session = Depends(get_db),
+                             account=Depends(get_current_teacher)):
+    allowed = _teacher_classes(db, account)
+    rows = [r for r in db.query(QuestionBankItem).filter(
+                QuestionBankItem.school_id == account.school_id,
+                QuestionBankItem.is_active.is_(True)).all()
+            if r.class_name is None or _canon_class(r.class_name) in allowed]
+    return _question_summary(rows)
+
+
+# ============================ student portal ============================
+@student_exams_router.get("/online-exams")
+def student_list_exams(db: Session = Depends(get_db),
+                       account=Depends(get_current_student)):
+    student = _signed_in_student(db, account)
+    rows = (db.query(OnlineExam)
+            .filter(OnlineExam.school_id == account.school_id,
+                    OnlineExam.is_published.is_(True))
+            .order_by(OnlineExam.starts_at, OnlineExam.id).all())
+    out = []
+    for e in rows:
+        if not _same_class(e.class_name, student.class_name):
+            continue
+        attempts = _student_attempts(db, e, student)
+        best = max(attempts, key=lambda a: (a.score, a.id), default=None)
+        last = attempts[-1] if attempts else None
+        status_ = _window_status(e)
+        out.append({
+            "id": e.id, "title": e.title, "subject": e.subject,
+            "class_name": e.class_name, "exam_code": e.exam_code,
+            "starts_at": e.starts_at, "ends_at": e.ends_at,
+            "duration_minutes": e.duration_minutes,
+            "duration": e.duration_minutes,
+            "total_marks": e.total_marks,
+            "pass_percentage": e.pass_percentage,
+            "negative_marking": e.negative_marking,
+            "max_attempts": e.max_attempts,
+            "question_count": len(_loads(e.questions_snapshot_json, [])),
+            "window_status": status_,
+            "window_state": _WINDOW_STATE[status_],
+            "attempts_used": len(attempts),
+            "attempts_left": max(0, e.max_attempts - len(attempts)),
+            "best_result": _attempt_summary(best),
+            "last_result": _attempt_summary(last),
+        })
+    return out
+
+
+def _student_exam_or_404(db, account, exam_id):
+    e = (db.query(OnlineExam)
+         .filter(OnlineExam.id == exam_id,
+                 OnlineExam.school_id == account.school_id,
+                 OnlineExam.is_published.is_(True)).first())
+    if e is None:
+        raise HTTPException(404, "Online exam not found.")
+    return e
+
+
+@student_exams_router.get("/online-exams/{exam_id}")
+def student_get_exam(exam_id: int, db: Session = Depends(get_db),
+                     account=Depends(get_current_student)):
+    student = _signed_in_student(db, account)
+    e = _student_exam_or_404(db, account, exam_id)
+    status_ = _check_student_exam_access(student, e)
+    attempts = _student_attempts(db, e, student)
+    return {**_exam_out(e, include_answers=False),
+            "window_status": status_,
+            "window_state": _WINDOW_STATE[status_],
+            "attempts_used": len(attempts),
+            "attempts_left": max(0, e.max_attempts - len(attempts))}
+
+
+@student_exams_router.post("/online-exams/{exam_id}/attempt", status_code=201)
+def student_submit_exam(exam_id: int, payload: AttemptIn,
+                        db: Session = Depends(get_db),
+                        account=Depends(get_current_student)):
+    student = _signed_in_student(db, account)
+    e = _student_exam_or_404(db, account, exam_id)
+    return _submit_attempt(db, student, e, payload)
+
+
+# ============================ parent portal ============================
+@parent_exams_router.get("/children/{child_id}/online-exam-results")
+def parent_child_online_exam_results(child_id: int,
+                                     db: Session = Depends(get_db),
+                                     parent=Depends(get_current_parent)):
+    linked = (db.query(ParentStudentLink)
+              .filter(ParentStudentLink.school_id == parent.school_id,
+                      ParentStudentLink.parent_account_id == parent.id,
+                      ParentStudentLink.student_id == child_id).first())
+    child = None
+    if linked is not None:
+        child = (db.query(Student)
+                 .filter(Student.id == child_id,
+                         Student.school_id == parent.school_id).first())
+    if child is None:
+        # Other child / other school: reveal nothing (role_portals pattern).
+        raise HTTPException(404, "Child not found for this parent account.")
+    rows = (db.query(OnlineExamAttempt, OnlineExam)
+            .join(OnlineExam, OnlineExamAttempt.exam_id == OnlineExam.id)
+            .filter(OnlineExamAttempt.school_id == parent.school_id,
+                    OnlineExam.school_id == parent.school_id,
+                    (OnlineExamAttempt.student_id == child.id) |
+                    (OnlineExamAttempt.student_code == child.student_id))
+            .order_by(OnlineExamAttempt.id.desc()).all())
+    return [{
+        "id": a.id, "exam_id": e.id, "exam_title": e.title,
+        "title": e.title, "subject": e.subject, "class_name": e.class_name,
+        "score": a.score, "total_marks": a.total_marks,
+        "percentage": a.percentage, "passed": a.passed,
+        "correct_count": a.correct_count, "wrong_count": a.wrong_count,
+        "unanswered_count": a.unanswered_count, "status": a.status,
+        "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None,
+    } for a, e in rows]

@@ -124,12 +124,26 @@ def map_monthly_fee_to_response(fee: MonthlyFee) -> MonthlyFeeResponse:
 
 
 class FeeGenerationService:
+    @staticmethod
+    def _charged_one_time_heads(db, student_id):
+        return {
+            row[0] for row in db.query(MonthlyFeeItem.fee_head_id)
+            .join(MonthlyFee,
+                  MonthlyFeeItem.monthly_fee_id == MonthlyFee.id)
+            .filter(MonthlyFee.student_id == student_id,
+                    MonthlyFeeItem.fee_type == "One-Time").all()}
+
     # ── Late Fee / Penalty Settings ──
+
+    @staticmethod
+    def _late_fee_key(db):
+        from backend.app.db.tenancy import scoped_setting_key
+        return scoped_setting_key(db, LATE_FEE_SETTINGS_KEY)
 
     @staticmethod
     def get_late_fee_settings(db: Session) -> LateFeeSettings:
         try:
-            setting = db.query(SystemSetting).filter(SystemSetting.key == LATE_FEE_SETTINGS_KEY).first()
+            setting = db.query(SystemSetting).filter(SystemSetting.key == FeeGenerationService._late_fee_key(db)).first()
             if not setting or not setting.value:
                 return LateFeeSettings()
             data = json.loads(setting.value)
@@ -159,9 +173,10 @@ class FeeGenerationService:
             data["apply_after_days"] = payload.apply_after_days
 
         updated = LateFeeSettings(**data)
-        setting = db.query(SystemSetting).filter(SystemSetting.key == LATE_FEE_SETTINGS_KEY).first()
+        key = FeeGenerationService._late_fee_key(db)
+        setting = db.query(SystemSetting).filter(SystemSetting.key == key).first()
         if not setting:
-            setting = SystemSetting(key=LATE_FEE_SETTINGS_KEY, value=json.dumps(updated.model_dump()))
+            setting = SystemSetting(key=key, value=json.dumps(updated.model_dump()))
             db.add(setting)
         else:
             setting.value = json.dumps(updated.model_dump())
@@ -510,7 +525,14 @@ class FeeGenerationService:
                 )
                 concession_map = {c.fee_head_id: c for c in concessions}
 
+                _charged_one_time = (
+                    FeeGenerationService._charged_one_time_heads(
+                        db, student.id))
                 for item in struct.items:
+                    if (item.fee_head
+                            and item.fee_head.fee_type == "One-Time"
+                            and item.fee_head_id in _charged_one_time):
+                        continue
                     base_amt = float(item.amount)
                     conc_amt = 0.0
                     if item.fee_head_id in concession_map:
@@ -551,7 +573,7 @@ class FeeGenerationService:
             except Exception:
                 transport_fee = None
             if transport_fee:
-                student_current += transport_fee
+                student_current += float(transport_fee)
 
             student_arrears, prior_late = FeeGenerationService._calculate_previous_arrears(
                 db, student.id, year, month, late_fee_settings, ref_date,
@@ -706,7 +728,18 @@ class FeeGenerationService:
                     )
                     concession_map = {c.fee_head_id: c for c in concessions}
 
+                    # One-Time heads (admission etc.) are charged once
+                    # per student, not every month the structure runs.
+                    _charged_one_time = (
+                        FeeGenerationService._charged_one_time_heads(
+                            db, student.id))
+
                     for item in struct.items:
+                        _head_type = (item.fee_head.fee_type
+                                      if item.fee_head else None)
+                        if (_head_type == "One-Time"
+                                and item.fee_head_id in _charged_one_time):
+                            continue
                         base_amt = float(item.amount)
                         conc_amt = 0.0
                         if item.fee_head_id in concession_map:
@@ -789,7 +822,7 @@ class FeeGenerationService:
                                 db.add(FeeHead(**item, is_active=True))
                         db.flush()
                         transport_head = db.query(FeeHead).filter(FeeHead.name == "Transport Fee").first()
-                    student_current += transport_fee
+                    student_current += float(transport_fee)
                     fee_items.append(MonthlyFeeItem(
                         fee_head_id=transport_head.id, head_name="Transport Fee",
                         fee_type="Optional", amount=transport_fee,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Card, CardHeader, CardBody, CardFooter } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -43,6 +43,7 @@ import {
   Printer,
   FileDown,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 // Standard Sample Student Roster for Multi-Voucher Preview (never written to database)
 const PREVIEW_SAMPLE_STUDENTS = [
@@ -226,6 +227,7 @@ const PREVIEW_SAMPLE_RECEIPTS = [
 ];
 
 export function VoucherCustomizationManager() {
+  const { tl , tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error: toastError } = useToast();
 
@@ -315,16 +317,16 @@ export function VoucherCustomizationManager() {
 
       if (res?.file_id) {
         if (action === "download") {
-          await downloadPDFDocument(res.file_id, res.filename || "voucher_sheet_preview.pdf");
-          success("Download Ready", `Downloaded physical ${res.paper_size} (${res.orientation}) multi-voucher PDF.`);
+          await downloadPDFDocument(res.file_id, res.filename || tl("voucher_sheet_preview.pdf"));
+          success(tl("Download Ready"), tlf("Downloaded physical {0} ({1}) multi-voucher PDF.", res.paper_size, res.orientation));
         } else {
           await printPDFDocument(res.file_id);
-          success("Native Print Ready", `Opened system printer dialog for physical ${res.paper_size} (${res.orientation}) multi-voucher sheet.`);
+          success(tl("Native Print Ready"), tlf("Opened system printer dialog for physical {0} ({1}) multi-voucher sheet.", res.paper_size, res.orientation));
         }
       }
     } catch (err: any) {
-      console.error("Failed to generate test PDF:", err);
-      toastError("PDF Preview Error", err?.message || "Could not generate sample PDF preview.");
+      console.error(tl("Failed to generate test PDF:"), err);
+      toastError(tl("PDF Preview Error"), err?.message || tl("Could not generate sample PDF preview."));
     } finally {
       setIsPreviewPdfLoading(false);
     }
@@ -362,8 +364,25 @@ export function VoucherCustomizationManager() {
     };
   }, [template?.paper_size, template?.orientation, template?.custom_paper_width_mm, template?.custom_paper_height_mm]);
 
+  // Phase 3: paper preview width is min(380/540, available width)
+  // so phones show the whole sheet instead of a cropped 380px page.
+  const previewWrapRef = useRef<HTMLDivElement | null>(null);
+  const [previewAvailW, setPreviewAvailW] = useState<number>(0);
+  useEffect(() => {
+    const el = previewWrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      setPreviewAvailW(Math.max(0, el.clientWidth - 32)); // 1rem padding each side
+    });
+    ro.observe(el);
+    setPreviewAvailW(Math.max(0, el.clientWidth - 32));
+    return () => ro.disconnect();
+  }, [activeTab, template?.id]);
   const maxPaperDisplayWidth = template?.orientation === "landscape" ? 540 : 380;
-  const previewPxPerMm = maxPaperDisplayWidth / (previewPaperDim.w || 210);
+  const paperDisplayWidth = previewAvailW > 0
+    ? Math.min(maxPaperDisplayWidth, previewAvailW)
+    : maxPaperDisplayWidth;
+  const previewPxPerMm = paperDisplayWidth / (previewPaperDim.w || 210);
   const sheetAspectRatio = previewPaperDim.h / (previewPaperDim.w || 1);
 
   // Proportional Scaling & Grid Metrics for Paper & Grid Layout
@@ -450,7 +469,7 @@ export function VoucherCustomizationManager() {
     return (
       <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
         <div style={{ display: "inline-block", width: "32px", height: "32px", border: "3px solid #E2E8F0", borderTopColor: "#0284C7", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
-        <p style={{ marginTop: "1rem", fontSize: "0.875rem" }}>Loading voucher settings & synchronized layout...</p>
+        <p style={{ marginTop: "1rem", fontSize: "0.875rem" }}>{tl("Loading voucher settings & synchronized layout...")}</p>
       </div>
     );
   }
@@ -494,18 +513,15 @@ export function VoucherCustomizationManager() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Paper & Grid Settings
-              </h2>
+                {tl("Paper & Grid Settings")} </h2>
               <Badge variant={template.is_active ? "success" : "neutral"}>
-                {template.is_active ? "Active" : "Inactive"}
+                {template.is_active ? tl("Active") : tl("Inactive")}
               </Badge>
               <Badge variant="info">
-                {template.paper_size} {template.orientation} • {template.voucher_width_mm}×{template.voucher_height_mm} mm
-              </Badge>
+                {template.paper_size} {template.orientation} • {template.voucher_width_mm}×{template.voucher_height_mm}{' '}{tl("mm")}</Badge>
             </div>
             <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: 0 }}>
-              Live synchronized with Visual Designer • Changes update both views instantly
-            </p>
+              {tl("Live synchronized with Visual Designer • Changes update both views instantly")} </p>
           </div>
         </div>
 
@@ -517,8 +533,7 @@ export function VoucherCustomizationManager() {
             disabled={isViewer || isSaving || isResetting}
             onClick={() => setIsConfirmResetOpen(true)}
           >
-            Reset
-          </Button>
+            {tl("Reset")} </Button>
 
           <Button
             variant="outline"
@@ -527,8 +542,7 @@ export function VoucherCustomizationManager() {
             disabled={isPreviewPdfLoading || (layoutFit ? !layoutFit.fits : false)}
             onClick={() => handleGeneratePDF("download")}
           >
-            Download PDF
-          </Button>
+            {tl("Download PDF")} </Button>
 
           <Button
             variant="outline"
@@ -537,7 +551,7 @@ export function VoucherCustomizationManager() {
             disabled={isPreviewPdfLoading || (layoutFit ? !layoutFit.fits : false)}
             onClick={() => handleGeneratePDF("print")}
           >
-            {isPreviewPdfLoading ? "Opening Printer..." : "Print Sheet"}
+            {isPreviewPdfLoading ? tl("Opening Printer...") : tl("Print Sheet")}
           </Button>
 
           <Button
@@ -547,7 +561,7 @@ export function VoucherCustomizationManager() {
             disabled={isViewer || isSaving || isResetting}
             onClick={saveTemplate}
           >
-            {isSaving ? "Saving..." : "Save Settings"}
+            {isSaving ? tl("Saving...") : tl("Save Settings")}
           </Button>
         </div>
       </div>
@@ -596,8 +610,7 @@ export function VoucherCustomizationManager() {
               }}
             >
               <Layout size={15} />
-              Paper & Dimensions
-            </button>
+              {tl("Paper & Dimensions")} </button>
 
             <button
               type="button"
@@ -619,8 +632,7 @@ export function VoucherCustomizationManager() {
               }}
             >
               <FileText size={15} />
-              General & Header
-            </button>
+              {tl("General & Header")} </button>
 
             <button
               type="button"
@@ -642,8 +654,7 @@ export function VoucherCustomizationManager() {
               }}
             >
               <Sliders size={15} />
-              Fields & Ordering
-            </button>
+              {tl("Fields & Ordering")} </button>
 
             <button
               type="button"
@@ -665,8 +676,7 @@ export function VoucherCustomizationManager() {
               }}
             >
               <Type size={15} />
-              Typography & Styles
-            </button>
+              {tl("Typography & Styles")} </button>
           </div>
 
           {/* TAB 1: Paper Size, Margins & Dimensions */}
@@ -677,7 +687,7 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <Layout size={18} color="var(--color-primary)" />
-                      <span>Physical Paper & Sheet Orientation</span>
+                      <span>{tl("Physical Paper & Sheet Orientation")}</span>
                     </div>
                   }
                 />
@@ -685,7 +695,7 @@ export function VoucherCustomizationManager() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                     <div>
                       <Select
-                        label="Paper Size"
+                        label={tl("Paper Size")}
                         value={template.paper_size}
                         onChange={(e) => updateTemplateField("paper_size", e.target.value)}
                         disabled={isViewer}
@@ -694,20 +704,20 @@ export function VoucherCustomizationManager() {
                           { value: "A5", label: "A5 (148 x 210 mm)" },
                           { value: "Letter", label: "US Letter (216 x 279 mm)" },
                           { value: "Legal", label: "US Legal (216 x 356 mm)" },
-                          { value: "Custom", label: "Custom Dimensions" },
+                          { value: "Custom", label: tl("Custom Dimensions") },
                         ]}
                       />
                     </div>
 
                     <div>
                       <Select
-                        label="Orientation"
+                        label={tl("Orientation")}
                         value={template.orientation}
                         onChange={(e) => updateTemplateField("orientation", e.target.value)}
                         disabled={isViewer}
                         options={[
-                          { value: "portrait", label: "Portrait (Vertical)" },
-                          { value: "landscape", label: "Landscape (Horizontal)" },
+                          { value: "portrait", label: tl("Portrait (Vertical)") },
+                          { value: "landscape", label: tl("Landscape (Horizontal)") },
                         ]}
                       />
                     </div>
@@ -715,14 +725,14 @@ export function VoucherCustomizationManager() {
                     {template.paper_size === "Custom" && (
                       <>
                         <Input
-                          label="Custom Paper Width (mm)"
+                          label={tl("Custom Paper Width (mm)")}
                           type="number"
                           value={template.custom_paper_width_mm || ""}
                           onChange={(e) => updateTemplateField("custom_paper_width_mm", parseFloat(e.target.value) || 0)}
                           disabled={isViewer}
                         />
                         <Input
-                          label="Custom Paper Height (mm)"
+                          label={tl("Custom Paper Height (mm)")}
                           type="number"
                           value={template.custom_paper_height_mm || ""}
                           onChange={(e) => updateTemplateField("custom_paper_height_mm", parseFloat(e.target.value) || 0)}
@@ -739,13 +749,13 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <Frame size={18} color="var(--color-primary)" />
-                      <span>Voucher Dimensions & Multi-Up Grid</span>
+                      <span>{tl("Voucher Dimensions & Multi-Up Grid")}</span>
                     </div>
                   }
                   action={
                     layoutFit && (
                       <Badge variant={layoutFit.fits ? "success" : "error"}>
-                        {layoutFit.fits ? `Fits ${template.vouchers_per_page === 0 ? layoutFit.max_possible_vouchers : template.vouchers_per_page} Vouchers` : "Layout Exceeds Boundaries"}
+                        {layoutFit.fits ? tlf("Fits {0} Vouchers", template.vouchers_per_page === 0 ? layoutFit.max_possible_vouchers : template.vouchers_per_page) : tl("Layout Exceeds Boundaries")}
                       </Badge>
                     )
                   }
@@ -754,14 +764,14 @@ export function VoucherCustomizationManager() {
                   <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem" }}>
                       <Input
-                        label="Voucher Width (mm)"
+                        label={tl("Voucher Width (mm)")}
                         type="number"
                         value={template.voucher_width_mm}
                         onChange={(e) => updateTemplateField("voucher_width_mm", parseFloat(e.target.value) || 0)}
                         disabled={isViewer}
                       />
                       <Input
-                        label="Voucher Height (mm)"
+                        label={tl("Voucher Height (mm)")}
                         type="number"
                         value={template.voucher_height_mm}
                         onChange={(e) => updateTemplateField("voucher_height_mm", parseFloat(e.target.value) || 0)}
@@ -769,17 +779,17 @@ export function VoucherCustomizationManager() {
                       />
                       <div>
                         <Select
-                          label="Vouchers Per Page"
+                          label={tl("Vouchers Per Page")}
                           value={String(template.vouchers_per_page)}
                           onChange={(e) => updateTemplateField("vouchers_per_page", parseInt(e.target.value) || 0)}
                           disabled={isViewer}
                           options={[
-                            { value: "0", label: "Automatic (Max Fit)" },
-                            { value: "1", label: "1 Voucher (Full Page)" },
-                            { value: "2", label: "2 Vouchers (Half Page 2-Up)" },
-                            { value: "3", label: "3 Vouchers (3-Up Challan)" },
-                            { value: "4", label: "4 Vouchers (Quarter Page 4-Up)" },
-                            { value: "6", label: "6 Vouchers (Compact Grid)" },
+                            { value: "0", label: tl("Automatic (Max Fit)") },
+                            { value: "1", label: tl("1 Voucher (Full Page)") },
+                            { value: "2", label: tl("2 Vouchers (Half Page 2-Up)") },
+                            { value: "3", label: tl("3 Vouchers (3-Up Challan)") },
+                            { value: "4", label: tl("4 Vouchers (Quarter Page 4-Up)") },
+                            { value: "6", label: tl("6 Vouchers (Compact Grid)") },
                           ]}
                         />
                       </div>
@@ -787,14 +797,14 @@ export function VoucherCustomizationManager() {
 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
                       <Input
-                        label="Horizontal Gap Between Vouchers (mm)"
+                        label={tl("Horizontal Gap Between Vouchers (mm)")}
                         type="number"
                         value={template.gap_horizontal_mm}
                         onChange={(e) => updateTemplateField("gap_horizontal_mm", parseFloat(e.target.value) || 0)}
                         disabled={isViewer}
                       />
                       <Input
-                        label="Vertical Gap Between Vouchers (mm)"
+                        label={tl("Vertical Gap Between Vouchers (mm)")}
                         type="number"
                         value={template.gap_vertical_mm}
                         onChange={(e) => updateTemplateField("gap_vertical_mm", parseFloat(e.target.value) || 0)}
@@ -804,28 +814,28 @@ export function VoucherCustomizationManager() {
 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "0.5rem" }}>
                       <Input
-                        label="Margin Top (mm)"
+                        label={tl("Margin Top (mm)")}
                         type="number"
                         value={template.margin_top_mm}
                         onChange={(e) => updateTemplateField("margin_top_mm", parseFloat(e.target.value) || 0)}
                         disabled={isViewer}
                       />
                       <Input
-                        label="Margin Bottom (mm)"
+                        label={tl("Margin Bottom (mm)")}
                         type="number"
                         value={template.margin_bottom_mm}
                         onChange={(e) => updateTemplateField("margin_bottom_mm", parseFloat(e.target.value) || 0)}
                         disabled={isViewer}
                       />
                       <Input
-                        label="Margin Left (mm)"
+                        label={tl("Margin Left (mm)")}
                         type="number"
                         value={template.margin_left_mm}
                         onChange={(e) => updateTemplateField("margin_left_mm", parseFloat(e.target.value) || 0)}
                         disabled={isViewer}
                       />
                       <Input
-                        label="Margin Right (mm)"
+                        label={tl("Margin Right (mm)")}
                         type="number"
                         value={template.margin_right_mm}
                         onChange={(e) => updateTemplateField("margin_right_mm", parseFloat(e.target.value) || 0)}
@@ -855,13 +865,13 @@ export function VoucherCustomizationManager() {
                           )}
                           <span style={{ color: layoutFit.fits ? "#166534" : "#991B1B", fontWeight: 600 }}>
                             {layoutFit.fits
-                              ? `Printable Area: ${layoutFit.printable_width_mm}mm × ${layoutFit.printable_height_mm}mm (${layoutFit.suggested_columns} cols × ${layoutFit.suggested_rows} rows)`
+                              ? tlf("Printable Area: {0}mm × {1}mm ({2} cols × {3} rows)", layoutFit.printable_width_mm, layoutFit.printable_height_mm, layoutFit.suggested_columns, layoutFit.suggested_rows)
                               : layoutFit.warnings.join(" ")}
                           </span>
                         </div>
 
                         <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                          Max fitting: <strong>{layoutFit.max_possible_vouchers} vouchers</strong>
+                          {tl("Max fitting:")} <strong>{layoutFit.max_possible_vouchers}  {tl("vouchers")}</strong>
                         </span>
                       </div>
                     )}
@@ -879,25 +889,25 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <FileText size={18} color="var(--color-primary)" />
-                      <span>1. Voucher Title & Header Information</span>
+                      <span>{tl("1. Voucher Title & Header Information")}</span>
                     </div>
                   }
                 />
                 <CardBody>
                   <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
                     <Input
-                      label="Voucher Title (e.g. Fee Voucher, School Fee Challan)"
+                      label={tl("Voucher Title (e.g. Fee Voucher, School Fee Challan)")}
                       value={template.header_text || ""}
                       onChange={(e) => updateTemplateField("header_text", e.target.value)}
-                      placeholder="STUDENT FEE VOUCHER"
+                      placeholder={tl("STUDENT FEE VOUCHER")}
                       disabled={isViewer}
                     />
 
                     <Input
-                      label="Template Name"
+                      label={tl("Template Name")}
                       value={template.name}
                       onChange={(e) => updateTemplateField("name", e.target.value)}
-                      placeholder="e.g. Standard Institutional Voucher"
+                      placeholder={tl("e.g. Standard Institutional Voucher")}
                       disabled={isViewer}
                     />
                   </div>
@@ -909,10 +919,10 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <Building size={18} color="var(--color-primary)" />
-                      <span>2. School Branding & Institutional Identity</span>
+                      <span>{tl("2. School Branding & Institutional Identity")}</span>
                     </div>
                   }
-                  action={<Badge variant="neutral">Auto-Synced with Profile</Badge>}
+                  action={<Badge variant="neutral">{tl("Auto-Synced with Profile")}</Badge>}
                 />
                 <CardBody>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
@@ -930,10 +940,7 @@ export function VoucherCustomizationManager() {
                       }}
                     >
                       <Info size={16} color="#0284C7" style={{ flexShrink: 0, marginTop: "2px" }} />
-                      <span>
-                        School branding information is drawn from <strong>Settings &rarr; School Profile & Branding</strong>.
-                        Toggle which elements should appear on printed fee vouchers.
-                      </span>
+                      <span>{tl("School branding information is drawn from")}{' '}<strong>{tl("Settings &rarr; School Profile & Branding")}</strong>{tl(". Toggle which elements should appear on printed fee vouchers.")}</span>
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.25rem" }}>
@@ -957,7 +964,7 @@ export function VoucherCustomizationManager() {
                               <EyeOff size={16} color="var(--color-text-muted)" />
                             )}
                             <span style={{ fontSize: "0.85rem", fontWeight: 600, color: field.is_visible ? "var(--color-text)" : "var(--color-text-muted)" }}>
-                              {field.label}
+                              {tl(String(field.label ?? ""))}
                             </span>
                           </div>
 
@@ -968,7 +975,7 @@ export function VoucherCustomizationManager() {
                             disabled={isViewer}
                             style={{ minWidth: "70px" }}
                           >
-                            {field.is_visible ? "ON" : "OFF"}
+                            {field.is_visible ? tl("ON") : tl("OFF")}
                           </Button>
                         </div>
                       ))}
@@ -987,7 +994,7 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <GraduationCap size={18} color="var(--color-primary)" />
-                      <span>Student Profile Fields & Order</span>
+                      <span>{tl("Student Profile Fields & Order")}</span>
                     </div>
                   }
                 />
@@ -1054,7 +1061,7 @@ export function VoucherCustomizationManager() {
                             disabled={isViewer}
                             style={{ minWidth: "65px", padding: "2px 8px", height: "26px", fontSize: "0.75rem" }}
                           >
-                            {field.is_visible ? "ON" : "OFF"}
+                            {field.is_visible ? tl("ON") : tl("OFF")}
                           </Button>
                         </div>
                       );
@@ -1068,10 +1075,10 @@ export function VoucherCustomizationManager() {
                   title={
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                       <DollarSign size={18} color="var(--color-primary)" />
-                      <span>Fee & Financial Line Items</span>
+                      <span>{tl("Fee & Financial Line Items")}</span>
                     </div>
                   }
-                  action={<Badge variant="warning">Late Penalty Kept Separate</Badge>}
+                  action={<Badge variant="warning">{tl("Late Penalty Kept Separate")}</Badge>}
                 />
                 <CardBody>
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
@@ -1136,7 +1143,7 @@ export function VoucherCustomizationManager() {
                             disabled={isViewer}
                             style={{ minWidth: "65px", padding: "2px 8px", height: "26px", fontSize: "0.75rem" }}
                           >
-                            {field.is_visible ? "ON" : "OFF"}
+                            {field.is_visible ? tl("ON") : tl("OFF")}
                           </Button>
                         </div>
                       );
@@ -1154,7 +1161,7 @@ export function VoucherCustomizationManager() {
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Type size={18} color="var(--color-primary)" />
-                    <span>Typography, Colors & Visual Containers</span>
+                    <span>{tl("Typography, Colors & Visual Containers")}</span>
                   </div>
                 }
               />
@@ -1163,8 +1170,8 @@ export function VoucherCustomizationManager() {
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                     <div>
                       <Select
-                        label="Font Family"
-                        value={styling.font_family || "Helvetica"}
+                        label={tl("Font Family")}
+                        value={styling.font_family || tl("Helvetica")}
                         onChange={(e) =>
                           updateTemplateField("styling_config", { ...styling, font_family: e.target.value })
                         }
@@ -1179,7 +1186,7 @@ export function VoucherCustomizationManager() {
                     </div>
 
                     <Input
-                      label="Primary Brand Color (Hex)"
+                      label={tl("Primary Brand Color (Hex)")}
                       value={styling.primary_color || "#0F172A"}
                       onChange={(e) =>
                         updateTemplateField("styling_config", { ...styling, primary_color: e.target.value })
@@ -1190,7 +1197,7 @@ export function VoucherCustomizationManager() {
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem" }}>
                     <Input
-                      label="Title Size (pt)"
+                      label={tl("Title Size (pt)")}
                       type="number"
                       value={styling.title_font_size || 16}
                       onChange={(e) =>
@@ -1200,7 +1207,7 @@ export function VoucherCustomizationManager() {
                     />
 
                     <Input
-                      label="Header Size (pt)"
+                      label={tl("Header Size (pt)")}
                       type="number"
                       value={styling.header_font_size || 12}
                       onChange={(e) =>
@@ -1210,7 +1217,7 @@ export function VoucherCustomizationManager() {
                     />
 
                     <Input
-                      label="Table Font Size (pt)"
+                      label={tl("Table Font Size (pt)")}
                       type="number"
                       value={styling.table_font_size || 8.5}
                       onChange={(e) =>
@@ -1222,8 +1229,7 @@ export function VoucherCustomizationManager() {
 
                   <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)" }}>
-                      Structural Section Visibility Toggles
-                    </label>
+                      {tl("Structural Section Visibility Toggles")} </label>
 
                     <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
                       <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8125rem", cursor: "pointer" }}>
@@ -1235,8 +1241,7 @@ export function VoucherCustomizationManager() {
                           }
                           disabled={isViewer}
                         />
-                        Student Information Box
-                      </label>
+                        {tl("Student Information Box")} </label>
 
                       <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8125rem", cursor: "pointer" }}>
                         <input
@@ -1247,8 +1252,7 @@ export function VoucherCustomizationManager() {
                           }
                           disabled={isViewer}
                         />
-                        Signatures Container
-                      </label>
+                        {tl("Signatures Container")} </label>
 
                       <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8125rem", cursor: "pointer" }}>
                         <input
@@ -1259,8 +1263,7 @@ export function VoucherCustomizationManager() {
                           }
                           disabled={isViewer}
                         />
-                        Footer Policy Box
-                      </label>
+                        {tl("Footer Policy Box")} </label>
                     </div>
                   </div>
                 </div>
@@ -1277,14 +1280,12 @@ export function VoucherCustomizationManager() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Sparkles size={16} color="var(--color-primary)" />
-              <strong style={{ fontSize: "0.9rem", color: "var(--color-text)" }}>
-                Live Paper Sheet Preview ({template.vouchers_per_page === 0 ? "Auto" : template.vouchers_per_page}-Up)
-              </strong>
+              <strong style={{ fontSize: "0.9rem", color: "var(--color-text)" }}>{tl("Live Paper Sheet Preview (")}{template.vouchers_per_page === 0 ? tl("Auto") : template.vouchers_per_page}{tl("-Up)")}</strong>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Badge variant="neutral">{template.paper_size} • {template.orientation}</Badge>
               {sheetMetrics.scaleFactor < 0.99 && (
-                <Badge variant="info">Scale: {Math.round(sheetMetrics.scaleFactor * 100)}% ({sheetMetrics.scaledVchW} × {sheetMetrics.scaledVchH} mm)</Badge>
+                <Badge variant="info">{tl("Scale:")} {Math.round(sheetMetrics.scaleFactor * 100)}% ({sheetMetrics.scaledVchW} × {sheetMetrics.scaledVchH}{' '}{tl("mm)")}</Badge>
               )}
               <Button
                 variant="outline"
@@ -1294,7 +1295,7 @@ export function VoucherCustomizationManager() {
                 onClick={() => handleGeneratePDF("download")}
                 style={{ height: "26px", fontSize: "0.75rem", padding: "0 8px" }}
               >
-                {isPreviewPdfLoading ? "Building..." : "Download PDF"}
+                {isPreviewPdfLoading ? tl("Building...") : tl("Download PDF")}
               </Button>
             </div>
           </div>
@@ -1315,14 +1316,13 @@ export function VoucherCustomizationManager() {
               }}
             >
               <Sparkles size={16} style={{ flexShrink: 0 }} />
-              <span>
-                These vouchers have been automatically scaled down to <strong>{Math.round(sheetMetrics.scaleFactor * 100)}%</strong> ({sheetMetrics.scaledVchW}mm × {sheetMetrics.scaledVchH}mm) so that all {activeSampleStudents.length} complete vouchers fit on the page with zero cropping.
-              </span>
+              <span>{tl("These vouchers have been automatically scaled down to")}{' '}<strong>{Math.round(sheetMetrics.scaleFactor * 100)}%</strong> ({sheetMetrics.scaledVchW}{tl("mm ×")}{' '}{sheetMetrics.scaledVchH}{tl("mm) so that all")}{' '}{activeSampleStudents.length}{' '}{tl("complete vouchers fit on the page with zero cropping.")}</span>
             </div>
           )}
 
           {/* Physical Sheet Container Mockup */}
           <div
+            ref={previewWrapRef}
             style={{
               backgroundColor: "#E2E8F0",
               borderRadius: "8px",
@@ -1331,15 +1331,16 @@ export function VoucherCustomizationManager() {
               justifyContent: "center",
               alignItems: "center",
               overflow: "hidden",
+              maxWidth: "100%",
+              boxSizing: "border-box",
             }}
           >
             {/* The Scaled Paper Sheet */}
             <div
               style={{
-                width: `${previewPaperDim.w * previewPxPerMm}px`,
+                width: `min(${previewPaperDim.w * previewPxPerMm}px, 100%)`,
                 height: `${previewPaperDim.h * previewPxPerMm}px`,
-                minWidth: `${previewPaperDim.w * previewPxPerMm}px`,
-                minHeight: `${previewPaperDim.h * previewPxPerMm}px`,
+                maxWidth: "100%",
                 backgroundColor: "#FFFFFF",
                 boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
                 borderRadius: "4px",
@@ -1409,10 +1410,10 @@ export function VoucherCustomizationManager() {
           await resetTemplate();
           setIsConfirmResetOpen(false);
         }}
-        title="Reset Voucher Customization Settings"
-        message="Are you sure you want to reset all voucher settings and dimensions back to standard defaults? This will restore the layout, fields, and styles. Existing student and fee records will not be modified."
-        confirmLabel="Yes, Reset Settings"
-        cancelLabel="Cancel"
+        title={tl("Reset Voucher Customization Settings")}
+        message={tl("Are you sure you want to reset all voucher settings and dimensions back to standard defaults? This will restore the layout, fields, and styles. Existing student and fee records will not be modified.")}
+        confirmLabel={tl("Yes, Reset Settings")}
+        cancelLabel={tl("Cancel")}
         variant="primary"
         isLoading={isResetting}
       />
