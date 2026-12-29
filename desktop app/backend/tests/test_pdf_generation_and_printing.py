@@ -38,26 +38,45 @@ from backend.app.core.security import create_access_token
 from backend.app.services.custom_voucher_pdf_service import custom_voucher_pdf_service
 
 
+
+def _ensure_user(db, username, role):
+    """Create the account a token refers to (auth rejects tokens for
+    users that do not exist); never assume a seeded admin."""
+    from backend.app.core.security import hash_pin as _hp
+    from backend.app.db.tenancy import ensure_default_school
+    ensure_default_school(db)
+    user = db.query(User).filter(User.username == username).first()
+    if not user:
+        user = User(name=username, username=username, pin_hash=_hp("123456"),
+                    role=role, is_active=True)
+        db.add(user); db.commit(); db.refresh(user)
+    elif user.must_change_pin:
+        user.must_change_pin = False; db.commit()
+    return user
+
+def _ensure_student(db, student_id="ST-PDF-001"):
+    student = db.query(Student).filter(Student.student_id == student_id).first()
+    if not student:
+        student = Student(student_id=student_id, first_name="Pdf", last_name="Student",
+            father_name="Test", guardian_phone="03001234567", class_name="Grade 5",
+            section="A", admission_date="2026-08-01", monthly_fee=5000.0, status="Active")
+        db.add(student); db.commit(); db.refresh(student)
+    return student
+
 class TestPDFGenerationAndPrinting(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(app)
         cls.db: Session = SessionLocal()
 
-        # Resolve authentic user accounts for tokens
-        admin_user = cls.db.query(User).filter(User.role.in_(["Administrator", "Admin"])).first()
-        admin_username = admin_user.username if admin_user else "admin"
-        admin_role = admin_user.role if admin_user else "Administrator"
-
-        cashier_user = cls.db.query(User).filter(User.role.in_(["Administration", "Cashier"])).first()
-        cashier_username = cashier_user.username if cashier_user else admin_username
-        cashier_role = cashier_user.role if cashier_user else admin_role
-
-        cls.admin_token = create_access_token({"sub": admin_username, "role": admin_role})
+        # Resolve authentic user accounts for tokens (create if absent)
+        admin_user = _ensure_user(cls.db, "pdf_admin", "Administrator")
+        cashier_user = _ensure_user(cls.db, "pdf_cashier", "Cashier")
+        cls.admin_token = create_access_token({"sub": admin_user.username, "role": admin_user.role, "uid": admin_user.id, "school_id": admin_user.school_id})
         cls.admin_headers = {"Authorization": f"Bearer {cls.admin_token}"}
-
-        cls.cashier_token = create_access_token({"sub": cashier_username, "role": cashier_role})
+        cls.cashier_token = create_access_token({"sub": cashier_user.username, "role": cashier_user.role, "uid": cashier_user.id, "school_id": cashier_user.school_id})
         cls.cashier_headers = {"Authorization": f"Bearer {cls.cashier_token}"}
+        _ensure_student(cls.db)
 
         # Snapshot baseline data counts
         cls.initial_students = cls.db.query(Student).count()
@@ -119,7 +138,10 @@ class TestPDFGenerationAndPrinting(unittest.TestCase):
 
     def test_03_unauthenticated_request_rejected(self):
         """Test that download without any token or header is safely rejected with 401"""
-        res = self.client.get("/api/v1/voucher-templates/download-pdf/preview_test123")
+        # NO_AUTH is the conftest convention for a genuinely
+        # unauthenticated request (no header defaults to a test admin).
+        res = self.client.get("/api/v1/voucher-templates/download-pdf/preview_test123",
+                              headers={"Authorization": "Bearer NO_AUTH"})
         self.assertEqual(res.status_code, 401)
         print("PASS (3/12): Unauthenticated download safely rejected with HTTP 401")
 

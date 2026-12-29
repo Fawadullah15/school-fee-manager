@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/LoadingState";
 import { FeeStructure } from "@/types/fee_structure";
 import { formatDate } from "@/lib/formatters";
 import { Plus, Edit2, Power, Layers, Calendar, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ClassStructureTabProps {
   structures: FeeStructure[];
@@ -32,6 +33,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
   onEditStructure,
   onToggleStatus,
 }) => {
+  const { tl } = useLanguage();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       
@@ -52,14 +54,13 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: 1, minWidth: "220px" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", whiteSpace: "nowrap" }}>
-            Filter by Class:
-          </span>
+            {tl("Filter by Class:")} </span>
           <div style={{ width: "180px" }}>
             <Select
               value={selectedClass}
               onChange={(e) => onClassChange(e.target.value)}
               options={[
-                { value: "All", label: "All Classes" },
+                { value: "All", label: tl("All Classes") },
                 ...availableClasses.map((c) => ({ value: c, label: c })),
               ]}
             />
@@ -67,8 +68,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
         </div>
 
         <Button variant="primary" size="md" icon={<Plus size={16} />} onClick={onCreateStructure}>
-          + Create Class Fee Structure
-        </Button>
+          {tl("+ Create Class Fee Structure")} </Button>
       </div>
 
       {/* Content / Skeletons / Empty */}
@@ -81,12 +81,11 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
             icon={<Layers size={28} />}
-            title="No fee structure configured for this class"
-            description="Create a class fee schedule specifying tuition, exam, transport, and lab fee amounts."
+            title={tl("No fee structure configured for this class")}
+            description={tl("Create a class fee schedule specifying tuition, exam, transport, and lab fee amounts.")}
             action={
               <Button variant="primary" size="sm" onClick={onCreateStructure}>
-                + Create Class Fee Structure
-              </Button>
+                {tl("+ Create Class Fee Structure")} </Button>
             }
           />
         </div>
@@ -104,7 +103,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
                         {struct.class_name}
                       </span>
                       <Badge variant={struct.is_active ? "success" : "neutral"}>
-                        {struct.is_active ? "Active Schedule" : "Archived"}
+                        {struct.is_active ? tl("Active Schedule") : tl("Archived")}
                       </Badge>
                     </div>
                   }
@@ -115,7 +114,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
                 <CardBody style={{ paddingTop: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.875rem" }}>
                     <Calendar size={13} />
-                    <span>Effective: {formatDate(struct.effective_from)} {struct.effective_to ? `to ${formatDate(struct.effective_to)}` : "(Ongoing)"}</span>
+                    <span>{tl("Effective:")} {formatDate(struct.effective_from)} {struct.effective_to ? `to ${formatDate(struct.effective_to)}` : tl("(Ongoing)")}</span>
                   </div>
 
                   <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden", marginBottom: "0.875rem" }}>
@@ -153,8 +152,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
                     }}
                   >
                     <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-primary)" }}>
-                      Monthly Recurring Total:
-                    </span>
+                      {tl("Monthly Recurring Total:")} </span>
                     <strong style={{ fontSize: "1rem", color: "var(--color-primary)" }}>
                       {struct.formatted_total_recurring}
                     </strong>
@@ -180,7 +178,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
                   icon={<Power size={13} />}
                   onClick={() => onToggleStatus(struct)}
                 >
-                  {struct.is_active ? "Mark Inactive" : "Reactivate"}
+                  {struct.is_active ? tl("Mark Inactive") : tl("Reactivate")}
                 </Button>
 
                 <Button
@@ -189,8 +187,7 @@ export const ClassStructureTab: React.FC<ClassStructureTabProps> = ({
                   icon={<Edit2 size={13} />}
                   onClick={() => onEditStructure(struct)}
                 >
-                  Edit Structure
-                </Button>
+                  {tl("Edit Structure")} </Button>
               </div>
             </Card>
           ))}

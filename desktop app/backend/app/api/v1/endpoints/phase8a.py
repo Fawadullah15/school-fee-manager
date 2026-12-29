@@ -188,7 +188,8 @@ class SubmissionIn(BaseModel):
 
 
 class EvaluateIn(BaseModel):
-    status: str = Field("evaluated", pattern="^(evaluated|returned)$")
+    status: str = Field("evaluated",
+                        pattern="^(evaluated|returned|checked)$")
     marks_obtained: Optional[float] = None
     total_marks: Optional[float] = None
     remarks: Optional[str] = Field(None, max_length=5000)
@@ -303,7 +304,11 @@ def _evaluate(db, school, row, payload, user_id=None, teacher_id=None):
     entry = (db.query(HomeworkEntry)
              .filter(HomeworkEntry.id == row.homework_entry_id).first())
     if student and entry:
-        if payload.status == "evaluated":
+        if payload.status == "checked":
+            title = f"Homework checked: {entry.subject}"
+            body = (f"{student.full_name}'s homework was checked."
+                    + (f" {payload.remarks}" if payload.remarks else ""))
+        elif payload.status == "evaluated":
             title = f"Homework evaluated: {entry.subject}"
             body = (f"{student.full_name} scored {payload.marks_obtained:g}/"
                     f"{payload.total_marks:g}."

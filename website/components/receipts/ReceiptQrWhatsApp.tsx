@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +13,7 @@ import { MessageCircle } from "lucide-react";
  * Rendered outside the printable receipt area.
  */
 export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
+  const { tl, tlf } = useLanguage();
   const { error: toastError } = useToast();
   const [qrUrl, setQrUrl] = useState<string>("");
   const [qrFailed, setQrFailed] = useState<boolean>(false);
@@ -43,7 +45,7 @@ export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
       if (!url) throw new Error("No WhatsApp link was returned for this receipt.");
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (err: any) {
-      toastError("WhatsApp Receipt Failed", err?.message || "Could not prepare the WhatsApp receipt.");
+      toastError(tl("WhatsApp Receipt Failed"), err?.message || tl("Could not prepare the WhatsApp receipt."));
     } finally {
       setIsSending(false);
     }
@@ -67,7 +69,7 @@ export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={qrUrl}
-          alt="QR code for this payment receipt"
+          alt={tl("QR code for this payment receipt")}
           width={112}
           height={112}
           loading="lazy"
@@ -91,14 +93,12 @@ export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
             padding: "0.5rem",
           }}
         >
-          {qrFailed ? "QR unavailable" : "Loading QR…"}
+          {qrFailed ? tl("QR unavailable") : tl("Loading QR…")}
         </div>
       )}
       <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-        <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>Share this receipt</div>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, maxWidth: "380px" }}>
-          Parents can scan the QR code to verify the receipt, or send it to them on WhatsApp.
-        </p>
+        <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>{tl("Share this receipt")}</div>
+        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, maxWidth: "380px" }}>{tl("Parents can scan the QR code to verify the receipt, or send it to them on WhatsApp.")}</p>
         <div>
           <Button
             variant="primary"
@@ -106,10 +106,8 @@ export function ReceiptQrWhatsApp({ paymentId }: { paymentId: number }) {
             icon={<MessageCircle size={16} />}
             onClick={handleWhatsApp}
             isLoading={isSending}
-            aria-label="Send receipt on WhatsApp"
-          >
-            Send Receipt on WhatsApp
-          </Button>
+            aria-label={tl("Send receipt on WhatsApp")}
+          >{tl("Send Receipt on WhatsApp")}</Button>
         </div>
       </div>
     </div>

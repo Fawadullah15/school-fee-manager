@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { formatCurrency } from "@/lib/formatters";
 import { RefreshCw } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type Row = Record<string, any>;
 
@@ -89,6 +90,7 @@ function EmptyOrError({ error, emptyText }: { error: string; emptyText: string }
 }
 
 export function Phase2Reports() {
+  const { tl } = useLanguage();
   const [months, setMonths] = useState<Row[] | null>(null);
   const [classes, setClasses] = useState<Row[] | null>(null);
   const [cash, setCash] = useState<any>(null);
@@ -107,7 +109,7 @@ export function Phase2Reports() {
       setErrors((e) => ({ ...e, cash: "" }));
     } catch (err: any) {
       setCash(null);
-      setErrors((e) => ({ ...e, cash: err?.message || "Daily cash summary could not be loaded." }));
+      setErrors((e) => ({ ...e, cash: err?.message || tl("Daily cash summary could not be loaded.") }));
     }
   }, []);
 
@@ -119,14 +121,14 @@ export function Phase2Reports() {
       setErrors((e) => ({ ...e, months: "" }));
     } else {
       setMonths([]);
-      setErrors((e) => ({ ...e, months: m.reason?.message || "Month comparison could not be loaded." }));
+      setErrors((e) => ({ ...e, months: m.reason?.message || tl("Month comparison could not be loaded.") }));
     }
     if (c.status === "fulfilled") {
       setClasses(rowsFrom(c.value, "classes", "items", "class_collections", "rows"));
       setErrors((e) => ({ ...e, classes: "" }));
     } else {
       setClasses([]);
-      setErrors((e) => ({ ...e, classes: c.reason?.message || "Class collection could not be loaded." }));
+      setErrors((e) => ({ ...e, classes: c.reason?.message || tl("Class collection could not be loaded.") }));
     }
     await loadCash(cashDate);
     setIsLoading(false);
@@ -145,35 +147,34 @@ export function Phase2Reports() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-        <h2 style={{ fontSize: "1.15rem", fontWeight: 700, margin: 0 }}>Collection Insights</h2>
+        <h2 style={{ fontSize: "1.15rem", fontWeight: 700, margin: 0 }}>{tl("Collection Insights")}</h2>
         <Button
           variant="outline"
           size="sm"
           icon={<RefreshCw size={14} className={isLoading ? "spin-animate" : ""} />}
           onClick={loadAll}
           disabled={isLoading}
-          aria-label="Refresh collection insights"
+          aria-label={tl("Refresh collection insights")}
         >
-          Refresh
-        </Button>
+          {tl("Refresh")} </Button>
       </div>
 
-      <Section title="Month Comparison" description="Fees billed and collected, month by month.">
+      <Section title={tl("Month Comparison")} description={tl("Fees billed and collected, month by month.")}>
         {months === null ? (
-          <EmptyOrError error="" emptyText="Loading…" />
+          <EmptyOrError error="" emptyText={tl("Loading…")} />
         ) : months.length === 0 ? (
-          <EmptyOrError error={errors.months} emptyText="No monthly fee data yet. Generate fees to see the comparison here." />
+          <EmptyOrError error={errors.months} emptyText={tl("No monthly fee data yet. Generate fees to see the comparison here.")} />
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
               <thead>
                 <tr>
-                  <th scope="col" style={thStyle}>Month</th>
-                  <th scope="col" style={numTh}>Billed</th>
-                  <th scope="col" style={numTh}>Collected</th>
-                  <th scope="col" style={numTh}>Outstanding</th>
-                  <th scope="col" style={numTh}>Collection %</th>
-                  <th scope="col" style={numTh}>Change vs Previous</th>
+                  <th scope="col" style={thStyle}>{tl("Month")}</th>
+                  <th scope="col" style={numTh}>{tl("Billed")}</th>
+                  <th scope="col" style={numTh}>{tl("Collected")}</th>
+                  <th scope="col" style={numTh}>{tl("Outstanding")}</th>
+                  <th scope="col" style={numTh}>{tl("Collection %")}</th>
+                  <th scope="col" style={numTh}>{tl("Change vs Previous")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,22 +210,22 @@ export function Phase2Reports() {
         )}
       </Section>
 
-      <Section title="Class Collection" description="How much of each class's billed fees has been collected.">
+      <Section title={tl("Class Collection")} description={tl("How much of each class's billed fees has been collected.")}>
         {classes === null ? (
-          <EmptyOrError error="" emptyText="Loading…" />
+          <EmptyOrError error="" emptyText={tl("Loading…")} />
         ) : classes.length === 0 ? (
-          <EmptyOrError error={errors.classes} emptyText="No class collection data yet." />
+          <EmptyOrError error={errors.classes} emptyText={tl("No class collection data yet.")} />
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
               <thead>
                 <tr>
-                  <th scope="col" style={thStyle}>Class</th>
-                  <th scope="col" style={numTh}>Students</th>
-                  <th scope="col" style={numTh}>Billed</th>
-                  <th scope="col" style={numTh}>Collected</th>
-                  <th scope="col" style={numTh}>Outstanding</th>
-                  <th scope="col" style={numTh}>Collection %</th>
+                  <th scope="col" style={thStyle}>{tl("Class")}</th>
+                  <th scope="col" style={numTh}>{tl("Students")}</th>
+                  <th scope="col" style={numTh}>{tl("Billed")}</th>
+                  <th scope="col" style={numTh}>{tl("Collected")}</th>
+                  <th scope="col" style={numTh}>{tl("Outstanding")}</th>
+                  <th scope="col" style={numTh}>{tl("Collection %")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -255,10 +256,10 @@ export function Phase2Reports() {
         )}
       </Section>
 
-      <Section title="Daily Cash Summary" description="Money received on a day, split by payment method — for end-of-day reconciliation.">
+      <Section title={tl("Daily Cash Summary")} description={tl("Money received on a day, split by payment method — for end-of-day reconciliation.")}>
         <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap", marginBottom: "1rem" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-            <label htmlFor="daily-cash-date" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>Date</label>
+            <label htmlFor="daily-cash-date" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>{tl("Date")}</label>
             <input
               id="daily-cash-date"
               type="date"
@@ -272,26 +273,26 @@ export function Phase2Reports() {
           </div>
           {cashTotal !== null && (
             <div style={{ fontSize: "0.875rem" }}>
-              <strong>Total: {formatCurrency(cashTotal)}</strong>
-              {cashCount !== null ? <span style={{ color: "var(--color-text-secondary)" }}> · {cashCount} payment{cashCount === 1 ? "" : "s"}</span> : null}
+              <strong>{tl("Total:")} {formatCurrency(cashTotal)}</strong>
+              {cashCount !== null ? <span style={{ color: "var(--color-text-secondary)" }}> · {cashCount}  {tl("payment")}{cashCount === 1 ? "" : "s"}</span> : null}
             </div>
           )}
         </div>
         {cash === null && !errors.cash ? (
-          <EmptyOrError error="" emptyText="Loading…" />
+          <EmptyOrError error="" emptyText={tl("Loading…")} />
         ) : cashMethods.length === 0 ? (
           <EmptyOrError
             error={errors.cash}
-            emptyText={cashTotal ? "No method breakdown was returned for this day." : "No payments were received on this day."}
+            emptyText={cashTotal ? tl("No method breakdown was returned for this day.") : tl("No payments were received on this day.")}
           />
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
               <thead>
                 <tr>
-                  <th scope="col" style={thStyle}>Payment Method</th>
-                  <th scope="col" style={numTh}>Payments</th>
-                  <th scope="col" style={numTh}>Amount</th>
+                  <th scope="col" style={thStyle}>{tl("Payment Method")}</th>
+                  <th scope="col" style={numTh}>{tl("Payments")}</th>
+                  <th scope="col" style={numTh}>{tl("Amount")}</th>
                 </tr>
               </thead>
               <tbody>

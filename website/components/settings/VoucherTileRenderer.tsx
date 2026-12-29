@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React from "react";
 import {
@@ -89,7 +90,7 @@ export function resolveVariableContent(
     "{{payment_method}}": String(studentData.payment_method || studentData.payment_mode || "Cash"),
     "{{school_name}}": String(profile?.school_name || "Institutional School Name"),
     "{{school_address}}": String(profile?.address || "Campus Address"),
-    "{{school_phone}}": String(profile?.phone || "+92 42 35789123"),
+    "{{school_phone}}": String(profile?.phone || ""),
   };
 
   for (const [key, val] of Object.entries(replacements)) {
@@ -158,7 +159,7 @@ export interface VoucherTileRendererProps {
   gridSizeMm?: number;
   activeGuideX?: number | null;
   activeGuideY?: number | null;
-  onElementMouseDown?: (e: React.MouseEvent, elem: VoucherDesignElement, handle?: string | null) => void;
+  onElementPointerDown?: (e: React.PointerEvent, elem: VoucherDesignElement, handle?: string | null) => void;
   onElementClick?: (e: React.MouseEvent, elem: VoucherDesignElement) => void;
   onCellClick?: (e: React.MouseEvent, elem: VoucherDesignElement, row: number, col: number) => void;
   onCanvasClick?: (e: React.MouseEvent) => void;
@@ -182,11 +183,12 @@ export function VoucherTileRenderer({
   gridSizeMm = 2,
   activeGuideX = null,
   activeGuideY = null,
-  onElementMouseDown,
+  onElementPointerDown,
   onElementClick,
   onCellClick,
   onCanvasClick,
 }: VoucherTileRendererProps) {
+  const { tl, tlf, language, dir } = useLanguage();
 
   const vchW = voucherWidthMm || 190;
   const vchH = voucherHeightMm || 277;
@@ -197,6 +199,8 @@ export function VoucherTileRenderer({
 
   return (
     <div
+      dir={dir}
+      className="print-document"
       key={`vch_tile_${tileIndex}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && onCanvasClick) {
@@ -213,7 +217,7 @@ export function VoucherTileRenderer({
         borderRadius: "4px",
         border: isMasterTile ? "1px solid #94A3B8" : "1px dashed #CBD5E1",
         position: "relative",
-        overflow: "hidden",
+        overflow: isMasterTile ? "visible" : "hidden",
         boxSizing: "border-box",
       }}
     >
@@ -303,7 +307,11 @@ export function VoucherTileRenderer({
           if (style.border_left) borderLeftStyle = `${bWidth}px ${bStyle} ${bColor}`;
         }
 
-        const fontFam = style.font_family || "Helvetica, sans-serif";
+        // Phase 4 print Urdu: Nastaliq for Urdu glyphs; stored custom
+        // text/names/amounts are unchanged (exact-match labels only).
+        const fontFam = language === "ur"
+          ? 'var(--font-nastaliq), "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Geeza Pro", sans-serif'
+          : style.font_family || "Helvetica, sans-serif";
         const fontSz = Math.max(6, (style.font_size_pt || 9) * zoomScale * 1.33);
         const fontWt = style.font_weight === "bold" ? 700 : 400;
         const fontItalic = style.is_italic ? "italic" : "normal";
@@ -315,9 +323,9 @@ export function VoucherTileRenderer({
         return (
           <div
             key={`${elem.id}_${tileIndex}`}
-            onMouseDown={(e) => {
-              if (isMasterTile && onElementMouseDown) {
-                onElementMouseDown(e, elem);
+            onPointerDown={(e) => {
+              if (isMasterTile && onElementPointerDown) {
+                onElementPointerDown(e, elem);
               }
             }}
             onClick={(e) => {
@@ -348,6 +356,10 @@ export function VoucherTileRenderer({
               paddingBottom: `${padBottomPx}px`,
               paddingLeft: `${padLeftPx}px`,
               cursor: isMasterTile ? (elem.is_locked ? "not-allowed" : "move") : "default",
+              // Phase 3: finger drags move the element instead of
+              // scrolling the page (master editor only; sheet/print
+              // tiles keep normal touch scrolling).
+              touchAction: isMasterTile && !isViewer ? "none" : undefined,
               boxSizing: "border-box",
               fontFamily: fontFam,
               fontSize: `${fontSz}px`,
@@ -360,7 +372,9 @@ export function VoucherTileRenderer({
               alignItems: "center",
               justifyContent:
                 textAlign === "center" ? "center" : textAlign === "right" ? "flex-end" : "flex-start",
-              overflow: "hidden",
+              // Selected master element: resize handles sit outside
+              // the box and must not be clipped by overflow hidden.
+              overflow: isSelected ? "visible" : "hidden",
               wordBreak: "break-word",
               userSelect: "none",
               boxShadow: isSelected ? "0 0 0 1px #2563EB" : "none",
@@ -378,9 +392,7 @@ export function VoucherTileRenderer({
                   padding: "1px 3px",
                   borderRadius: "2px",
                 }}
-              >
-                G
-              </span>
+              >{tl("G")}</span>
             )}
             {isMasterTile && elem.is_locked && (
               <div style={{ position: "absolute", top: "2px", right: "2px" }}>
@@ -393,6 +405,7 @@ export function VoucherTileRenderer({
               style={{
                 width: "100%",
                 height: "100%",
+                overflow: "hidden",
                 display: "flex",
                 alignItems: "center",
                 justifyContent:
@@ -412,63 +425,61 @@ export function VoucherTileRenderer({
                   {profile?.logo_data ? (
                     <img
                       src={profile.logo_data}
-                      alt="Logo" loading="lazy" decoding="async" width={80} height={80}
+                      alt={tl("Logo")} loading="lazy" decoding="async" width={80} height={80}
                       style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }}
                     />
                   ) : (
-                    <span style={{ fontSize: `${Math.max(7, fontSz * 0.8)}px`, color: "#64748B" }}>
-                      [Logo]
-                    </span>
+                    <span style={{ fontSize: `${Math.max(7, fontSz * 0.8)}px`, color: "#64748B" }}>{tl("[Logo]")}</span>
                   )}
                 </div>
               )}
               {elem.element_type === "school_name" && (
-                <span>{profile?.school_name || "Institutional School Name"}</span>
+                <span>{profile?.school_name || tl("Institutional School Name")}</span>
               )}
               {elem.element_type === "school_address" && (
-                <span>{profile?.address || "Campus Address"}</span>
+                <span>{profile?.address || tl("Campus Address")}</span>
               )}
               {elem.element_type === "school_phone" && (
-                <span>Tel: {profile?.phone || "+92 42 35789123"}</span>
+                profile?.phone ? <span>{tl("Tel:")}{' '}{profile.phone}</span> : null
               )}
               {elem.element_type === "voucher_title" && (
                 <span style={{ textTransform: "uppercase" }}>
-                  {style.custom_content || template?.header_text || "STUDENT FEE VOUCHER"}
+                  {tl(String(style.custom_content || template?.header_text || "STUDENT FEE VOUCHER"))}
                 </span>
               )}
               {elem.element_type === "receipt_title" && (
                 <span style={{ textTransform: "uppercase" }}>
-                  {style.custom_content || template?.header_text || "PAYMENT RECEIPT"}
+                  {tl(String(style.custom_content || template?.header_text || "PAYMENT RECEIPT"))}
                 </span>
               )}
               {elem.element_type === "student_name" && (
                 <span>
-                  <strong>Student:</strong> {studentData.student_name}
+                  <strong>{tl("Student:")}</strong> {studentData.student_name}
                 </span>
               )}
               {elem.element_type === "parent_name" && (
                 <span>
-                  <strong>Father:</strong> {studentData.parent_name || studentData.father_name}
+                  <strong>{tl("Father:")}</strong> {studentData.parent_name || studentData.father_name}
                 </span>
               )}
               {elem.element_type === "class" && (
                 <span>
-                  <strong>Class:</strong> {studentData.class || studentData.class_section}
+                  <strong>{tl("Class:")}</strong> {studentData.class || studentData.class_section}
                 </span>
               )}
               {elem.element_type === "section" && (
                 <span>
-                  <strong>Sec:</strong> {studentData.section || "A"}
+                  <strong>{tl("Sec:")}</strong> {studentData.section || tl("A")}
                 </span>
               )}
               {elem.element_type === "student_id" && (
                 <span>
-                  <strong>ID:</strong> {studentData.student_id || studentData.student_id_str}
+                  <strong>{tl("ID:")}</strong> {studentData.student_id || studentData.student_id_str}
                 </span>
               )}
               {elem.element_type === "roll_number" && (
                 <span>
-                  <strong>Roll:</strong> {studentData.roll_number}
+                  <strong>{tl("Roll:")}</strong> {studentData.roll_number}
                 </span>
               )}
               {elem.element_type === "fee_table" && (
@@ -491,12 +502,12 @@ export function VoucherTileRenderer({
                       justifyContent: "space-between",
                     }}
                   >
-                    <span>Description</span>
-                    <span>Amount</span>
+                    <span>{tl("Description")}</span>
+                    <span>{tl("Amount")}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", padding: "1px 4px" }}>
-                    <span>Tuition Fee</span>
-                    <span>Rs. {Number(studentData.tuition_fee || 5000).toLocaleString()}</span>
+                    <span>{tl("Tuition Fee")}</span>
+                    <span>{tl("Rs.")}{' '}{Number(studentData.tuition_fee || 5000).toLocaleString()}</span>
                   </div>
                   {Number(studentData.concession || 0) > 0 && (
                     <div
@@ -507,8 +518,8 @@ export function VoucherTileRenderer({
                         color: "#16A34A",
                       }}
                     >
-                      <span>Concession</span>
-                      <span>-Rs. {Number(studentData.concession).toLocaleString()}</span>
+                      <span>{tl("Concession")}</span>
+                      <span>{tl("-Rs.")}{' '}{Number(studentData.concession).toLocaleString()}</span>
                     </div>
                   )}
                   {Number(studentData.late_penalty || 0) > 0 && (
@@ -521,8 +532,8 @@ export function VoucherTileRenderer({
                         fontWeight: 600,
                       }}
                     >
-                      <span>Late Penalty</span>
-                      <span>+Rs. {Number(studentData.late_penalty).toLocaleString()}</span>
+                      <span>{tl("Late Penalty")}</span>
+                      <span>{tl("+Rs.")}{' '}{Number(studentData.late_penalty).toLocaleString()}</span>
                     </div>
                   )}
                   {Number(studentData.previous_due || studentData.previous_dues || 0) > 0 && (
@@ -534,9 +545,8 @@ export function VoucherTileRenderer({
                         color: "#DC2626",
                       }}
                     >
-                      <span>Previous Due</span>
-                      <span>
-                        Rs. {Number(studentData.previous_due || studentData.previous_dues).toLocaleString()}
+                      <span>{tl("Previous Due")}</span>
+                      <span>{tl("Rs.")}{' '}{Number(studentData.previous_due || studentData.previous_dues).toLocaleString()}
                       </span>
                     </div>
                   )}
@@ -544,44 +554,44 @@ export function VoucherTileRenderer({
               )}
               {elem.element_type === "concession" && (
                 <span>
-                  <strong>Concession:</strong> -Rs. {Number(studentData.concession || 500).toLocaleString()}
+                  <strong>{tl("Concession:")}</strong>{' '}{tl("-Rs.")}{' '}{Number(studentData.concession || 500).toLocaleString()}
                 </span>
               )}
               {elem.element_type === "late_penalty" && (
                 <span>
-                  <strong>Late Penalty:</strong> +Rs. {Number(studentData.late_penalty || 250).toLocaleString()}
+                  <strong>{tl("Late Penalty:")}</strong>{' '}{tl("+Rs.")}{' '}{Number(studentData.late_penalty || 250).toLocaleString()}
                 </span>
               )}
               {elem.element_type === "previous_due" && (
                 <span>
-                  <strong>Previous Due:</strong> Rs.{" "}
+                  <strong>{tl("Previous Due:")}</strong>{' '}{tl("Rs.")}{" "}
                   {Number(studentData.previous_due || studentData.previous_dues || 1000).toLocaleString()}
                 </span>
               )}
               {elem.element_type === "receipt_number" && (
                 <span>
-                  <strong>Receipt #:</strong> {studentData.receipt_number || studentData.receipt_no || "REC-2026-XXXXXXXX-000125"}
+                  <strong>{tl("Receipt #:")}</strong> {studentData.receipt_number || studentData.receipt_no || tl("REC-2026-XXXXXXXX-000125")}
                 </span>
               )}
 
               {elem.element_type === "payment_date" && (
                 <span>
-                  <strong>Date:</strong> {studentData.payment_date || "25 Aug 2026"}
+                  <strong>{tl("Date:")}</strong> {studentData.payment_date || tl("25 Aug 2026")}
                 </span>
               )}
               {elem.element_type === "payment_time" && (
                 <span>
-                  <strong>Time:</strong> {studentData.payment_time || "10:30 AM"}
+                  <strong>{tl("Time:")}</strong> {studentData.payment_time || tl("10:30 AM")}
                 </span>
               )}
               {elem.element_type === "payment_method" && (
                 <span>
-                  <strong>Method:</strong> {studentData.payment_method || studentData.payment_mode || "Cash"}
+                  <strong>{tl("Method:")}</strong> {tl(String(studentData.payment_method || studentData.payment_mode || "Cash"))}
                 </span>
               )}
               {elem.element_type === "billing_month" && (
                 <span>
-                  <strong>Fee Month:</strong> {studentData.billing_month || studentData.fee_month || "August 2026"}
+                  <strong>{tl("Fee Month:")}</strong> {studentData.billing_month || studentData.fee_month || tl("August 2026")}
                 </span>
               )}
               {elem.element_type === "amount_paid" && (
@@ -593,8 +603,8 @@ export function VoucherTileRenderer({
                     alignItems: "center",
                   }}
                 >
-                  <strong>Amount Paid:</strong>
-                  <strong>Rs. {Number(studentData.amount_paid ?? (studentData.amount || 5000)).toLocaleString()}</strong>
+                  <strong>{tl("Amount Paid:")}</strong>
+                  <strong>{tl("Rs.")}{' '}{Number(studentData.amount_paid ?? (studentData.amount || 5000)).toLocaleString()}</strong>
                 </div>
               )}
               {elem.element_type === "previous_balance" && (
@@ -606,8 +616,8 @@ export function VoucherTileRenderer({
                     alignItems: "center",
                   }}
                 >
-                  <span>Previous Balance:</span>
-                  <span>Rs. {Number(studentData.previous_balance ?? (studentData.previous_due || studentData.previous_dues || 8000)).toLocaleString()}</span>
+                  <span>{tl("Previous Balance:")}</span>
+                  <span>{tl("Rs.")}{' '}{Number(studentData.previous_balance ?? (studentData.previous_due || studentData.previous_dues || 8000)).toLocaleString()}</span>
                 </div>
               )}
               {elem.element_type === "remaining_balance" && (
@@ -619,8 +629,8 @@ export function VoucherTileRenderer({
                     alignItems: "center",
                   }}
                 >
-                  <strong>Remaining Balance:</strong>
-                  <strong>Rs. {Number(studentData.remaining_balance ?? 3000).toLocaleString()}</strong>
+                  <strong>{tl("Remaining Balance:")}</strong>
+                  <strong>{tl("Rs.")}{' '}{Number(studentData.remaining_balance ?? 3000).toLocaleString()}</strong>
                 </div>
               )}
               {elem.element_type === "fee_heads" && (
@@ -643,26 +653,26 @@ export function VoucherTileRenderer({
                       justifyContent: "space-between",
                     }}
                   >
-                    <span>Allocated Fee Head</span>
-                    <span>Paid Portion</span>
+                    <span>{tl("Allocated Fee Head")}</span>
+                    <span>{tl("Paid Portion")}</span>
                   </div>
                   {Array.isArray(studentData.allocations) && studentData.allocations.length > 0 ? (
                     studentData.allocations.map((alloc: any, i: number) => (
                       <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "1px 4px" }}>
-                        <span>{alloc.head_name || "Tuition Fee"}</span>
-                        <span>Rs. {Number(alloc.amount_paid || alloc.amount || 0).toLocaleString()}</span>
+                        <span>{tl(String(alloc.head_name || "Tuition Fee"))}</span>
+                        <span>{tl("Rs.")}{' '}{Number(alloc.amount_paid || alloc.amount || 0).toLocaleString()}</span>
                       </div>
                     ))
                   ) : (
                     <>
                       <div style={{ display: "flex", justifyContent: "space-between", padding: "1px 4px" }}>
-                        <span>Tuition Fee</span>
-                        <span>Rs. {Number(studentData.tuition_fee || 5000).toLocaleString()}</span>
+                        <span>{tl("Tuition Fee")}</span>
+                        <span>{tl("Rs.")}{' '}{Number(studentData.tuition_fee || 5000).toLocaleString()}</span>
                       </div>
                       {Number(studentData.concession || 0) > 0 && (
                         <div style={{ display: "flex", justifyContent: "space-between", padding: "1px 4px", color: "#16A34A" }}>
-                          <span>Concession</span>
-                          <span>-Rs. {Number(studentData.concession).toLocaleString()}</span>
+                          <span>{tl("Concession")}</span>
+                          <span>{tl("-Rs.")}{' '}{Number(studentData.concession).toLocaleString()}</span>
                         </div>
                       )}
                     </>
@@ -678,24 +688,24 @@ export function VoucherTileRenderer({
                     alignItems: "center",
                   }}
                 >
-                  <strong>Total Net Payable:</strong>
-                  <strong>Rs. {Number(studentData.total_payable || 6750).toLocaleString()}</strong>
+                  <strong>{tl("Total Net Payable:")}</strong>
+                  <strong>{tl("Rs.")}{' '}{Number(studentData.total_payable || 6750).toLocaleString()}</strong>
                 </div>
               )}
               {elem.element_type === "footer" && (
                 <span style={{ whiteSpace: "pre-wrap", width: "100%" }}>
-                  {resolveVariableContent(
+                  {tl(resolveVariableContent(
                     style.custom_content || template?.footer_text || "Please retain for fee records.",
                     studentData,
                     profile
-                  )}
+                  ))}
                 </span>
               )}
               {elem.element_type === "custom_text" && (
                 <span style={{ whiteSpace: "pre-wrap", width: "100%" }}>
                   {style.custom_content !== undefined && style.custom_content !== ""
-                    ? resolveVariableContent(style.custom_content, studentData, profile)
-                    : elem.label || "Custom Text"}
+                    ? tl(resolveVariableContent(style.custom_content, studentData, profile))
+                    : tl(String(elem.label || "Custom Text"))}
                 </span>
               )}
               {elem.element_type === "table" && (() => {
@@ -753,7 +763,7 @@ export function VoucherTileRenderer({
                               const isCellItalic = !!cell.style?.is_italic;
                               const isCellUnderline = !!cell.style?.is_underline;
                               const rawContent = cell.content || "";
-                              const displayContent = resolveVariableContent(rawContent, studentData, profile);
+                              const displayContent = tl(resolveVariableContent(rawContent, studentData, profile));
                               const cellBorder = (bMode === "all" || bMode === "inner") ? borderCss : "none";
 
                               return (
@@ -799,144 +809,60 @@ export function VoucherTileRenderer({
                 );
               })()}
               {elem.element_type === "quantumai_footer" && (
-                <span style={{ whiteSpace: "pre-wrap", width: "100%", userSelect: "none" }}>
-                  Powered by QuantumAi | +92 314 1976210
-                </span>
+                <span style={{ whiteSpace: "pre-wrap", width: "100%", userSelect: "none" }}>{tl("Powered by QuantumAi | +92 314 1976210")}</span>
               )}
             </div>
 
 
-            {/* Resize Handles on Master Tile Selection */}
-            {isMasterTile && isSelected && selectedIds.length === 1 && !elem.is_locked && !isViewer && onElementMouseDown && (
+            {/* Resize Handles on Master Tile Selection.
+                Phase 3: 30px transparent hit area around the same
+                small visual square, Pointer Events + touch-action
+                none, so handles are usable by finger on phones. */}
+            {isMasterTile && isSelected && selectedIds.length === 1 && !elem.is_locked && !isViewer && onElementPointerDown && (
               <>
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "nw");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    top: "-4px",
-                    left: "-4px",
-                    width: "7px",
-                    height: "7px",
-                    backgroundColor: "#2563EB",
-                    cursor: "nw-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "ne");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    top: "-4px",
-                    right: "-4px",
-                    width: "7px",
-                    height: "7px",
-                    backgroundColor: "#2563EB",
-                    cursor: "ne-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "sw");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    bottom: "-4px",
-                    left: "-4px",
-                    width: "7px",
-                    height: "7px",
-                    backgroundColor: "#2563EB",
-                    cursor: "sw-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "se");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    bottom: "-4px",
-                    right: "-4px",
-                    width: "7px",
-                    height: "7px",
-                    backgroundColor: "#2563EB",
-                    cursor: "se-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "n");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    top: "-3px",
-                    left: "calc(50% - 3px)",
-                    width: "6px",
-                    height: "6px",
-                    backgroundColor: "#2563EB",
-                    cursor: "n-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "s");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    bottom: "-3px",
-                    left: "calc(50% - 3px)",
-                    width: "6px",
-                    height: "6px",
-                    backgroundColor: "#2563EB",
-                    cursor: "s-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "w");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    top: "calc(50% - 3px)",
-                    left: "-3px",
-                    width: "6px",
-                    height: "6px",
-                    backgroundColor: "#2563EB",
-                    cursor: "w-resize",
-                  }}
-                />
-                <div
-                  onMouseDown={(e) => {
-                    e.stopPropagation();
-                    onElementMouseDown(e, elem, "e");
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{
-                    position: "absolute",
-                    top: "calc(50% - 3px)",
-                    right: "-3px",
-                    width: "6px",
-                    height: "6px",
-                    backgroundColor: "#2563EB",
-                    cursor: "e-resize",
-                  }}
-                />
+                {([
+                  { id: "nw", cursor: "nw-resize", pos: { top: "-15px", left: "-15px" }, size: 7 },
+                  { id: "ne", cursor: "ne-resize", pos: { top: "-15px", right: "-15px" }, size: 7 },
+                  { id: "sw", cursor: "sw-resize", pos: { bottom: "-15px", left: "-15px" }, size: 7 },
+                  { id: "se", cursor: "se-resize", pos: { bottom: "-15px", right: "-15px" }, size: 7 },
+                  { id: "n", cursor: "n-resize", pos: { top: "-15px", left: "calc(50% - 15px)" }, size: 6 },
+                  { id: "s", cursor: "s-resize", pos: { bottom: "-15px", left: "calc(50% - 15px)" }, size: 6 },
+                  { id: "w", cursor: "w-resize", pos: { top: "calc(50% - 15px)", left: "-15px" }, size: 6 },
+                  { id: "e", cursor: "e-resize", pos: { top: "calc(50% - 15px)", right: "-15px" }, size: 6 },
+                ] as const).map((h) => (
+                  <div
+                    key={h.id}
+                    data-resize-handle={h.id}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      onElementPointerDown(e, elem, h.id);
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      position: "absolute",
+                      ...h.pos,
+                      width: "30px",
+                      height: "30px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: h.cursor,
+                      touchAction: "none",
+                      zIndex: 1000,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: `${h.size}px`,
+                        height: `${h.size}px`,
+                        backgroundColor: "#2563EB",
+                        border: "1px solid #FFFFFF",
+                        boxSizing: "border-box",
+                        pointerEvents: "none",
+                      }}
+                    />
+                  </div>
+                ))}
               </>
             )}
           </div>

@@ -1,4 +1,6 @@
+"use client";
 import React from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface TableProps {
   children: React.ReactNode;
@@ -57,13 +59,19 @@ export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({
   style,
   ...props
 }) => {
+  const { language } = useLanguage();
+  const trChildren = Array.isArray(children)
+    ? children.map((c) => (typeof c === "string" ? translateLabel(c, language) : c))
+    : typeof children === "string"
+      ? translateLabel(children, language)
+      : children;
   return (
     <th
       style={style}
       className={className}
       {...props}
     >
-      {children}
+      {trChildren}
     </th>
   );
 };

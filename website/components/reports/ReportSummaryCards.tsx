@@ -4,6 +4,7 @@ import React from "react";
 import { ReportSummaryMetrics } from "@/types/reports";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { DollarSign, CreditCard, TrendingUp, Layers, Percent } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ReportSummaryCardsProps {
   metrics: ReportSummaryMetrics | null;
@@ -14,6 +15,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
   metrics,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   if (isLoading) {
     return (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
@@ -56,8 +58,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Total Collections
-          </span>
+            {tl("Total Collections")} </span>
           <div
             style={{
               width: "32px",
@@ -77,8 +78,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
           <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#16A34A", letterSpacing: "-0.02em" }}>
             {metrics.formatted_total_collected}
           </div>
-          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Actual money collected in {metrics.period_label}
+          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>{tl("Actual money collected in")}{' '}{metrics.period_label}
           </div>
         </div>
       </div>
@@ -98,8 +98,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Recorded Receipts
-          </span>
+            {tl("Recorded Receipts")} </span>
           <div
             style={{
               width: "32px",
@@ -117,11 +116,10 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
         </div>
         <div style={{ marginTop: "0.5rem" }}>
           <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-text)", letterSpacing: "-0.02em" }}>
-            {metrics.total_payments_count} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>payments</span>
+            {metrics.total_payments_count} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>{tl("payments")}</span>
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Valid transactions (excluding reversals)
-          </div>
+            {tl("Valid transactions (excluding reversals)")} </div>
         </div>
       </div>
 
@@ -140,8 +138,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Average Transaction
-          </span>
+            {tl("Average Transaction")} </span>
           <div
             style={{
               width: "32px",
@@ -162,8 +159,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
             {metrics.formatted_average_payment}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Average collected per voucher receipt
-          </div>
+            {tl("Average collected per voucher receipt")} </div>
         </div>
       </div>
 
@@ -182,8 +178,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-            Collection Efficiency
-          </span>
+            {tl("Collection Efficiency")} </span>
           <div
             style={{
               width: "32px",
@@ -204,7 +199,7 @@ export const ReportSummaryCards: React.FC<ReportSummaryCardsProps> = ({
             {metrics.collection_rate_percentage}%
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Billed: {metrics.formatted_total_fees_generated}
+            {tl("Billed:")} {metrics.formatted_total_fees_generated}
           </div>
         </div>
       </div>

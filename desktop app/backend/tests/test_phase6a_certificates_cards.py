@@ -112,11 +112,14 @@ def world(client, db):
     resp = client.post("/api/v1/schools", headers=_headers(admin.username), json={
         "name": f"P6 School B {SUFFIX}", "slug": f"p6-school-b-{SUFFIX}",
         "plan": "Basic", "admin_name": "B Admin",
-        "admin_username": f"p6_b_admin_{SUFFIX}", "admin_pin": "5678"})
+        "admin_username": f"p6_b_admin_{SUFFIX}", "admin_pin": "567890"})
     assert resp.status_code == 201, resp.text
     school_b = resp.json()
     admin_b = db.query(User).filter(
         User.username == f"p6_b_admin_{SUFFIX}").first()
+    admin_b.must_change_pin = False  # first-login PIN change done
+    db.expire_on_commit = False
+    db.commit()
 
     s_a1 = _make_student(db, 1, "A1", "Class 1", "A")
     s_a2 = _make_student(db, 1, "A2", "Class 1", "A")

@@ -15,7 +15,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
   summary,
   isLoading = false,
 }) => {
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
   if (isLoading) {
     return (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
@@ -80,8 +80,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
             {summary.formatted_total_outstanding}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Reconciled across all active & inactive students
-          </div>
+            {tl("Reconciled across all active & inactive students")} </div>
         </div>
       </div>
 
@@ -119,11 +118,10 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
         </div>
         <div style={{ marginTop: "0.5rem" }}>
           <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-text)", letterSpacing: "-0.02em" }}>
-            {summary.students_with_dues_count} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>students</span>
+            {summary.students_with_dues_count} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>{tl("students")}</span>
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Accounts with unpaid or partial balances
-          </div>
+            {tl("Accounts with unpaid or partial balances")} </div>
         </div>
       </div>
 
@@ -164,7 +162,7 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
             {summary.formatted_previous_period_arrears}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            Current Month: {summary.formatted_current_period_outstanding}
+            {tl("Current Month:")} {summary.formatted_current_period_outstanding}
           </div>
         </div>
       </div>
@@ -203,11 +201,10 @@ export const DuesMetricCards: React.FC<DuesMetricCardsProps> = ({
         </div>
         <div style={{ marginTop: "0.5rem" }}>
           <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-text)", letterSpacing: "-0.02em" }}>
-            {summary.oldest_overdue_days} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>days</span>
+            {summary.oldest_overdue_days} <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-text-secondary)" }}>{tl("days")}</span>
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-            From original monthly voucher due date
-          </div>
+            {tl("From original monthly voucher due date")} </div>
         </div>
       </div>
     </div>

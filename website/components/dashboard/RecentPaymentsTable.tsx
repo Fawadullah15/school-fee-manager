@@ -21,7 +21,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
   error = null,
   onRetry,
 }) => {
-  const { t } = useLanguage();
+  const { t , tl, tlf } = useLanguage();
   return (
     <Card>
       <CardHeader
@@ -31,7 +31,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             <span>{t("recentPaymentLedger")}</span>
           </div>
         }
-        subtitle="Latest fee payment vouchers issued"
+        subtitle={tl("Latest fee payment vouchers issued")}
         action={
           error ? (
             <button
@@ -50,7 +50,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
             </button>
           ) : (
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-              {payments.length > 0 ? `Showing ${payments.length} transactions` : "Real-time ledger"}
+              {payments.length > 0 ? tlf("Showing {0} transactions", payments.length) : tl("Real-time ledger")}
             </span>
           )
         }
@@ -66,8 +66,7 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
           <div style={{ padding: "2rem", textAlign: "center", backgroundColor: "var(--color-error-light)" }}>
             <AlertCircle size={24} color="var(--color-error)" style={{ margin: "0 auto 0.5rem auto", display: "block" }} />
             <p style={{ fontSize: "0.875rem", color: "var(--color-error)", marginBottom: "0.75rem" }}>
-              Unable to load recent payments at this moment.
-            </p>
+              {tl("Unable to load recent payments at this moment.")} </p>
             {onRetry && (
               <button
                 onClick={onRetry}
@@ -77,25 +76,24 @@ export const RecentPaymentsTable: React.FC<RecentPaymentsTableProps> = ({
                   fontWeight: 600,
                 }}
               >
-                Try Again
-              </button>
+                {tl("Try Again")} </button>
             )}
           </div>
         ) : payments.length === 0 ? (
           <div style={{ padding: "2rem 1rem" }}>
             <EmptyState
               icon={<CreditCard size={24} />}
-              title="No payments recorded yet"
-              description="Fee collections and payment vouchers recorded by school staff will appear in this real-time ledger."
+              title={tl("No payments recorded yet")}
+              description={tl("Fee collections and payment vouchers recorded by school staff will appear in this real-time ledger.")}
             />
           </div>
         ) : (
           <Table>
             <Thead>
               <Tr>
-                <Th>Receipt #</Th>
+                <Th>{tl("Receipt #")}</Th>
                 <Th>{t("student")}</Th>
-                <Th>Admission #</Th>
+                <Th>{tl("Admission #")}</Th>
                 <Th>{t("date")}</Th>
                 <Th>{t("amountPaid")}</Th>
                 <Th>{t("status")}</Th>

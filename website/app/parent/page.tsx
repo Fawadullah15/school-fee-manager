@@ -26,18 +26,22 @@ import {
   RoleComingSoon, RoleEmpty, RoleHero, RoleLogin, RoleShell,
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
+import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
+import { mustChangePin } from "@/lib/pin-change";
 import { AttendanceCard, ResultsCard } from "@/components/roles/ResultAttendance";
 import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
+import ParentExamResults from "@/components/exams/ParentExamResults";
 
 const TABS = ["home", "fees", "attendance", "results", "homework", "leave", "notices", "notifications", "chat"];
 type T = ReturnType<typeof roleT>;
 
 export default function ParentPortalPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage , tl, tlf } = useLanguage();
   const t = roleT(language);
   const [demo] = useState(isDemoMode);
   const [tab, setTab] = useState(() => initialTab(TABS, "home"));
   const [token, setToken] = useState("");
+  const [mustPin, setMustPin] = useState(false);
   const [schoolName, setSchoolName] = useState("");
   const [parentName, setParentName] = useState("");
   const [form, setForm] = useState({ phone: "", pin: "", school_slug: "" });
@@ -157,10 +161,15 @@ export default function ParentPortalPage() {
     const saved = localStorage.getItem("sfm_parent_token") || "";
     if (saved) {
       setToken(saved);
+      portalFetch("/parent/me", saved)
+        .then((me: any) => setMustPin(mustChangePin(me)))
+        .catch(() => {});
       setSchoolName(localStorage.getItem("sfm_parent_school") || "");
       setParentName(localStorage.getItem("sfm_parent_name") || "");
       load(saved).catch(() => {
         localStorage.removeItem("sfm_parent_token");
+    // Logout returns to the clear chooser link.
+    window.location.href = "/login";
         setToken("");
         setLoading(false);
       });
@@ -188,13 +197,16 @@ export default function ParentPortalPage() {
         () => portalFetch<Rec>("/parent-portal/login", undefined, postBody(loginBody)),
       );
       localStorage.setItem("sfm_parent_token", data.access_token);
+      setMustPin(mustChangePin(data));
       localStorage.setItem("sfm_parent_school", data.school_name || "");
       localStorage.setItem("sfm_parent_name", data.parent_name || "");
       setToken(data.access_token);
       setSchoolName(data.school_name || "");
       setParentName(data.parent_name || "");
-      setLoading(true);
-      await load(data.access_token);
+      if (!mustChangePin(data)) {
+        setLoading(true);
+        await load(data.access_token);
+      }
     } catch (err: any) {
       setError(err?.message || t("somethingWrong"));
     }
@@ -202,7 +214,13 @@ export default function ParentPortalPage() {
   };
 
   const logout = () => {
+    // Revoke the token on the server first so a copied token stops
+    // working at sign-out, then clear the local copy.
+    if (token && !demo) {
+      portalFetch("/parent/logout", token, { method: "POST" }).catch(() => {});
+    }
     localStorage.removeItem("sfm_parent_token");
+    setMustPin(false);
     setToken(""); setChildren([]); setNotices([]); setDetail(null);
     setHomework([]); setLeave([]);
   };
@@ -216,6 +234,25 @@ export default function ParentPortalPage() {
           h.class_name === child.class_name,
       )
     : homework;
+
+  if (token && mustPin && !demo) {
+    return (
+      <ChangePinScreen
+        endpoint="/parent/change-pin"
+        token={token}
+        onDone={(data) => {
+          if (data?.access_token) {
+            localStorage.setItem("sfm_parent_token", data.access_token);
+            setToken(data.access_token);
+          }
+          setMustPin(false);
+          setLoading(true);
+          load(data?.access_token || token).catch(() => setLoading(false));
+        }}
+        onLogout={logout}
+      />
+    );
+  }
 
   if (!token) {
     return (
@@ -232,7 +269,7 @@ export default function ParentPortalPage() {
         <label className="role-field">
           {t("mobileNumber")}
           <input className="role-input" inputMode="tel" autoComplete="tel" required
-            placeholder="03xx xxxxxxx" value={form.phone}
+            placeholder={tl("03xx xxxxxxx")} value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </label>
         <label className="role-field">
@@ -271,7 +308,7 @@ export default function ParentPortalPage() {
       onTabChange={setTab}
       onSignOut={logout}
     >
-      {error && <div className="role-alert role-alert--error" role="alert">{error}</div>}
+      {error && <div className="role-alert role-alert--error" role="alert">{tl(String(error ?? ""))}</div>}
       {loading ? (
         <>
           <RoleSkeleton lines={3} />
@@ -337,15 +374,20 @@ export default function ParentPortalPage() {
             <FeesTab child={child} detail={detail} schoolName={schoolName} t={t} />
           )}
           {tab === "attendance" && <AttendanceCard attendance={attendance} t={t} />}
-          {tab === "results" &&
-            (results === null ? (
-              <section className="role-card">
-                <h2>{t("childResults")}</h2>
-                <RoleComingSoon icon={Award} />
-              </section>
-            ) : (
-              <ResultsCard results={results} t={t} />
-            ))}
+          {tab === "results" && (
+            <>
+              {results === null ? (
+                <section className="role-card">
+                  <h2>{t("childResults")}</h2>
+                  <RoleComingSoon icon={Award} />
+                </section>
+              ) : (
+                <ResultsCard results={results} t={t} />
+              )}
+              <ParentExamResults token={token} demo={demo}
+                childId={child?.student_id ?? childId} childName={child?.name} />
+            </>
+          )}
           {tab === "homework" && (
             <section className="role-card">
               <h2>{t("childHomework")}{child ? ` — ${child.name}` : ""}</h2>
@@ -392,6 +434,7 @@ function FeesTab({
 }: {
   child: Rec; detail: Rec | null; schoolName: string; t: T;
 }) {
+  const { tl, tlf } = useLanguage();
   const fees: Rec[] = detail?.fees || [];
   const payments: Rec[] = detail?.payments || [];
   const balance = Number(detail?.child?.balance ?? child.balance ?? 0);
@@ -404,13 +447,13 @@ function FeesTab({
         <div className="role-voucher">
           <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
             <div>
-              <strong>{schoolName || "School Fee Manager"}</strong>
+              <strong>{schoolName || tl("School Fee Manager")}</strong>
               <div className="role-row-sub">
                 {child.name} · {child.class_name}{child.section ? ` (${child.section})` : ""}
                 {child.student_code ? ` · ${child.student_code}` : ""}
               </div>
             </div>
-            <StatusChip status={balance > 0 ? "Unpaid" : "Paid"} />
+            <StatusChip status={balance > 0 ? tl("Unpaid") : tl("Paid")} />
           </div>
           <div className="role-voucher-amount" style={{ margin: ".8rem 0" }}>{rs(balance)}</div>
           <div className="role-kv">
@@ -470,7 +513,7 @@ function FeesTab({
               <div className="role-row-main">
                 <div className="role-row-title">{t("receipt")} {p.receipt_number}</div>
                 <div className="role-row-sub">
-                  {fmtDate(p.payment_date)} · {p.payment_method}
+                  {fmtDate(p.payment_date)} · {tl(String(p.payment_method ?? ""))}
                   {p.is_reversed ? ` · (${t("reversed")})` : ""}
                 </div>
               </div>
@@ -626,8 +669,14 @@ function ChatTab({ token, demo, t, childId }: { token: string; demo: boolean; t:
       setMessages(
         await roleCall(async () => {
           const threads = asList(await portalFetch("/parent/chat/threads", token));
+          // One conversation per child: show only the selected
+          // child's thread (or the general thread when no child is
+          // selected), never every child's messages merged together.
+          const mine = threads.filter((th) =>
+            childId ? Number(th.student_id) === Number(childId)
+                    : !th.student_id);
           const perThread = await Promise.all(
-            threads.map(async (th) =>
+            mine.map(async (th) =>
               asList(await portalFetch(`/parent/chat/threads/${th.id}/messages`, token))),
           );
           return perThread.flat()
@@ -638,7 +687,7 @@ function ChatTab({ token, demo, t, childId }: { token: string; demo: boolean; t:
     } catch {
       setMessages(null);
     }
-  }, [demo, token]);
+  }, [demo, token, childId]);
 
   useEffect(() => {
     loadChat();

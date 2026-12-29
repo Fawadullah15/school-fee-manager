@@ -6,7 +6,7 @@
  * rest of the app. PDF/HTML print endpoints are fetched as blobs with
  * the auth header and opened in a new tab.
  */
-import { fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
+import { currentPdfLang, fetchFromApi, fetchWithTimeout, getApiBaseUrl, getAuthToken } from "@/lib/api";
 
 export type CertificateType =
   | "character" | "bonafide" | "leaving" | "merit" | "custom";
@@ -225,7 +225,7 @@ export async function verifyCertificate(
 }
 
 export async function openCertificatePdf(id: number): Promise<void> {
-  return openPrintFile(`/certificates/${id}.pdf`);
+  return openPrintFile(`/certificates/${id}.pdf?lang=${currentPdfLang()}`);
 }
 
 // --- ID cards --------------------------------------------------------------
@@ -264,14 +264,15 @@ export async function openIdCardsBulkPdf(
   payload: Record<string, any>,
 ): Promise<void> {
   return openPrintFile("/id-cards/bulk-print.pdf", {
-    method: "POST", body: JSON.stringify(payload),
+    method: "POST",
+    body: JSON.stringify({ lang: currentPdfLang(), ...payload }),
   });
 }
 
 export async function openIdCardsSheetHtml(
   params: Record<string, any> = {},
 ): Promise<void> {
-  return openPrintFile(`/id-cards/print-sheet.html${qs(params)}`);
+  return openPrintFile(`/id-cards/print-sheet.html${qs({ lang: currentPdfLang(), ...params })}`);
 }
 
 // --- Admit cards -----------------------------------------------------------
@@ -294,11 +295,11 @@ export async function getAdmitCards(
 export async function openAdmitCardsPdf(
   params: Record<string, any>,
 ): Promise<void> {
-  return openPrintFile(`/admit-cards/print.pdf${qs(params)}`);
+  return openPrintFile(`/admit-cards/print.pdf${qs({ lang: currentPdfLang(), ...params })}`);
 }
 
 export async function openAdmitCardsSheetHtml(
   params: Record<string, any>,
 ): Promise<void> {
-  return openPrintFile(`/admit-cards/print-sheet.html${qs(params)}`);
+  return openPrintFile(`/admit-cards/print-sheet.html${qs({ lang: currentPdfLang(), ...params })}`);
 }

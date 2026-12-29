@@ -44,6 +44,32 @@ export function formatDate(dateInput: string | Date | null | undefined): string 
 }
 
 /**
+ * Date for print documents in the active language. Urdu mode uses
+ * an Urdu month name with Latin digits ("20 دسمبر 2026") so the
+ * RTL line does not bidi-reorder an English "20 Dec 2026" into
+ * "Dec 2026 20". Unparseable values pass through unchanged (the
+ * caller wraps them in <bdi> so their order is preserved).
+ */
+export function formatPrintDate(
+  dateInput: string | Date | null | undefined,
+  language: "en" | "ur"
+): string {
+  if (!dateInput) return "—";
+  const dateObj = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (isNaN(dateObj.getTime())) return String(dateInput);
+  if (language !== "ur") return String(dateInput);
+  try {
+    return new Intl.DateTimeFormat("ur-PK-u-nu-latn", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(dateObj);
+  } catch {
+    return String(dateInput);
+  }
+}
+
+/**
  * Format any ISO UTC or datetime string into the user's Windows local system timezone
  * in 12-hour format with AM/PM (e.g., "18 Aug 2026, 7:35 PM" or "19 Aug 2026, 10:32 AM").
  */

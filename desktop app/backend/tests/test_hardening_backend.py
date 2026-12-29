@@ -394,3 +394,54 @@ def test_migration_016_is_single_head():
     assert "016_idempotency" in ancestry
     rev = script.get_revision("016_idempotency")
     assert rev.down_revision == "015_theme_tokens"
+
+
+def test_drop_global_unique_postgres_skips_constraint_backed_index(monkeypatch):
+    # Regression (Postgres drill): 019/020 _drop_global_unique must
+    # not DROP INDEX a constraint-backed unique index on Postgres
+    # (DependentObjectsStillExist); DROP CONSTRAINT handles it.
+    # A plain unique index is still dropped. SQLite unchanged.
+    import importlib.util
+    from types import SimpleNamespace
+
+    backend_dir = Path(__file__).resolve().parent.parent
+    for fname in ("019_finalize_client_ready.py",
+                  "020_finalize_phase2.py"):
+        path = backend_dir / "alembic" / "versions" / fname
+        spec = importlib.util.spec_from_file_location(fname[:-3], path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        dropped, executed = [], []
+        monkeypatch.setattr(mod.op, "drop_index",
+                            lambda name, table_name=None:
+                            dropped.append(name))
+        monkeypatch.setattr(mod.op, "execute",
+                            lambda sql: executed.append(str(sql)))
+
+        class FakeInspector:
+            def get_table_names(self):
+                return ["admission_applications"]
+
+            def get_indexes(self, table):
+                return [
+                    {"name": "uq_admission_reference", "unique": True,
+                     "column_names": ["reference_code"]},
+                    {"name": "ix_plain_unique", "unique": True,
+                     "column_names": ["reference_code"]},
+                ]
+
+            def get_unique_constraints(self, table):
+                return [{"name": "uq_admission_reference",
+                         "column_names": ["reference_code"]}]
+
+        monkeypatch.setattr(mod.sa, "inspect",
+                            lambda bind: FakeInspector())
+        bind = SimpleNamespace(
+            dialect=SimpleNamespace(name="postgresql"))
+        mod._drop_global_unique(bind, "admission_applications",
+                                "reference_code")
+        assert dropped == ["ix_plain_unique"], fname
+        assert executed == [
+            'ALTER TABLE "admission_applications" '
+            'DROP CONSTRAINT IF EXISTS "uq_admission_reference"'], fname

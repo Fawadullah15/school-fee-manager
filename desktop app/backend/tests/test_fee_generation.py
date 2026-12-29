@@ -111,12 +111,12 @@ def test_duplicate_generation_idempotency():
 def test_concession_application_in_monthly_fee():
     # 1. Create Student in Class 7
     student_payload = {
-        "student_id": "ST-CONC-002",
+        "student_id": f"ST-CONC-{__import__('uuid').uuid4().hex[:8]}",
         "first_name": "Zahid",
         "last_name": "Hussain",
         "father_name": "Hussain Shah",
         "guardian_phone": "03001235555",
-        "class_name": "Class 7",
+        "class_name": "Grade 7-ConcessionTest",
         "admission_date": "2026-08-01",
         "monthly_fee": 5000.0,
         "discount": 0.0,
@@ -133,8 +133,8 @@ def test_concession_application_in_monthly_fee():
     struct_res = client.post(
         "/api/v1/fee-structures",
         json={
-            "class_name": "Class 7",
-            "name": "Class 7 Schedule",
+            "class_name": "Grade 7-ConcessionTest",
+            "name": "Concession Test Schedule",
             "effective_from": "2026-08-01",
             "items": [{"fee_head_id": tuition_head["id"], "amount": 5000.0}],
         },
@@ -158,7 +158,7 @@ def test_concession_application_in_monthly_fee():
     # 4. Generate September 2026 Fee for Class 7
     gen_res = client.post(
         "/api/v1/fee-generation/generate",
-        json={"billing_year": 2026, "billing_month": 9, "class_name": "Class 7"},
+        json={"billing_year": 2026, "billing_month": 9, "class_name": "Grade 7-ConcessionTest"},
     )
     assert gen_res.status_code == 201
     data = gen_res.json()

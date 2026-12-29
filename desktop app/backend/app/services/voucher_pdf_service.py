@@ -33,6 +33,7 @@ from backend.app.models.student import Student
 from backend.app.models.monthly_fee import MonthlyFee
 from backend.app.models.payment import Payment
 from backend.app.services.school_profile_service import SchoolProfileService
+from backend.app.services import pdf_i18n
 from backend.app.services.fee_generation_service import fee_generation_service
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,7 @@ class VoucherPDFService:
         db: Session,
         student_id: int,
         billing_month: Optional[str] = None,
+        lang: str = "en",
     ) -> Dict[str, Any]:
         """
         Assembles authoritative student and fee records, generates a standard A4 fee voucher PDF,
@@ -228,34 +230,39 @@ class VoucherPDFService:
                 fontName="Helvetica-Bold",
             )
 
+            def P(text, style):
+
+                return pdf_i18n.paragraph(text, style, lang)
+
+
             story = []
 
             # ── Header ──
-            story.append(Paragraph(school_name, title_style))
+            story.append(P(school_name, title_style))
             if school_address or school_phone:
                 contact_line = " • ".join(filter(None, [school_address, f"Tel: {school_phone}" if school_phone else ""]))
                 story.append(Spacer(1, 3))
-                story.append(Paragraph(contact_line, sub_title_style))
+                story.append(P(contact_line, sub_title_style))
 
             story.append(Spacer(1, 10))
             story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CBD5E1"), spaceAfter=10))
 
             # ── Title & Meta ──
-            story.append(Paragraph("STUDENT FEE VOUCHER", doc_title_style))
+            story.append(P("STUDENT FEE VOUCHER", doc_title_style))
             story.append(Spacer(1, 8))
 
             meta_data = [
                 [
-                    Paragraph("VOUCHER NO:", label_style),
-                    Paragraph(voucher_number, val_bold),
-                    Paragraph("DATE ISSUED:", label_style),
-                    Paragraph(generation_date_str, val_style),
+                    P("VOUCHER NO:", label_style),
+                    P(voucher_number, val_bold),
+                    P("DATE ISSUED:", label_style),
+                    P(generation_date_str, val_style),
                 ],
                 [
-                    Paragraph("BILLING PERIOD:", label_style),
-                    Paragraph(target_month_label, val_bold),
-                    Paragraph("GUARDIAN CONTACT:", label_style),
-                    Paragraph(student.guardian_phone or "N/A", val_style),
+                    P("BILLING PERIOD:", label_style),
+                    P(target_month_label, val_bold),
+                    P("GUARDIAN CONTACT:", label_style),
+                    P(student.guardian_phone or "N/A", val_style),
                 ],
             ]
 
@@ -276,16 +283,16 @@ class VoucherPDFService:
             class_section = f"{student.class_name} - {student.section}" if student.section else student.class_name
             student_box_data = [
                 [
-                    Paragraph("STUDENT NAME", label_style),
-                    Paragraph(student.full_name, val_bold),
-                    Paragraph("ADMISSION ID", label_style),
-                    Paragraph(student.student_id, val_bold),
+                    P("STUDENT NAME", label_style),
+                    P(student.full_name, val_bold),
+                    P("ADMISSION ID", label_style),
+                    P(student.student_id, val_bold),
                 ],
                 [
-                    Paragraph("FATHER / GUARDIAN", label_style),
-                    Paragraph(student.father_name or "N/A", val_style),
-                    Paragraph("CLASS / GRADE", label_style),
-                    Paragraph(class_section, val_style),
+                    P("FATHER / GUARDIAN", label_style),
+                    P(student.father_name or "N/A", val_style),
+                    P("CLASS / GRADE", label_style),
+                    P(class_section, val_style),
                 ],
             ]
 
@@ -307,62 +314,62 @@ class VoucherPDFService:
             # ── Fee Breakdown Table ──
             fee_rows = [
                 [
-                    Paragraph("DESCRIPTION", label_style),
-                    Paragraph("BILLING PERIOD", label_style),
-                    Paragraph("AMOUNT DUE", ParagraphStyle("R_Label", parent=label_style, alignment=2)),
+                    P("DESCRIPTION", label_style),
+                    P("BILLING PERIOD", label_style),
+                    P("AMOUNT DUE", ParagraphStyle("R_Label", parent=label_style, alignment=2)),
                 ],
                 [
-                    Paragraph("Monthly Fee", val_style),
-                    Paragraph(target_month_label, val_style),
-                    Paragraph(f"{currency_symbol} {monthly_fee_val:,.2f}", ParagraphStyle("R_Val", parent=val_style, alignment=2)),
+                    P("Monthly Fee", val_style),
+                    P(target_month_label, val_style),
+                    P(f"{currency_symbol} {monthly_fee_val:,.2f}", ParagraphStyle("R_Val", parent=val_style, alignment=2)),
                 ],
             ]
 
             # Late Penalty Line (rendered separately)
             if is_waived:
                 fee_rows.append([
-                    Paragraph("Late Penalty", val_style),
-                    Paragraph("Waived", ParagraphStyle("WaivedLabel", parent=val_style, textColor=colors.HexColor("#059669"))),
-                    Paragraph(f"{currency_symbol} 0.00 (Waived {currency_symbol} {waived_late_fee_val:,.2f})", ParagraphStyle("R_Val_Waived", parent=val_style, alignment=2, textColor=colors.HexColor("#059669"))),
+                    P("Late Penalty", val_style),
+                    P("Waived", ParagraphStyle("WaivedLabel", parent=val_style, textColor=colors.HexColor("#059669"))),
+                    P(f"{currency_symbol} 0.00 (Waived {currency_symbol} {waived_late_fee_val:,.2f})", ParagraphStyle("R_Val_Waived", parent=val_style, alignment=2, textColor=colors.HexColor("#059669"))),
                 ])
             elif late_penalty_val > 0:
                 fee_rows.append([
-                    Paragraph("Late Penalty", val_style),
-                    Paragraph("Overdue Surcharge", ParagraphStyle("LateLabel", parent=val_style, textColor=colors.HexColor("#B91C1C"))),
-                    Paragraph(f"{currency_symbol} {late_penalty_val:,.2f}", ParagraphStyle("R_Val_Late", parent=val_style, alignment=2, textColor=colors.HexColor("#B91C1C"), fontName="Helvetica-Bold")),
+                    P("Late Penalty", val_style),
+                    P("Overdue Surcharge", ParagraphStyle("LateLabel", parent=val_style, textColor=colors.HexColor("#B91C1C"))),
+                    P(f"{currency_symbol} {late_penalty_val:,.2f}", ParagraphStyle("R_Val_Late", parent=val_style, alignment=2, textColor=colors.HexColor("#B91C1C"), fontName="Helvetica-Bold")),
                 ])
             else:
                 fee_rows.append([
-                    Paragraph("Late Penalty", val_style),
-                    Paragraph("—", val_style),
-                    Paragraph(f"{currency_symbol} 0.00", ParagraphStyle("R_Val", parent=val_style, alignment=2)),
+                    P("Late Penalty", val_style),
+                    P("—", val_style),
+                    P(f"{currency_symbol} 0.00", ParagraphStyle("R_Val", parent=val_style, alignment=2)),
                 ])
 
             # Previous Due Line (rendered separately)
             if previous_due_val > 0:
                 fee_rows.append([
-                    Paragraph("Previous Due", val_style),
-                    Paragraph("Prior Unpaid Arrears", val_style),
-                    Paragraph(f"{currency_symbol} {previous_due_val:,.2f}", ParagraphStyle("R_Val_Arr", parent=val_style, alignment=2, textColor=colors.HexColor("#B91C1C"))),
+                    P("Previous Due", val_style),
+                    P("Prior Unpaid Arrears", val_style),
+                    P(f"{currency_symbol} {previous_due_val:,.2f}", ParagraphStyle("R_Val_Arr", parent=val_style, alignment=2, textColor=colors.HexColor("#B91C1C"))),
                 ])
 
             fee_rows.append([
-                Paragraph("Total Payable", val_bold),
-                Paragraph("—", val_style),
-                Paragraph(f"{currency_symbol} {total_target_fee:,.2f}", ParagraphStyle("R_Val_B", parent=val_bold, alignment=2)),
+                P("Total Payable", val_bold),
+                P("—", val_style),
+                P(f"{currency_symbol} {total_target_fee:,.2f}", ParagraphStyle("R_Val_B", parent=val_bold, alignment=2)),
             ])
 
             if total_paid > 0:
                 fee_rows.append([
-                    Paragraph("Total Amount Paid", val_style),
-                    Paragraph("—", val_style),
-                    Paragraph(f"- {currency_symbol} {total_paid:,.2f}", ParagraphStyle("R_Val_Paid", parent=val_style, alignment=2, textColor=colors.HexColor("#059669"))),
+                    P("Total Amount Paid", val_style),
+                    P("—", val_style),
+                    P(f"- {currency_symbol} {total_paid:,.2f}", ParagraphStyle("R_Val_Paid", parent=val_style, alignment=2, textColor=colors.HexColor("#059669"))),
                 ])
 
             fee_rows.append([
-                Paragraph("NET OUTSTANDING BALANCE", ParagraphStyle("NetLabel", parent=val_bold, fontSize=10, textColor=colors.HexColor("#B91C1C"))),
-                Paragraph("PAYABLE", ParagraphStyle("Payable", parent=val_bold, fontSize=9, textColor=colors.HexColor("#B91C1C"))),
-                Paragraph(f"{currency_symbol} {remaining_amount:,.2f}", ParagraphStyle("R_Net", parent=val_bold, fontSize=11, alignment=2, textColor=colors.HexColor("#B91C1C"))),
+                P("NET OUTSTANDING BALANCE", ParagraphStyle("NetLabel", parent=val_bold, fontSize=10, textColor=colors.HexColor("#B91C1C"))),
+                P("PAYABLE", ParagraphStyle("Payable", parent=val_bold, fontSize=9, textColor=colors.HexColor("#B91C1C"))),
+                P(f"{currency_symbol} {remaining_amount:,.2f}", ParagraphStyle("R_Net", parent=val_bold, fontSize=11, alignment=2, textColor=colors.HexColor("#B91C1C"))),
             ])
 
             fee_table = Table(fee_rows, colWidths=[240, 140, 140])
@@ -386,8 +393,8 @@ class VoucherPDFService:
             # ── Signatures & Instructions ──
             sig_data = [
                 [
-                    Paragraph("____________________________<br/>Accounts Officer / Cashier", val_style),
-                    Paragraph("____________________________<br/>Parent / Depositor Signature", ParagraphStyle("SigR", parent=val_style, alignment=2)),
+                    P("____________________________<br/>Accounts Officer / Cashier", val_style),
+                    P("____________________________<br/>Parent / Depositor Signature", ParagraphStyle("SigR", parent=val_style, alignment=2)),
                 ]
             ]
             sig_table = Table(sig_data, colWidths=[260, 260])
@@ -403,7 +410,7 @@ class VoucherPDFService:
 
             # ── Footer Notice ──
             story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#E2E8F0"), spaceAfter=6))
-            story.append(Paragraph(receipt_footer, sub_title_style))
+            story.append(P(receipt_footer, sub_title_style))
 
             # Build Document
             doc.build(story)

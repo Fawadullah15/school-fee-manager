@@ -15,6 +15,7 @@ import {
   Coins,
   FileCheck,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface GenerationPreviewCardProps {
   preview: FeeGenerationPreviewResponse;
@@ -29,6 +30,7 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
   onCancel,
   isGenerating = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   const hasExceptions = preview.exceptions.length > 0;
   const canGenerate = preview.to_generate > 0;
 
@@ -40,15 +42,15 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <FileCheck size={20} color="var(--color-primary)" />
               <span style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)" }}>
-                Generation Preview: {preview.billing_period}
+                {tl("Generation Preview:")} {preview.billing_period}
               </span>
             </div>
             <Badge variant="info">
-              Target: {preview.target_class}
+              {tl("Target:")} {preview.target_class}
             </Badge>
           </div>
         }
-        subtitle="Review the prospective voucher counts and financial totals before committing records to the ledger."
+        subtitle={tl("Review the prospective voucher counts and financial totals before committing records to the ledger.")}
       />
 
       <CardBody>
@@ -85,8 +87,7 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
               </div>
               <div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", fontWeight: 500 }}>
-                  Eligible Students
-                </div>
+                  {tl("Eligible Students")} </div>
                 <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)" }}>
                   {preview.students_eligible}
                 </div>
@@ -121,11 +122,9 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
               </div>
               <div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", fontWeight: 500 }}>
-                  Already Generated
-                </div>
+                  {tl("Already Generated")} </div>
                 <div style={{ fontSize: "1.25rem", fontWeight: 700, color: preview.already_generated > 0 ? "#D97706" : "var(--color-text)" }}>
-                  {preview.already_generated} (Skipped)
-                </div>
+                  {preview.already_generated}  {tl("(Skipped)")} </div>
               </div>
             </div>
 
@@ -157,11 +156,9 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
               </div>
               <div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-primary)", fontWeight: 600 }}>
-                  To Generate Now
-                </div>
+                  {tl("To Generate Now")} </div>
                 <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-primary)" }}>
-                  {preview.to_generate} Vouchers
-                </div>
+                  {preview.to_generate}  {tl("Vouchers")} </div>
               </div>
             </div>
 
@@ -181,38 +178,31 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
           >
             <div>
               <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Estimated Current Charges:
-              </span>
+                {tl("Estimated Current Charges:")} </span>
               <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginTop: "0.25rem" }}>
                 {preview.formatted_estimated_current}
               </div>
               <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                Itemized fee heads minus concessions
-              </span>
+                {tl("Itemized fee heads minus concessions")} </span>
             </div>
 
             <div>
               <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Estimated Previous Arrears:
-              </span>
+                {tl("Estimated Previous Arrears:")} </span>
               <div style={{ fontSize: "1.25rem", fontWeight: 700, color: preview.estimated_arrears_amount > 0 ? "var(--color-error)" : "var(--color-text)", marginTop: "0.25rem" }}>
                 {preview.formatted_estimated_arrears}
               </div>
               <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                Carried forward from unpaid previous months
-              </span>
+                {tl("Carried forward from unpaid previous months")} </span>
             </div>
 
             <div style={{ borderLeft: "2px solid var(--color-border)", paddingLeft: "1.25rem" }}>
               <span style={{ fontSize: "0.75rem", color: "var(--color-primary)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700 }}>
-                Total Estimated Payable:
-              </span>
+                {tl("Total Estimated Payable:")} </span>
               <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-primary)", marginTop: "0.25rem" }}>
                 {preview.formatted_estimated_total}
               </div>
-              <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                Net total across all {preview.to_generate} vouchers
-              </span>
+              <span style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>{tl("Net total across all")}{' '}{preview.to_generate}  {tl("vouchers")} </span>
             </div>
           </div>
 
@@ -229,12 +219,10 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#DC2626", marginBottom: "0.5rem" }}>
                 <AlertTriangle size={16} />
                 <strong style={{ fontSize: "0.875rem" }}>
-                  {preview.exceptions.length} Student Exception{preview.exceptions.length > 1 ? "s" : ""} Flagged
-                </strong>
+                  {preview.exceptions.length}  {tl("Student Exception")}{preview.exceptions.length > 1 ? "s" : ""}  {tl("Flagged")} </strong>
               </div>
               <p style={{ fontSize: "0.78125rem", color: "#7F1D1D", margin: 0, marginBottom: "0.75rem" }}>
-                These students will not receive vouchers because their class does not have an active fee schedule for this period. You can configure fee structures in the Fees section.
-              </p>
+                {tl("These students will not receive vouchers because their class does not have an active fee schedule for this period. You can configure fee structures in the Fees section.")} </p>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", maxHeight: "140px", overflowY: "auto" }}>
                 {preview.exceptions.map((exc) => (
@@ -271,8 +259,7 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
             }}
           >
             <Button variant="outline" size="md" onClick={onCancel} disabled={isGenerating}>
-              Cancel / Close Preview
-            </Button>
+              {tl("Cancel / Close Preview")} </Button>
 
             <Button
               variant="primary"
@@ -283,8 +270,8 @@ export const GenerationPreviewCard: React.FC<GenerationPreviewCardProps> = ({
               isLoading={isGenerating}
             >
               {canGenerate
-                ? `Generate ${preview.to_generate} Monthly Fee Vouchers`
-                : "All Students Already Generated"}
+                ? tlf("Generate {0} Monthly Fee Vouchers", preview.to_generate)
+                : tl("All Students Already Generated")}
             </Button>
           </div>
 

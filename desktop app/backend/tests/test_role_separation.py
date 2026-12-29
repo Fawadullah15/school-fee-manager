@@ -183,13 +183,25 @@ def _portal_tokens(client, world):
     pcred = _gen(client, world, "parent", world["student_id"],
                  create_parent_for_student=True)
     tokens = {}
+    # Issued PINs force a first-login change (Phase 2): do it for real.
     for kind, cred in (("teacher", tcred), ("student", scred)):
         r = client.post(f"/api/v1/{kind}/login",
                         json={"username": cred["username"], "pin": cred["pin"]})
         assert r.status_code == 200, r.text
+        assert r.json()["must_change_pin"] is True
+        r = client.post(f"/api/v1/{kind}/change-pin",
+                        headers=_th(r.json()["access_token"]),
+                        json={"current_pin": cred["pin"],
+                              "new_pin": "112233", "confirm_pin": "112233"})
+        assert r.status_code == 200, r.text
         tokens[kind] = r.json()["access_token"]
     r = client.post("/api/v1/parent/login",
                     json={"phone": pcred["username"], "pin": pcred["pin"]})
+    assert r.status_code == 200, r.text
+    r = client.post("/api/v1/parent/change-pin",
+                    headers=_th(r.json()["access_token"]),
+                    json={"current_pin": pcred["pin"],
+                          "new_pin": "112233", "confirm_pin": "112233"})
     assert r.status_code == 200, r.text
     tokens["parent"] = r.json()["access_token"]
     world["tokens"] = tokens
@@ -530,6 +542,12 @@ def test_admission_chain_credentials_welcome_voucher(client, world, db):
     # Issued credentials actually sign in; parent sees only this child.
     r = client.post("/api/v1/parent/login", json={
         "phone": _ADM_PHONE, "pin": body["credentials"]["parent"]["pin"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["must_change_pin"] is True
+    r = client.post("/api/v1/parent/change-pin",
+                    headers=_th(r.json()["access_token"]),
+                    json={"current_pin": body["credentials"]["parent"]["pin"],
+                          "new_pin": "112233", "confirm_pin": "112233"})
     assert r.status_code == 200, r.text
     ph = _th(r.json()["access_token"])
     children = client.get("/api/v1/parent/children", headers=ph).json()

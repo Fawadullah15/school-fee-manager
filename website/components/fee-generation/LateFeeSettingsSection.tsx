@@ -11,8 +11,10 @@ import { useAuth } from "@/lib/auth-context";
 import { getLateFeeSettings, updateLateFeeSettings } from "@/lib/api";
 import { LateFeeSettings } from "@/types/monthly_fee";
 import { AlertCircle, CheckCircle2, ShieldAlert, Save, Clock } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export const LateFeeSettingsSection: React.FC = () => {
+  const { tl , tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error: toastError, warning } = useToast();
 
@@ -34,12 +36,12 @@ export const LateFeeSettingsSection: React.FC = () => {
       setIsLoading(true);
       const res = await getLateFeeSettings();
       setIsEnabled(res.is_enabled);
-      setPenaltyType(res.penalty_type || "Fixed");
+      setPenaltyType(res.penalty_type || tl("Fixed"));
       setPenaltyValue(String(res.penalty_value ?? 500));
-      setFrequency(res.frequency || "Monthly");
+      setFrequency(res.frequency || tl("Monthly"));
       setApplyAfterDays(String(res.apply_after_days ?? 0));
     } catch (err: any) {
-      console.error("Failed to load late fee settings:", err);
+      console.error(tl("Failed to load late fee settings:"), err);
     } finally {
       setIsLoading(false);
     }
@@ -50,12 +52,12 @@ export const LateFeeSettingsSection: React.FC = () => {
 
     const numVal = parseFloat(penaltyValue);
     if (isNaN(numVal) || numVal < 0) {
-      warning("Invalid Value", "Please enter a valid non-negative penalty value.");
+      warning(tl("Invalid Value"), tl("Please enter a valid non-negative penalty value."));
       return;
     }
 
     if (penaltyType === "Percentage" && numVal > 100) {
-      warning("Invalid Percentage", "Penalty percentage cannot exceed 100%.");
+      warning(tl("Invalid Percentage"), tl("Penalty percentage cannot exceed 100%."));
       return;
     }
 
@@ -75,10 +77,10 @@ export const LateFeeSettingsSection: React.FC = () => {
       setFrequency(updated.frequency);
       setApplyAfterDays(String(updated.apply_after_days));
 
-      success("Settings Saved", "Late fee / penalty configuration has been updated successfully.");
+      success(tl("Settings Saved"), tl("Late fee / penalty configuration has been updated successfully."));
     } catch (err: any) {
-      console.error("Failed to save late fee settings:", err);
-      toastError("Save Failed", err?.message || "Failed to update penalty settings.");
+      console.error(tl("Failed to save late fee settings:"), err);
+      toastError(tl("Save Failed"), err?.message || tl("Failed to update penalty settings."));
     } finally {
       setIsSaving(false);
     }
@@ -92,15 +94,14 @@ export const LateFeeSettingsSection: React.FC = () => {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <ShieldAlert size={18} color="var(--color-primary)" />
               <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-                Late Fee / Penalty Settings
-              </span>
+                {tl("Late Fee / Penalty Settings")} </span>
             </div>
             <Badge variant={isEnabled ? "error" : "neutral"}>
-              {isEnabled ? "Penalty Active (ON)" : "Penalty Disabled (OFF)"}
+              {isEnabled ? tl("Penalty Active (ON)") : tl("Penalty Disabled (OFF)")}
             </Badge>
           </div>
         }
-        subtitle="Configure automatic late payment penalty rules applied to unpaid fee vouchers after due date."
+        subtitle={tl("Configure automatic late payment penalty rules applied to unpaid fee vouchers after due date.")}
       />
 
       <CardBody>
@@ -122,11 +123,9 @@ export const LateFeeSettingsSection: React.FC = () => {
           >
             <div>
               <span style={{ fontWeight: 700, fontSize: "0.9rem", color: "var(--color-text)" }}>
-                Automatic Late Penalty Calculation
-              </span>
+                {tl("Automatic Late Penalty Calculation")} </span>
               <p style={{ fontSize: "0.775rem", color: "var(--color-text-secondary)", margin: "2px 0 0 0" }}>
-                When enabled, unpaid monthly fee vouchers that pass their due date will incur late fee charges.
-              </p>
+                {tl("When enabled, unpaid monthly fee vouchers that pass their due date will incur late fee charges.")} </p>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
@@ -147,7 +146,7 @@ export const LateFeeSettingsSection: React.FC = () => {
                   transition: "all 0.15s ease",
                 }}
               >
-                {isEnabled ? "Penalty: ON" : "Penalty: OFF"}
+                {isEnabled ? tl("Penalty: ON") : tl("Penalty: OFF")}
               </button>
             </div>
           </div>
@@ -164,8 +163,7 @@ export const LateFeeSettingsSection: React.FC = () => {
             {/* 1. Penalty Type */}
             <div>
               <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                Penalty Type
-              </label>
+                {tl("Penalty Type")} </label>
               <select
                 value={penaltyType}
                 onChange={(e) => setPenaltyType(e.target.value as "Fixed" | "Percentage")}
@@ -181,15 +179,15 @@ export const LateFeeSettingsSection: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                <option value="Fixed">Fixed Amount (Rs.)</option>
-                <option value="Percentage">Percentage of Monthly Fee (%)</option>
+                <option value="Fixed">{tl("Fixed Amount (Rs.)")}</option>
+                <option value="Percentage">{tl("Percentage of Monthly Fee (%)")}</option>
               </select>
             </div>
 
             {/* 2. Penalty Value */}
             <div>
               <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                Penalty Value {penaltyType === "Fixed" ? "(Rs.)" : "(%)"}
+                {tl("Penalty Value")} {penaltyType === "Fixed" ? tl("(Rs.)") : "(%)"}
               </label>
               <Input
                 type="number"
@@ -198,7 +196,7 @@ export const LateFeeSettingsSection: React.FC = () => {
                 value={penaltyValue}
                 onChange={(e) => setPenaltyValue(e.target.value)}
                 disabled={!isEnabled || isViewer}
-                placeholder={penaltyType === "Fixed" ? "e.g. 500" : "e.g. 5"}
+                placeholder={penaltyType === "Fixed" ? tl("e.g. 500") : tl("e.g. 5")}
                 required
               />
             </div>
@@ -206,8 +204,7 @@ export const LateFeeSettingsSection: React.FC = () => {
             {/* 3. Apply Penalty Frequency */}
             <div>
               <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                Apply Penalty Frequency
-              </label>
+                {tl("Apply Penalty Frequency")} </label>
               <select
                 value={frequency}
                 onChange={(e) => setFrequency(e.target.value as "Monthly" | "One Time")}
@@ -223,16 +220,15 @@ export const LateFeeSettingsSection: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                <option value="Monthly">Monthly (Per Each Unpaid Month)</option>
-                <option value="One Time">One Time (Applied Once)</option>
+                <option value="Monthly">{tl("Monthly (Per Each Unpaid Month)")}</option>
+                <option value="One Time">{tl("One Time (Applied Once)")}</option>
               </select>
             </div>
 
             {/* 4. Penalty Start Rule */}
             <div>
               <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                Penalty Trigger Timing
-              </label>
+                {tl("Penalty Trigger Timing")} </label>
               <div
                 style={{
                   padding: "0.5rem 0.75rem",
@@ -248,7 +244,7 @@ export const LateFeeSettingsSection: React.FC = () => {
                 }}
               >
                 <Clock size={14} color="var(--color-primary)" />
-                <span style={{ fontWeight: 600 }}>Immediately After Due Date</span>
+                <span style={{ fontWeight: 600 }}>{tl("Immediately After Due Date")}</span>
               </div>
             </div>
           </div>
@@ -265,17 +261,14 @@ export const LateFeeSettingsSection: React.FC = () => {
               lineHeight: 1.5,
             }}
           >
-            <strong style={{ color: "var(--color-text)" }}>Calculation Rule: </strong>
+            <strong style={{ color: "var(--color-text)" }}>{tl("Calculation Rule:")} </strong>
             {isEnabled ? (
-              <span>
-                For an unpaid monthly fee (e.g. Rs. 5,000), if unpaid past due date, a{" "}
+              <span>{tl("For an unpaid monthly fee (e.g. Rs. 5,000), if unpaid past due date, a")}{" "}
                 <strong>
-                  {penaltyType === "Fixed" ? `Rs. ${penaltyValue}` : `${penaltyValue}% (Rs. ${(5000 * (parseFloat(penaltyValue) || 0)) / 100})`}
-                </strong>{" "}
-                penalty is applied. If {frequency === "Monthly" ? "it remains unpaid into subsequent months, penalty accumulates per each unpaid cycle" : "applied only once"} until the student pays or penalty is waived.
-              </span>
+                  {penaltyType === "Fixed" ? `Rs. ${penaltyValue}` : tlf("{0}% (Rs. {1})", penaltyValue, (5000 * (parseFloat(penaltyValue) || 0)) / 100)}
+                </strong>{" "}{tl("penalty is applied. If")}{' '}{frequency === "Monthly" ? tl("it remains unpaid into subsequent months, penalty accumulates per each unpaid cycle") : tl("applied only once")}{' '}{tl("until the student pays or penalty is waived.")}</span>
             ) : (
-              <span>Late fee calculation is currently turned OFF. Unpaid vouchers will not incur late penalties.</span>
+              <span>{tl("Late fee calculation is currently turned OFF. Unpaid vouchers will not incur late penalties.")}</span>
             )}
           </div>
 
@@ -290,8 +283,7 @@ export const LateFeeSettingsSection: React.FC = () => {
                 isLoading={isSaving}
                 disabled={isLoading}
               >
-                Save Penalty Settings
-              </Button>
+                {tl("Save Penalty Settings")} </Button>
             </div>
           )}
         </form>

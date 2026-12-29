@@ -13,8 +13,10 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpen: boolean; onClose?: any; onActivated?: any }) {
+  const { tl } = useLanguage();
   const { activate, licenseStatus } = useLicensing();
   const [keyInput, setKeyInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,12 +42,12 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
     const cleanKey = keyInput.trim().toUpperCase();
 
     if (!cleanKey) {
-      setErrorMessage("Please enter your 16-character Activation Key.");
+      setErrorMessage(tl("Please enter your 16-character Activation Key."));
       return false;
     }
 
     if (cleanKey.length !== 19 || cleanKey.split("-").length !== 4) {
-      setErrorMessage("Activation Key format is invalid. Expected: XXXX-XXXX-XXXX-XXXX.");
+      setErrorMessage(tl("Activation Key format is invalid. Expected: XXXX-XXXX-XXXX-XXXX."));
       return false;
     }
 
@@ -64,7 +66,7 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
     try {
       const res = await activate(cleanKey);
       if (res.success) {
-        setSuccessMessage("License activated and verified successfully! Unlocking system...");
+        setSuccessMessage(tl("License activated and verified successfully! Unlocking system..."));
         setTimeout(() => {
           if (onActivated) {
             onActivated();
@@ -73,22 +75,22 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
           }
         }, 1200);
       } else {
-        let msg = res.message || "License activation failed. Please check your Activation Key.";
+        let msg = res.message || tl("License activation failed. Please check your Activation Key.");
         if (msg.toLowerCase().includes("expired")) {
-          msg = "This license has expired. Please contact your software provider for a renewal key.";
+          msg = tl("This license has expired. Please contact your software provider for a renewal key.");
         } else if (msg.toLowerCase().includes("revoked")) {
-          msg = "This license has been revoked and cannot be activated. Please contact support.";
+          msg = tl("This license has been revoked and cannot be activated. Please contact support.");
         } else if (msg.toLowerCase().includes("deactivated")) {
-          msg = "This license has been deactivated. Please contact support.";
+          msg = tl("This license has been deactivated. Please contact support.");
         }
         setErrorMessage(msg);
       }
     } catch (err: any) {
       const raw = err.message || "";
       if (raw.toLowerCase().includes("network") || raw.toLowerCase().includes("fetch") || raw.toLowerCase().includes("connect")) {
-        setErrorMessage("Unable to connect to the local application service. Please ensure the School Fee Manager service is running.");
+        setErrorMessage(tl("Unable to connect to the local application service. Please ensure the School Fee Manager service is running."));
       } else {
-        setErrorMessage(raw || "License activation could not be processed. Please verify your Activation Key.");
+        setErrorMessage(raw || tl("License activation could not be processed. Please verify your Activation Key."));
       }
     } finally {
       setIsSubmitting(false);
@@ -156,9 +158,7 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
               letterSpacing: "-0.01em",
               color: "#F8FAFC",
             }}
-          >
-            School Fee Manager
-          </h2>
+          >{tl("School Fee Manager")}</h2>
           <p
             style={{
               fontSize: "0.875rem",
@@ -171,7 +171,7 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
               fontWeight: licenseStatus?.status === "EXPIRED" ? 600 : 400,
             }}
           >
-            {licenseStatus?.status === "EXPIRED" ? "⏳ Demo License Expired — Enter Renewal Key" : "Software License Activation"}
+            {licenseStatus?.status === "EXPIRED" ? tl("⏳ Demo License Expired — Enter Renewal Key") : tl("Software License Activation")}
           </p>
         </div>
 
@@ -256,13 +256,12 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
               }}
             >
               <KeyRound size={16} color="#64748B" />
-              Activation Key
-            </label>
+              {tl("Activation Key")} </label>
             <input
               type="text"
               value={keyInput}
               onChange={handleKeyChange}
-              placeholder="XXXX-XXXX-XXXX-XXXX"
+              placeholder={tl("XXXX-XXXX-XXXX-XXXX")}
               maxLength={19}
               disabled={isSubmitting || !!successMessage}
               style={{
@@ -290,9 +289,7 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
                 marginTop: "0.375rem",
                 textAlign: "center",
               }}
-            >
-              16-character alphanumeric authorization key
-            </div>
+            >{tl("16-character alphanumeric authorization key")}</div>
           </div>
 
           {/* Action Button */}
@@ -323,12 +320,10 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
             {isSubmitting ? (
               <>
                 <Loader2 size={18} className="animate-spin" />
-                Validating Key...
-              </>
+                {tl("Validating Key...")} </>
             ) : (
               <>
-                Activate Software
-                <ArrowRight size={18} />
+                {tl("Activate Software")} <ArrowRight size={18} />
               </>
             )}
           </button>
@@ -349,7 +344,7 @@ export function LicenseActivationModal({ isOpen, onClose, onActivated }: { isOpe
             }}
           >
             <Lock size={14} color="#64748B" />
-            <span>🔒 Activation keys are issued by your software administrator.</span>
+            <span>{tl("🔒 Activation keys are issued by your software administrator.")}</span>
           </div>
         </form>
       </div>

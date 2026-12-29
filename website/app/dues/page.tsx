@@ -41,7 +41,7 @@ type DuesTab = "students" | "classes";
 export default function OutstandingDuesPage() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t , tl, tlf } = useLanguage();
   const [activeTab, setActiveTab] = useState<DuesTab>("students");
 
   // Summary Data State
@@ -103,8 +103,8 @@ export default function OutstandingDuesPage() {
       const data = await getDuesSummary();
       setSummary(data);
     } catch (err: any) {
-      console.error("Failed to load dues summary:", err);
-      toastError("Error", err?.message || "Failed to load dues summary.");
+      console.error(tl("Failed to load dues summary:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load dues summary."));
     } finally {
       setIsSummaryLoading(false);
     }
@@ -116,7 +116,7 @@ export default function OutstandingDuesPage() {
       const cls = await getAvailableClasses();
       setAvailableClasses(cls);
     } catch (err) {
-      console.error("Failed to load classes:", err);
+      console.error(tl("Failed to load classes:"), err);
     }
   }, [isAuthenticated]);
 
@@ -152,8 +152,8 @@ export default function OutstandingDuesPage() {
       setPage(res.page);
       setTotalPages(res.total_pages);
     } catch (err: any) {
-      console.error("Failed to load student dues:", err);
-      toastError("Error", err?.message || "Failed to load student dues list.");
+      console.error(tl("Failed to load student dues:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load student dues list."));
     } finally {
       setIsStudentsLoading(false);
     }
@@ -174,8 +174,8 @@ export default function OutstandingDuesPage() {
       const res = await getClassDuesSummary();
       setClassItems(res.items);
     } catch (err: any) {
-      console.error("Failed to load class dues:", err);
-      toastError("Error", err?.message || "Failed to load class summary.");
+      console.error(tl("Failed to load class dues:"), err);
+      toastError(tl("Error"), err?.message || tl("Failed to load class summary."));
     } finally {
       setIsClassLoading(false);
     }
@@ -208,7 +208,7 @@ export default function OutstandingDuesPage() {
   // {t("exportCsv")}
   const handleExportCSV = () => {
     if (students.length === 0) {
-      toastError("Export Failed", "No student records match the current filter.");
+      toastError(tl("Export Failed"), tl("No student records match the current filter."));
       return;
     }
 
@@ -253,7 +253,7 @@ export default function OutstandingDuesPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    success("Export Complete", `Exported ${students.length} student records to CSV.`);
+    success(tl("Export Complete"), tlf("Exported {0} student records to CSV.", students.length));
   };
 
   const handlePrint = async () => {
@@ -294,8 +294,7 @@ export default function OutstandingDuesPage() {
               {t("duesTracking")}
             </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Real-time administrative visibility into student debt, aging distribution, and class-wise dues concentration.
-            </p>
+              {tl("Real-time administrative visibility into student debt, aging distribution, and class-wise dues concentration.")} </p>
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -417,7 +416,7 @@ export default function OutstandingDuesPage() {
         {activeTab === "classes" && (
           <ClassDuesSummaryTable
             classes={classItems}
-            overallOutstanding={summary ? summary.formatted_total_outstanding : "Rs. 0"}
+            overallOutstanding={summary ? summary.formatted_total_outstanding : tl("Rs. 0")}
             isLoading={isClassLoading}
           />
         )}

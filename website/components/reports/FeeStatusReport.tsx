@@ -6,6 +6,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface FeeStatusReportProps {
   feeStatuses: FeeStatusSummaryItem[];
@@ -20,6 +21,7 @@ const STATUS_BADGE_VARIANTS: Record<string, "success" | "warning" | "error" | "n
 export const FeeStatusReport: React.FC<FeeStatusReportProps> = ({
   feeStatuses,
 }) => {
+  const { tl } = useLanguage();
   const totalVouchers = feeStatuses.reduce((sum, s) => sum + s.voucher_count, 0);
   const totalDue = feeStatuses.reduce((sum, s) => sum + s.total_due_amount, 0);
   const totalPaid = feeStatuses.reduce((sum, s) => sum + s.paid_amount, 0);
@@ -32,22 +34,21 @@ export const FeeStatusReport: React.FC<FeeStatusReportProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <CheckCircle2 size={16} color="var(--color-primary)" />
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-              Fee Voucher Status Distribution
-            </span>
+              {tl("Fee Voucher Status Distribution")} </span>
           </div>
         }
-        subtitle="Operational status of all generated monthly fee bills"
+        subtitle={tl("Operational status of all generated monthly fee bills")}
       />
       <CardBody style={{ padding: 0 }}>
         <Table>
           <Thead>
             <Tr>
-              <Th>Status</Th>
-              <Th style={{ textAlign: "center" }}>Vouchers</Th>
-              <Th style={{ textAlign: "right" }}>Total Due</Th>
-              <Th style={{ textAlign: "right" }}>Collected</Th>
-              <Th style={{ textAlign: "right" }}>Outstanding</Th>
-              <Th style={{ textAlign: "right" }}>Share (%)</Th>
+              <Th>{tl("Status")}</Th>
+              <Th style={{ textAlign: "center" }}>{tl("Vouchers")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Total Due")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Collected")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Outstanding")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Share (%)")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -77,11 +78,11 @@ export const FeeStatusReport: React.FC<FeeStatusReportProps> = ({
               );
             })}
             <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-              <Td style={{ fontWeight: 800 }}>Total Vouchers</Td>
+              <Td style={{ fontWeight: 800 }}>{tl("Total Vouchers")}</Td>
               <Td style={{ textAlign: "center" }}>{totalVouchers}</Td>
-              <Td style={{ textAlign: "right" }}>Rs. {totalDue.toLocaleString("en-PK")}</Td>
-              <Td style={{ textAlign: "right", color: "#16A34A" }}>Rs. {totalPaid.toLocaleString("en-PK")}</Td>
-              <Td style={{ textAlign: "right", color: "#DC2626" }}>Rs. {totalOutstanding.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right" }}>{tl("Rs.")}{' '}{totalDue.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right", color: "#16A34A" }}>{tl("Rs.")}{' '}{totalPaid.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right", color: "#DC2626" }}>{tl("Rs.")}{' '}{totalOutstanding.toLocaleString("en-PK")}</Td>
               <Td style={{ textAlign: "right" }}>100%</Td>
             </Tr>
           </Tbody>

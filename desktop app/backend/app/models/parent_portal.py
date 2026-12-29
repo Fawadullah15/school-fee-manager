@@ -39,6 +39,7 @@ class ParentAccount(TenantMixin, Base):
     # Normalized phone (digits, local format e.g. 03xxxxxxxxx)
     phone = Column(String(30), nullable=False, index=True)
     pin_hash = Column(String(255), nullable=False)
+    must_change_pin = Column(Boolean, default=False, server_default="0", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     failed_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime, nullable=True)

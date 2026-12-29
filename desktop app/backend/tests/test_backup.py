@@ -132,17 +132,27 @@ def test_backup_health_and_settings():
     assert s_res.json()["retention_count"] == 30
 
 
-def test_google_drive_connect_and_disconnect():
-    # Connect
-    c_res = client.post("/api/v1/backup/google-drive/connect?email=school.account@gmail.com", headers=get_admin_headers())
-    assert c_res.status_code == 200
-    assert c_res.json()["is_connected"] is True
-    assert c_res.json()["account_email"] == "school.account@gmail.com"
+def test_google_drive_connect_and_disconnect(tmp_path):
+    # Honest backup (Phase 1): no fake OAuth connect. The product
+    # syncs backups into a local Google Drive for Desktop folder.
+    folder = tmp_path / "gdrive"
+    folder.mkdir()
+    c_res = client.post(
+        f"/api/v1/backup/google-drive/set-folder?folder_path={folder}",
+        headers=get_admin_headers())
+    assert c_res.status_code == 200, c_res.text
+    assert c_res.json()["is_configured"] is True
+    assert c_res.json()["folder_exists"] is True
+    assert c_res.json()["folder_path"] == str(folder)
 
-    # Disconnect
-    d_res = client.post("/api/v1/backup/google-drive/disconnect", headers=get_admin_headers())
+    s_res = client.get("/api/v1/backup/google-drive/status", headers=get_admin_headers())
+    assert s_res.status_code == 200
+    assert s_res.json()["is_configured"] is True
+
+    # Clear folder disconnects
+    d_res = client.post("/api/v1/backup/google-drive/clear-folder", headers=get_admin_headers())
     assert d_res.status_code == 200
-    assert d_res.json()["is_connected"] is False
+    assert d_res.json()["is_configured"] is False
 
 
 def test_test_backup_endpoint():

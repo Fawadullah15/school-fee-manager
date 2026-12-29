@@ -11,10 +11,12 @@ import {
   getOfficeChatThreads, getOfficeChatMessages, replyOfficeChat,
   closeOfficeChat,
 } from "@/lib/phase7d-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function ChatPage() {
+  const { tl } = useLanguage();
   const { success, error } = useToast();
   const [channels, setChannels] = useState<any[]>([]);
   const [active, setActive] = useState<number | null>(null);
@@ -30,7 +32,7 @@ export default function ChatPage() {
       const c = await getChannels();
       setChannels(c);
       setActive((prev) => prev ?? (c[0]?.id ?? null));
-    } catch { error("Could not load channels"); }
+    } catch { error(tl("Could not load channels")); }
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -50,31 +52,31 @@ export default function ChatPage() {
   const run = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
     try { await fn(); success(msg); }
-    catch (e: any) { error(e?.message || "Action failed"); }
+    catch (e: any) { error(e?.message || tl("Action failed")); }
     setBusy(false);
   };
 
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-4 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Chat</h1>
-        <p className="text-sm text-gray-500">Staff channels below, and parent messages to the school office.</p>
+        <h1 className="text-2xl font-bold">{tl("Chat")}</h1>
+        <p className="text-sm text-gray-500">{tl("Staff channels below, and parent messages to the school office.")}</p>
         <div className="grid md:grid-cols-[280px_1fr] gap-4">
           <div className="border rounded bg-white p-4 space-y-3">
-            <h2 className="font-semibold">Channels</h2>
+            <h2 className="font-semibold">{tl("Channels")}</h2>
             {channels.map((c) => (
               <button key={c.id} onClick={() => setActive(c.id)}
                 className={`block w-full text-left rounded px-3 py-2 min-h-[44px] ${
                   active === c.id ? "bg-blue-600 text-white" : "bg-gray-100"}`}>
                 #{c.name} <span className="text-xs opacity-75">({c.message_count})</span>
               </button>))}
-            {loading && !channels.length ? <ListSkeleton rows={3} label="Loading channels" /> : !channels.length && <EmptyState title="No channels yet" description="Create your first channel below, for example teachers." />}
+            {loading && !channels.length ? <ListSkeleton rows={3} label={tl("Loading channels")} /> : !channels.length && <EmptyState title={tl("No channels yet")} description={tl("Create your first channel below, for example teachers.")} />}
             <form onSubmit={(e) => { e.preventDefault();
               run(async () => { await createChannel({ name }); setName(""); loadChannels(); },
-                "Channel created"); }}>
-              <label className="text-sm">New channel<input required className={inputCls} value={name}
-                onChange={(e) => setName(e.target.value)} placeholder="teachers" /></label>
-              <Button type="submit" disabled={busy} className="mt-2">Create Channel</Button>
+                tl("Channel created")); }}>
+              <label className="text-sm">{tl("New channel")}<input required className={inputCls} value={name}
+                onChange={(e) => setName(e.target.value)} placeholder={tl("teachers")} /></label>
+              <Button type="submit" disabled={busy} className="mt-2">{tl("Create Channel")}</Button>
             </form>
           </div>
 
@@ -89,8 +91,8 @@ export default function ChatPage() {
                   {m.file_url && <a className="text-blue-600 underline" href={m.file_url}
                     target="_blank" rel="noreferrer">📎 {m.file_name || m.file_url}</a>}
                 </div>))}
-              {!messages.length && <EmptyState title={active ? "No messages yet" : "No channel selected"}
-                description={active ? "Say salaam using the message box below." : "Create or select a channel on the left."} />}
+              {!messages.length && <EmptyState title={active ? tl("No messages yet") : tl("No channel selected")}
+                description={active ? tl("Say salaam using the message box below.") : tl("Create or select a channel on the left.")} />}
               <div ref={bottomRef} />
             </div>
             <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault();
@@ -99,17 +101,17 @@ export default function ChatPage() {
                 await postMessage(active, { body: draft.body || undefined,
                   file_url: draft.file_url || undefined, file_name: draft.file_name || undefined });
                 setDraft({ body: "", file_url: "", file_name: "" }); loadMessages();
-              }, "Sent"); }}>
-              <label className="text-sm">Message<textarea className={inputCls} rows={2} value={draft.body}
+              }, tl("Sent")); }}>
+              <label className="text-sm">{tl("Message")}<textarea className={inputCls} rows={2} value={draft.body}
                 onChange={(e) => setDraft({ ...draft, body: e.target.value })} /></label>
               <div className="grid sm:grid-cols-2 gap-2">
-                <label className="text-sm">File link (optional)<input className={inputCls} value={draft.file_url}
+                <label className="text-sm">{tl("File link (optional)")}<input className={inputCls} value={draft.file_url}
                   onChange={(e) => setDraft({ ...draft, file_url: e.target.value })}
-                  placeholder="https://…/timetable.pdf" /></label>
-                <label className="text-sm">File name<input className={inputCls} value={draft.file_name}
+                  placeholder={tl("https://…/timetable.pdf")} /></label>
+                <label className="text-sm">{tl("File name")}<input className={inputCls} value={draft.file_name}
                   onChange={(e) => setDraft({ ...draft, file_name: e.target.value })} /></label>
               </div>
-              <Button type="submit" disabled={busy || !active}>Send</Button>
+              <Button type="submit" disabled={busy || !active}>{tl("Send")}</Button>
             </form>
           </div>
         </div>
@@ -122,6 +124,7 @@ export default function ChatPage() {
 /** Parent <-> office chat (staff side). Parents write from the parent
  * portal; without this section their messages had no office screen. */
 function OfficeChatSection() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const [threads, setThreads] = useState<any[]>([]);
   const [active, setActive] = useState<number | null>(null);
@@ -156,27 +159,27 @@ function OfficeChatSection() {
   const act = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
     try { await fn(); success(msg); await loadThreads(); await loadMessages(); }
-    catch (e: any) { error(e?.message || "Action failed"); }
+    catch (e: any) { error(e?.message || tl("Action failed")); }
     setBusy(false);
   };
 
   return (
     <section className="space-y-3" id="office-chat">
-      <h2 className="text-xl font-bold">Parent messages (office inbox)</h2>
+      <h2 className="text-xl font-bold">{tl("Parent messages (office inbox)")}</h2>
       <div className="grid md:grid-cols-[280px_1fr] gap-4">
         <div className="border rounded bg-white p-4 space-y-2">
-          {loading && !threads.length && <ListSkeleton rows={3} label="Loading parent messages" />}
+          {loading && !threads.length && <ListSkeleton rows={3} label={tl("Loading parent messages")} />}
           {!loading && !threads.length && (
-            <EmptyState title="No parent messages yet"
-              description="When a parent writes from the parent portal, it will appear here." />)}
+            <EmptyState title={tl("No parent messages yet")}
+              description={tl("When a parent writes from the parent portal, it will appear here.")} />)}
           {threads.map((th) => (
             <button key={th.id} onClick={() => setActive(th.id)}
               className={`block w-full text-left rounded px-3 py-2 min-h-[44px] ${
                 active === th.id ? "bg-blue-600 text-white" : "bg-gray-100"}`}>
-              <span className="font-semibold">{th.parent_name || "Parent"}</span>
+              <span className="font-semibold">{th.parent_name || tl("Parent")}</span>
               {th.student_name ? ` · ${th.student_name}` : ""}
               {th.unread_count ? ` · ${th.unread_count} new` : ""}
-              {th.status === "closed" ? " · closed" : ""}
+              {th.status === "closed" ? tl(" · closed") : ""}
               <span className="block text-xs opacity-75 truncate">
                 {th.last_message?.body || ""}
               </span>
@@ -187,40 +190,36 @@ function OfficeChatSection() {
             {messages.map((m) => (
               <div key={m.id} className="text-sm">
                 <div className="font-semibold">
-                  {m.sender_type === "parent" ? (m.sender_name || "Parent") : `Office (${m.sender_name || "staff"})`}
+                  {m.sender_type === "parent" ? (m.sender_name || tl("Parent")) : tlf("Office ({0})", m.sender_name || "staff")}
                   <span className="text-gray-400 font-normal">
                     {" "}{m.created_at ? new Date(m.created_at).toLocaleString() : ""}
-                    {m.read_at ? " · read" : ""}
+                    {m.read_at ? tl(" · read") : ""}
                   </span>
                 </div>
                 <div className="whitespace-pre-wrap">{m.body}</div>
               </div>))}
             {!messages.length && (
-              <EmptyState title={active ? "No messages yet" : "No conversation selected"}
-                description="Pick a parent conversation on the left." />)}
+              <EmptyState title={active ? tl("No messages yet") : tl("No conversation selected")}
+                description={tl("Pick a parent conversation on the left.")} />)}
           </div>
           {thread && thread.status !== "closed" ? (
             <form className="mt-4 space-y-2" onSubmit={(e) => {
               e.preventDefault();
               if (!active || !reply.trim()) return;
-              act(async () => { await replyOfficeChat(active, reply.trim()); setReply(""); }, "Reply sent");
+              act(async () => { await replyOfficeChat(active, reply.trim()); setReply(""); }, tl("Reply sent"));
             }}>
-              <label className="text-sm">Reply to parent
-                <textarea className={inputCls} rows={2} value={reply}
+              <label className="text-sm">{tl("Reply to parent")} <textarea className={inputCls} rows={2} value={reply}
                   onChange={(e) => setReply(e.target.value)}
-                  placeholder="Assalam-o-Alaikum…" /></label>
+                  placeholder={tl("Assalam-o-Alaikum…")} /></label>
               <div className="flex gap-2">
-                <Button type="submit" disabled={busy || !reply.trim()}>Send reply</Button>
+                <Button type="submit" disabled={busy || !reply.trim()}>{tl("Send reply")}</Button>
                 <Button type="button" disabled={busy}
-                  onClick={() => active && act(() => closeOfficeChat(active), "Conversation closed")}>
-                  Close conversation
-                </Button>
+                  onClick={() => active && act(() => closeOfficeChat(active), tl("Conversation closed"))}>
+                  {tl("Close conversation")} </Button>
               </div>
             </form>
           ) : thread ? (
-            <p className="mt-4 text-sm text-gray-500">
-              This conversation is closed. The parent can start a new one from the parent portal.
-            </p>
+            <p className="mt-4 text-sm text-gray-500">{tl("This conversation is closed. The parent can start a new one from the parent portal.")}</p>
           ) : null}
         </div>
       </div>

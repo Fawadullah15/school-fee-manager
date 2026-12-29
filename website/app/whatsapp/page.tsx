@@ -41,8 +41,10 @@ import {
   Send,
   ShieldAlert,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function WhatsAppWorkspacePage() {
+  const { language, tl } = useLanguage();
   const { canSendWhatsApp, isLoading: isAuthLoading } = useAuth();
   const { success: showSuccessToast, error: showErrorToast } = useToast();
 
@@ -78,8 +80,8 @@ export default function WhatsAppWorkspacePage() {
         if (isMounted) setSettings(data);
       })
       .catch((err) => {
-        console.error("Failed to load WhatsApp settings:", err);
-        showErrorToast("Unable to load WhatsApp configuration. Please try again.");
+        console.error(tl("Failed to load WhatsApp settings:"), err);
+        showErrorToast(tl("Unable to load WhatsApp configuration. Please try again."));
       })
       .finally(() => {
         if (isMounted) setIsLoadingSettings(false);
@@ -154,7 +156,7 @@ export default function WhatsAppWorkspacePage() {
       setOutstandingData(dues);
     } catch (err) {
       console.error("Failed to fetch student details and dues:", err);
-      showErrorToast("Failed to load student details. Please try again.");
+      showErrorToast(tl("Failed to load student details. Please try again."));
     } finally {
       setIsLoadingOutstanding(false);
     }
@@ -175,12 +177,12 @@ export default function WhatsAppWorkspacePage() {
     if (!selectedStudent || isPreparing) return;
 
     if (!settings?.is_enabled) {
-      showErrorToast("WhatsApp communication is currently disabled in Settings.");
+      showErrorToast(tl("WhatsApp communication is currently disabled in Settings."));
       return;
     }
 
     if (!selectedStudent.guardian_phone || !selectedStudent.guardian_phone.trim()) {
-      showErrorToast("No guardian WhatsApp number is saved for this student.");
+      showErrorToast(tl("No guardian WhatsApp number is saved for this student."));
       return;
     }
 
@@ -192,14 +194,14 @@ export default function WhatsAppWorkspacePage() {
 
       setPreparedReminder(response);
       setWhatsappOpened(false);
-      showSuccessToast("Fee reminder prepared. Review the message preview below.");
+      showSuccessToast(tl("Fee reminder prepared. Review the message preview below."));
     } catch (err: any) {
       console.error("Failed to prepare WhatsApp reminder:", err);
       const friendlyMsg =
         err?.detail ||
         err?.message ||
-        "Unable to prepare the WhatsApp message. Please check the student's guardian phone number.";
-      showErrorToast("Reminder Preparation Failed", friendlyMsg);
+        tl("Unable to prepare the WhatsApp message. Please check the student's guardian phone number.");
+      showErrorToast(tl("Reminder Preparation Failed"), friendlyMsg);
       // Student selection state remains intact on error
     } finally {
       setIsPreparing(false);
@@ -209,17 +211,17 @@ export default function WhatsAppWorkspacePage() {
   // Step 2: Open WhatsApp with Pre-filled URL
   const handleOpenWhatsApp = () => {
     if (!preparedReminder?.whatsapp_url) {
-      showErrorToast("No prepared WhatsApp message found. Please click 'Prepare Reminder' first.");
+      showErrorToast(tl("No prepared WhatsApp message found. Please click 'Prepare Reminder' first."));
       return;
     }
 
     const success = openWhatsAppChat(preparedReminder.whatsapp_url);
     if (success) {
       setWhatsappOpened(true);
-      showSuccessToast("WhatsApp opened. Review the message and press Send in WhatsApp.");
+      showSuccessToast(tl("WhatsApp opened. Review the message and press Send in WhatsApp."));
     } else {
       showErrorToast(
-        "We couldn't open WhatsApp. Please make sure WhatsApp or a supported browser is available."
+        tl("We couldn't open WhatsApp. Please make sure WhatsApp or a supported browser is available.")
       );
     }
   };
@@ -237,10 +239,9 @@ export default function WhatsAppWorkspacePage() {
             <ShieldAlert size={28} />
           </div>
           <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-            Access Restricted
-          </h2>
+            {tl("Access Restricted")} </h2>
           <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Your account has a <strong>Viewer</strong> role and does not have permission to send WhatsApp fee reminders.
+            {language === "ur" ? tl("آپ کے اکاؤنٹ کا کردار ناظر (Viewer) ہے اور آپ کو واٹس ایپ فیس یاد دہانیاں بھیجنے کی اجازت نہیں ہے۔") : <>{tl("Your account has a")}{' '}<strong>{tl("Viewer")}</strong>{' '}{tl("role and does not have permission to send WhatsApp fee reminders.")}</>}
           </p>
         </div>
       </AppShell>
@@ -285,11 +286,8 @@ export default function WhatsAppWorkspacePage() {
             </div>
             <div>
               <h1 style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--color-text)", lineHeight: 1.2 }}>
-                WhatsApp Communication
-              </h1>
-              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.15rem" }}>
-                Prepare and review student fee reminder messages for parents through WhatsApp.
-              </p>
+                {tl("WhatsApp Communication")} </h1>
+              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.15rem" }}>{tl("Prepare and review student fee reminder messages for parents through WhatsApp.")}</p>
             </div>
           </div>
 
@@ -313,8 +311,7 @@ export default function WhatsAppWorkspacePage() {
                     }}
                   >
                     <AlertCircle size={13} />
-                    WhatsApp Disabled
-                  </span>
+                    {tl("WhatsApp Disabled")} </span>
                 ) : isConfigured ? (
                   <span
                     style={{
@@ -330,8 +327,7 @@ export default function WhatsAppWorkspacePage() {
                       border: "1px solid #A7F3D0",
                     }}
                   >
-                    <CheckCircle2 size={13} />
-                    Configured ({settings?.school_whatsapp_number})
+                    <CheckCircle2 size={13} />{tl("Configured (")}{settings?.school_whatsapp_number})
                   </span>
                 ) : (
                   <span
@@ -349,16 +345,14 @@ export default function WhatsAppWorkspacePage() {
                     }}
                   >
                     <Info size={13} />
-                    Configuration Incomplete
-                  </span>
+                    {tl("Configuration Incomplete")} </span>
                 )}
               </>
             )}
 
             <Link href="/settings/whatsapp">
               <Button variant="outline" size="sm" icon={<Settings size={14} />}>
-                Configure
-              </Button>
+                {tl("Configure")} </Button>
             </Link>
           </div>
         </div>
@@ -380,13 +374,11 @@ export default function WhatsAppWorkspacePage() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
               <AlertCircle size={18} color="#DC2626" />
               <div style={{ fontSize: "0.875rem", color: "#991B1B" }}>
-                <strong>WhatsApp communication is currently disabled.</strong> Enable it in Settings to allow staff to generate fee reminder shortcuts.
-              </div>
+                <strong>{tl("WhatsApp communication is currently disabled.")}</strong>{' '}{tl("Enable it in Settings to allow staff to generate fee reminder shortcuts.")}</div>
             </div>
             <Link href="/settings/whatsapp">
               <Button variant="outline" size="sm">
-                Enable in Settings
-              </Button>
+                {tl("Enable in Settings")} </Button>
             </Link>
           </div>
         )}
@@ -395,8 +387,8 @@ export default function WhatsAppWorkspacePage() {
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "1.5rem" }}>
           <Card>
             <CardHeader
-              title="Student Fee Lookup & Reminder Dispatch"
-              subtitle="Search and select an enrolled student to view their outstanding ledger balance and prepare a WhatsApp message."
+              title={tl("Student Fee Lookup & Reminder Dispatch")}
+              subtitle={tl("Search and select an enrolled student to view their outstanding ledger balance and prepare a WhatsApp message.")}
             />
             <CardBody>
               <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -404,15 +396,15 @@ export default function WhatsAppWorkspacePage() {
                 {/* Search Bar Container */}
                 <div ref={searchContainerRef} style={{ position: "relative", maxWidth: "600px", width: "100%" }}>
                   <Input
-                    label="Search Student with Pending Dues"
-                    placeholder="Search by student name, admission number (e.g. ST-001), or guardian phone..."
+                    label={tl("Search Student with Pending Dues")}
+                    placeholder={tl("Search by student name, admission number (e.g. ST-001), or guardian phone...")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => {
                       if (searchResults.length > 0) setShowDropdown(true);
                     }}
                     leftIcon={<Search size={16} />}
-                    helperText="Only students with pending / outstanding fee dues are retrieved."
+                    helperText={tl("Only students with pending / outstanding fee dues are retrieved.")}
                   />
 
                   {/* Dropdown Results */}
@@ -435,12 +427,10 @@ export default function WhatsAppWorkspacePage() {
                     >
                       {isSearching ? (
                         <div style={{ padding: "1rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-                          Searching students with outstanding dues...
-                        </div>
+                          {tl("Searching students with outstanding dues...")} </div>
                       ) : searchResults.length === 0 ? (
                         <div style={{ padding: "1rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-                          No students with outstanding fee dues found.
-                        </div>
+                          {tl("No students with outstanding fee dues found.")} </div>
                       ) : (
                         searchResults.map((st) => (
                           <div
@@ -480,7 +470,7 @@ export default function WhatsAppWorkspacePage() {
                                   {st.student_name}
                                 </div>
                                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                  ID: <strong>{st.student_id_code}</strong> • Class: {st.class_name} • Parent: {st.father_name}
+                                  {tl("ID:")} <strong>{st.student_id_code}</strong>  {tl("• Class:")} {st.class_name}  {tl("• Parent:")} {st.father_name}
                                 </div>
                               </div>
                             </div>
@@ -497,8 +487,7 @@ export default function WhatsAppWorkspacePage() {
                                   fontWeight: 700,
                                 }}
                               >
-                                {st.formatted_total_outstanding} Due
-                              </span>
+                                {st.formatted_total_outstanding}  {tl("Due")} </span>
                             </div>
                           </div>
                         ))
@@ -547,7 +536,7 @@ export default function WhatsAppWorkspacePage() {
                               {selectedStudent.first_name} {selectedStudent.last_name || ""}
                             </div>
                             <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.15rem" }}>
-                              Admission ID: <strong>{selectedStudent.student_id}</strong> • Class: <strong>{selectedStudent.class_name} {selectedStudent.section ? `(${selectedStudent.section})` : ""}</strong>
+                              {tl("Admission ID:")} <strong>{selectedStudent.student_id}</strong>  {tl("• Class:")} <strong>{selectedStudent.class_name} {selectedStudent.section ? `(${selectedStudent.section})` : ""}</strong>
                             </div>
                           </div>
                         </div>
@@ -558,8 +547,7 @@ export default function WhatsAppWorkspacePage() {
                           size="sm"
                           onClick={handleClearSelection}
                         >
-                          Clear Selection
-                        </Button>
+                          {tl("Clear Selection")} </Button>
                       </div>
 
                       {/* Contact & Dues Grid */}
@@ -574,8 +562,7 @@ export default function WhatsAppWorkspacePage() {
                       >
                         <div>
                           <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                            Father / Guardian
-                          </div>
+                            {tl("Father / Guardian")} </div>
                           <div style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--color-text)", marginTop: "0.2rem" }}>
                             {selectedStudent.father_name || "—"}
                           </div>
@@ -583,22 +570,19 @@ export default function WhatsAppWorkspacePage() {
 
                         <div>
                           <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                            Guardian WhatsApp Phone
-                          </div>
+                            {tl("Guardian WhatsApp Phone")} </div>
                           <div style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--color-text)", marginTop: "0.2rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
                             <Phone size={14} color="var(--color-text-secondary)" />
                             {selectedStudent.guardian_phone || (
                               <span style={{ color: "var(--color-error)", fontSize: "0.8125rem" }}>
-                                Not recorded
-                              </span>
+                                {tl("Not recorded")} </span>
                             )}
                           </div>
                         </div>
 
                         <div>
                           <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                            Outstanding Balance
-                          </div>
+                            {tl("Outstanding Balance")} </div>
                           <div
                             style={{
                               fontSize: "1.125rem",
@@ -608,7 +592,7 @@ export default function WhatsAppWorkspacePage() {
                             }}
                           >
                             {isLoadingOutstanding
-                              ? "Calculating dues..."
+                              ? tl("Calculating dues...")
                               : outstandingData
                               ? formatCurrency(outstandingData.total_outstanding)
                               : formatCurrency(selectedStudent.monthly_fee)}
@@ -632,13 +616,10 @@ export default function WhatsAppWorkspacePage() {
                           {hasZeroDues ? (
                             <div style={{ fontSize: "0.8125rem", color: "#047857", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.35rem" }}>
                               <CheckCircle2 size={15} color="#059669" />
-                              This student has no outstanding fee dues.
-                            </div>
+                              {tl("This student has no outstanding fee dues.")} </div>
                           ) : !selectedStudent.guardian_phone ? (
                             <div style={{ fontSize: "0.8125rem", color: "var(--color-error)", display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                              <AlertCircle size={15} />
-                              No guardian phone number saved for this student.
-                            </div>
+                              <AlertCircle size={15} />{tl("No guardian phone number saved for this student.")}</div>
                           ) : null}
                         </div>
 
@@ -651,7 +632,7 @@ export default function WhatsAppWorkspacePage() {
                           disabled={isPreparing || !isFeatureEnabled || !selectedStudent.guardian_phone}
                           onClick={handlePrepareReminder}
                         >
-                          {isPreparing ? "Preparing Reminder..." : "Send Fee Reminder"}
+                          {isPreparing ? tl("Preparing Reminder...") : tl("Send Fee Reminder")}
                         </Button>
                       </div>
                     </div>
@@ -687,11 +668,10 @@ export default function WhatsAppWorkspacePage() {
                               <MessageSquare size={16} />
                             </div>
                             <span style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)" }}>
-                              Message Preview
-                            </span>
+                              {tl("Message Preview")} </span>
                           </div>
                           <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                            Destination: <strong>+{preparedReminder.normalized_phone}</strong>
+                            {tl("Destination:")} <strong>+{preparedReminder.normalized_phone}</strong>
                           </span>
                         </div>
 
@@ -725,11 +705,9 @@ export default function WhatsAppWorkspacePage() {
                           <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
                             {whatsappOpened ? (
                               <span style={{ color: "#047857", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                                <Check size={15} color="#059669" />
-                                WhatsApp opened. Review the pre-filled message and press Send in WhatsApp.
-                              </span>
+                                <Check size={15} color="#059669" />{tl("WhatsApp opened. Review the pre-filled message and press Send in WhatsApp.")}</span>
                             ) : (
-                              "Clicking 'Open WhatsApp' will launch WhatsApp with this message pre-filled."
+                              tl("Clicking 'Open WhatsApp' will launch WhatsApp with this message pre-filled.")
                             )}
                           </div>
 
@@ -744,8 +722,7 @@ export default function WhatsAppWorkspacePage() {
                             }}
                             onClick={handleOpenWhatsApp}
                           >
-                            Open WhatsApp
-                          </Button>
+                            {tl("Open WhatsApp")} </Button>
                         </div>
                       </div>
                     )}
@@ -781,11 +758,8 @@ export default function WhatsAppWorkspacePage() {
                       <User size={22} />
                     </div>
                     <div style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--color-text)" }}>
-                      No student selected
-                    </div>
-                    <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "380px", lineHeight: 1.4 }}>
-                      Search for a student using their name, admission ID, or parent phone number to view their fee profile and prepare a WhatsApp reminder.
-                    </div>
+                      {tl("No student selected")} </div>
+                    <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "380px", lineHeight: 1.4 }}>{tl("Search for a student using their name, admission ID, or parent phone number to view their fee profile and prepare a WhatsApp reminder.")}</div>
                   </div>
                 )}
               </div>

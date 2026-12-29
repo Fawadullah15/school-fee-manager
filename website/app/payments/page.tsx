@@ -37,12 +37,14 @@ import {
   Sparkles,
   Layers,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type MainTab = "payment_history" | "financial_history";
 type HistoryTab = "overall" | "class_wise" | "individual";
 type DateFilterPreset = "all" | "today" | "this_month" | "this_year" | "custom";
 
 export default function PaymentHistoryPage() {
+  const { tl , tlf } = useLanguage();
   const { isAuthenticated } = useAuth();
   const { success: showSuccessToast, error: showErrorToast } = useToast();
 
@@ -130,7 +132,7 @@ export default function PaymentHistoryPage() {
           setSelectedClass(cls[0].name);
         }
       })
-      .catch((err) => console.error("Failed to load classes:", err));
+      .catch((err) => console.error(tl("Failed to load classes:"), err));
   }, [activeTab, selectedClass, isAuthenticated]);
 
   // Close Student Search Dropdown on Click Outside
@@ -166,7 +168,7 @@ export default function PaymentHistoryPage() {
         setStudentSearchResults(res.items);
         setShowStudentDropdown(true);
       } catch (err) {
-        console.error("Student search error:", err);
+        console.error(tl("Student search error:"), err);
       } finally {
         setIsSearchingStudents(false);
       }
@@ -219,8 +221,8 @@ export default function PaymentHistoryPage() {
       setTotalCollected(res.total_collected || 0);
       setTotalPages(res.total_pages || 1);
     } catch (err: any) {
-      console.error("Failed to load payments:", err);
-      showErrorToast("Unable to load payment history. Please try again.");
+      console.error(tl("Failed to load payments:"), err);
+      showErrorToast(tl("Unable to load payment history. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -276,13 +278,13 @@ export default function PaymentHistoryPage() {
     try {
       setIsReversing(true);
       const reversed = await reversePayment(paymentId, reason);
-      showSuccessToast(`Payment ${reversed.receipt_number} reversed successfully.`);
+      showSuccessToast(tlf("Payment {0} reversed successfully.", reversed.receipt_number));
       setIsReversalModalOpen(false);
       setPaymentToReverse(null);
       fetchPaymentHistory();
     } catch (err: any) {
       console.error("Reversal error:", err);
-      showErrorToast(err?.message || "Unable to reverse payment. Please try again.");
+      showErrorToast(err?.message || tl("Unable to reverse payment. Please try again."));
     } finally {
       setIsReversing(false);
     }
@@ -309,12 +311,12 @@ export default function PaymentHistoryPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-              {mainTab === "payment_history" ? "Payment History" : "Student Financial History"}
+              {mainTab === "payment_history" ? tl("Payment History") : tl("Student Financial History")}
             </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
               {mainTab === "payment_history"
-                ? "View and audit fee payment logs across school, individual classes, or specific student records."
-                : "Search and inspect complete student billing records, fee vouchers, concessions, penalties, and account statements."}
+                ? tl("View and audit fee payment logs across school, individual classes, or specific student records.")
+                : tl("Search and inspect complete student billing records, fee vouchers, concessions, penalties, and account statements.")}
             </p>
           </div>
         </div>
@@ -348,7 +350,7 @@ export default function PaymentHistoryPage() {
             }}
           >
             <Receipt size={15} />
-            <span>Payment History</span>
+            <span>{tl("Payment History")}</span>
           </button>
 
           <button
@@ -370,7 +372,7 @@ export default function PaymentHistoryPage() {
             }}
           >
             <History size={15} />
-            <span>Student Financial History</span>
+            <span>{tl("Student Financial History")}</span>
           </button>
         </div>
 
@@ -407,7 +409,7 @@ export default function PaymentHistoryPage() {
                 }}
               >
                 <Building size={14} />
-                <span>Overall History</span>
+                <span>{tl("Overall History")}</span>
               </button>
 
               <button
@@ -430,7 +432,7 @@ export default function PaymentHistoryPage() {
                 }}
               >
                 <GraduationCap size={14} />
-                <span>Class-Wise</span>
+                <span>{tl("Class-Wise")}</span>
               </button>
 
               <button
@@ -453,7 +455,7 @@ export default function PaymentHistoryPage() {
                 }}
               >
                 <User size={14} />
-                <span>Individual Student Log</span>
+                <span>{tl("Individual Student Log")}</span>
               </button>
             </div>
 
@@ -468,8 +470,7 @@ export default function PaymentHistoryPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
                   <div style={{ minWidth: "240px" }}>
                     <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                      Select Class / Grade
-                    </label>
+                      {tl("Select Class / Grade")} </label>
                     <Select
                       value={selectedClass}
                       onChange={(e) => {
@@ -477,7 +478,7 @@ export default function PaymentHistoryPage() {
                         setPage(1);
                       }}
                       options={[
-                        { value: "All", label: "All Classes" },
+                        { value: "All", label: tl("All Classes") },
                         ...classesList.map((c) => ({ value: c.name, label: c.name })),
                       ]}
                     />
@@ -488,12 +489,11 @@ export default function PaymentHistoryPage() {
               {activeTab === "individual" && (
                 <div ref={studentSearchContainerRef} style={{ position: "relative", maxWidth: "480px" }}>
                   <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                    Search & Select Student
-                  </label>
+                    {tl("Search & Select Student")} </label>
                   <div style={{ display: "flex", gap: "0.5rem" }}>
                     <div style={{ flex: 1 }}>
                       <Input
-                        placeholder="Search student by name, admission ID, father name..."
+                        placeholder={tl("Search student by name, admission ID, father name...")}
                         value={studentSearchTerm}
                         onChange={(e) => {
                           setStudentSearchTerm(e.target.value);
@@ -504,8 +504,7 @@ export default function PaymentHistoryPage() {
                     </div>
                     {selectedStudent && (
                       <Button variant="outline" size="md" onClick={handleClearStudent} icon={<X size={14} />}>
-                        Clear
-                      </Button>
+                        {tl("Clear")} </Button>
                     )}
                   </div>
 
@@ -547,7 +546,7 @@ export default function PaymentHistoryPage() {
                               {st.first_name} {st.last_name || ""}
                             </div>
                             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                              Father: {st.father_name} • Class: {st.class_name}
+                              {tl("Father:")} {st.father_name}  {tl("• Class:")} {st.class_name}
                             </div>
                           </div>
                           <Badge variant="neutral">{st.student_id}</Badge>
@@ -573,15 +572,14 @@ export default function PaymentHistoryPage() {
                 {/* Date Filter Buttons */}
                 <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
                   <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", marginRight: "0.4rem" }}>
-                    Payment Date:
-                  </span>
+                    {tl("Payment Date:")} </span>
 
                   {[
-                    { id: "today", label: "Today" },
-                    { id: "this_month", label: "This Month" },
-                    { id: "this_year", label: "This Year" },
-                    { id: "custom", label: "Custom Range" },
-                    { id: "all", label: "All Time" },
+                    { id: "today", label: tl("Today") },
+                    { id: "this_month", label: tl("This Month") },
+                    { id: "this_year", label: tl("This Year") },
+                    { id: "custom", label: tl("Custom Range") },
+                    { id: "all", label: tl("All Time") },
                   ].map((preset) => (
                     <button
                       key={preset.id}
@@ -603,7 +601,7 @@ export default function PaymentHistoryPage() {
                         transition: "all 0.15s ease",
                       }}
                     >
-                      {preset.label}
+                      {tl(preset.label)}
                     </button>
                   ))}
                 </div>
@@ -612,7 +610,7 @@ export default function PaymentHistoryPage() {
                 {datePreset === "custom" && (
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>
-                      <span>From:</span>
+                      <span>{tl("From:")}</span>
                       <input
                         type="date"
                         value={customFrom}
@@ -631,7 +629,7 @@ export default function PaymentHistoryPage() {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: "0.25rem", fontSize: "0.8rem", color: "var(--color-text-secondary)" }}>
-                      <span>To:</span>
+                      <span>{tl("To:")}</span>
                       <input
                         type="date"
                         value={customTo}
@@ -674,7 +672,7 @@ export default function PaymentHistoryPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "1.5rem" }}>
             <div>
               <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 700 }}>
-                {activeTab === "individual" ? "Payments" : "Total Payments"}
+                {activeTab === "individual" ? tl("Payments") : tl("Total Payments")}
               </div>
               <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginTop: "2px" }}>
                 {totalPayments}
@@ -685,17 +683,15 @@ export default function PaymentHistoryPage() {
 
             <div>
               <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 700 }}>
-                {activeTab === "individual" ? "Total Paid" : "Total Collected"}
+                {activeTab === "individual" ? tl("Total Paid") : tl("Total Collected")}
               </div>
-              <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#059669", marginTop: "2px" }}>
-                Rs. {totalCollected.toLocaleString()}
+              <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#059669", marginTop: "2px" }}>{tl("Rs.")}{' '}{totalCollected.toLocaleString()}
               </div>
             </div>
           </div>
 
           {activeTab === "individual" && selectedStudent && (
-            <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              Viewing records for <strong>{selectedStudent.first_name} {selectedStudent.last_name || ""}</strong> ({selectedStudent.student_id})
+            <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>{tl("Viewing records for")}{' '}<strong>{selectedStudent.first_name} {selectedStudent.last_name || ""}</strong> ({selectedStudent.student_id})
             </div>
           )}
         </div>
@@ -707,11 +703,9 @@ export default function PaymentHistoryPage() {
               <div style={{ padding: "3.5rem 1.5rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
                 <User size={36} color="#94A3B8" style={{ margin: "0 auto 0.75rem auto" }} />
                 <div style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--color-text)" }}>
-                  No Student Selected
-                </div>
+                  {tl("No Student Selected")} </div>
                 <div style={{ fontSize: "0.8125rem", marginTop: "0.25rem" }}>
-                  Please search and select a student above to view their individualized payment history.
-                </div>
+                  {tl("Please search and select a student above to view their individualized payment history.")} </div>
               </div>
             </CardBody>
           </Card>
@@ -744,8 +738,8 @@ export default function PaymentHistoryPage() {
             }}
             isLoading={isLoading}
             hideSearchFilter={activeTab === "individual"}
-            emptyTitle={activeTab === "individual" && selectedStudent ? "No payments found for this period." : undefined}
-            emptyDescription={activeTab === "individual" && selectedStudent ? "This student has no recorded payments for the selected time range. Switch time tabs above to view other periods." : undefined}
+            emptyTitle={activeTab === "individual" && selectedStudent ? tl("No payments found for this period.") : undefined}
+            emptyDescription={activeTab === "individual" && selectedStudent ? tl("This student has no recorded payments for the selected time range. Switch time tabs above to view other periods.") : undefined}
           />
         )}
       </>

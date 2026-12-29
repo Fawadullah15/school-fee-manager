@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { restoreBackupJson } from "@/lib/api";
 import { AlertTriangle, Upload } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 /** Count rows per table in a backup bundle, whatever its exact nesting. */
 function bundleCounts(bundle: any): { table: string; count: number }[] {
@@ -30,6 +31,7 @@ function countsFromResponse(data: any): { table: string; count: number }[] {
 }
 
 export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) {
+  const { tl } = useLanguage();
   const [fileName, setFileName] = useState<string>("");
   const [bundle, setBundle] = useState<any>(null);
   const [parseError, setParseError] = useState<string>("");
@@ -49,7 +51,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
     setFileName(file?.name || "");
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
-      setParseError("That backup file is too large (over 25 MB). Choose the backup file downloaded from this software; nothing was changed.");
+      setParseError(tl("That backup file is too large (over 25 MB). Choose the backup file downloaded from this software; nothing was changed."));
       return;
     }
     try {
@@ -58,7 +60,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
       if (!parsed || typeof parsed !== "object") throw new Error("not an object");
       setBundle(parsed);
     } catch {
-      setParseError("That file is not a valid backup JSON file. Choose the backup file you downloaded from this software.");
+      setParseError(tl("That file is not a valid backup JSON file. Choose the backup file you downloaded from this software."));
     }
   };
 
@@ -73,10 +75,10 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
       setPreviewMessage(
         typeof data?.message === "string" && data.message
           ? data.message
-          : "Preview only — nothing has been changed yet."
+          : tl("Preview only — nothing has been changed yet.")
       );
     } catch (err: any) {
-      setResult({ ok: false, message: err?.message || "This backup could not be checked. Nothing was changed." });
+      setResult({ ok: false, message: err?.message || tl("This backup could not be checked. Nothing was changed.") });
     } finally {
       setBusy(null);
     }
@@ -92,12 +94,12 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
         message:
           typeof data?.message === "string" && data.message
             ? data.message
-            : "Backup restored. Your school data now matches the backup file; staff logins were kept.",
+            : tl("Backup restored. Your school data now matches the backup file; staff logins were kept."),
       });
       setConfirmText("");
       if (onRestored) onRestored();
     } catch (err: any) {
-      setResult({ ok: false, message: err?.message || "Restore failed. Your current data was not replaced." });
+      setResult({ ok: false, message: err?.message || tl("Restore failed. Your current data was not replaced.") });
     } finally {
       setBusy(null);
     }
@@ -105,7 +107,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
 
   return (
     <section
-      aria-label="Restore from backup file"
+      aria-label={tl("Restore from backup file")}
       style={{
         padding: "1.125rem",
         backgroundColor: "#FFFFFF",
@@ -117,12 +119,8 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
       }}
     >
       <div>
-        <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0 }}>Restore from Backup File</h2>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>
-          Choose a backup JSON file downloaded from this software. Preview it first — restoring replaces
-          students, fees, payments and other school data with the file&apos;s contents. Staff user accounts
-          and logins are preserved.
-        </p>
+        <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0 }}>{tl("Restore from Backup File")}</h2>
+        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>{tl("Choose a backup JSON file downloaded from this software. Preview it first — restoring replaces students, fees, payments and other school data with the file&apos;s contents. Staff user accounts and logins are preserved.")}</p>
       </div>
 
       <div
@@ -140,16 +138,13 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
       >
         <AlertTriangle size={16} color="var(--color-warning)" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
         <span>
-          <strong>Warning:</strong> restoring will replace your current school data. Anything entered after
-          this backup was made will be lost. Download a fresh backup first if you are unsure.
-        </span>
+          <strong>{tl("Warning:")}</strong>{' '}{tl("restoring will replace your current school data. Anything entered after this backup was made will be lost. Download a fresh backup first if you are unsure.")}</span>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
           <label htmlFor="restore-json-file" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-            Backup file (JSON)
-          </label>
+            {tl("Backup file (JSON)")} </label>
           <input
             id="restore-json-file"
             type="file"
@@ -161,8 +156,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
           )}
         </div>
         <Button variant="outline" onClick={handleDryRun} disabled={!bundle} isLoading={busy === "preview"}>
-          Preview Restore (Dry Run)
-        </Button>
+          {tl("Preview Restore (Dry Run)")} </Button>
       </div>
 
       {parseError && (
@@ -175,16 +169,14 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
             {previewMessage}
           </p>
           {preview.length === 0 ? (
-            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>
-              The backup was accepted for preview, but no record counts were returned.
-            </p>
+            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0 }}>{tl("The backup was accepted for preview, but no record counts were returned.")}</p>
           ) : (
             <div style={{ overflowX: "auto", maxWidth: "100%" }}>
             <table style={{ borderCollapse: "collapse", fontSize: "0.8125rem", minWidth: "280px", width: "100%" }}>
               <thead>
                 <tr>
-                  <th scope="col" style={{ textAlign: "start", padding: "0.45rem 0.75rem", borderBottom: "1px solid var(--color-border)" }}>Records</th>
-                  <th scope="col" style={{ textAlign: "end", padding: "0.45rem 0.75rem", borderBottom: "1px solid var(--color-border)" }}>Count in backup</th>
+                  <th scope="col" style={{ textAlign: "start", padding: "0.45rem 0.75rem", borderBottom: "1px solid var(--color-border)" }}>{tl("Records")}</th>
+                  <th scope="col" style={{ textAlign: "end", padding: "0.45rem 0.75rem", borderBottom: "1px solid var(--color-border)" }}>{tl("Count in backup")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,15 +198,14 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "flex-end", marginTop: "1rem" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
               <label htmlFor="restore-confirm" style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-                Type RESTORE to confirm
-              </label>
+                {tl("Type RESTORE to confirm")} </label>
               <input
                 id="restore-confirm"
                 type="text"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 autoComplete="off"
-                placeholder="RESTORE"
+                placeholder={tl("RESTORE")}
                 style={{
                   padding: "0.5rem 0.65rem",
                   borderRadius: "var(--radius-sm)",
@@ -229,8 +220,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
               disabled={confirmText !== "RESTORE"}
               isLoading={busy === "restore"}
             >
-              Restore Backup Now
-            </Button>
+              {tl("Restore Backup Now")} </Button>
           </div>
         </div>
       )}
@@ -248,7 +238,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
             fontWeight: 600,
           }}
         >
-          {result.message}
+          {tl(String(result.message ?? ""))}
         </div>
       )}
     </section>

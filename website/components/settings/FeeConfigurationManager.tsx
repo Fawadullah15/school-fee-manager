@@ -44,10 +44,12 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type FeeActiveTab = "structures" | "heads" | "concessions";
 
 export function FeeConfigurationManager() {
+  const { tl , tlf } = useLanguage();
   const [activeTab, setActiveTab] = useState<FeeActiveTab>("structures");
 
   // Data State
@@ -108,8 +110,8 @@ export function FeeConfigurationManager() {
       setStudents(studentsRes.items);
       setAvailableClasses(classesData);
     } catch (err: any) {
-      console.error("Failed to load fee configuration data:", err);
-      setError(err?.message || "Unable to load fee configuration. Please try again.");
+      console.error(tl("Failed to load fee configuration data:"), err);
+      setError(err?.message || tl("Unable to load fee configuration. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -125,10 +127,10 @@ export function FeeConfigurationManager() {
   const handleSaveHead = async (formData: FeeHeadFormData) => {
     if (editingHead) {
       await updateFeeHead(editingHead.id, formData);
-      success("Fee Head Updated", `Fee head '${formData.name}' has been updated.`);
+      success(tl("Fee Head Updated"), tlf("Fee head '{0}' has been updated.", formData.name));
     } else {
       await createFeeHead(formData);
-      success("Fee Head Created", `New fee head '${formData.name}' is now available.`);
+      success(tl("Fee Head Created"), tlf("New fee head '{0}' is now available.", formData.name));
     }
     await fetchAllData();
   };
@@ -137,19 +139,19 @@ export function FeeConfigurationManager() {
     const nextStatus = !head.is_active;
     setConfirmDialogData({
       isOpen: true,
-      title: nextStatus ? "Reactivate Fee Head" : "Deactivate Fee Head",
+      title: nextStatus ? tl("Reactivate Fee Head") : tl("Deactivate Fee Head"),
       message: nextStatus
-        ? `Reactivate '${head.name}'? It will become available for new class fee structures.`
-        : `Deactivate '${head.name}'? Existing class fee structures and historical records will remain intact.`,
-      confirmLabel: nextStatus ? "Reactivate" : "Deactivate",
+        ? tlf("Reactivate '{0}'? It will become available for new class fee structures.", head.name)
+        : tlf("Deactivate '{0}'? Existing class fee structures and historical records will remain intact.", head.name),
+      confirmLabel: nextStatus ? tl("Reactivate") : tl("Deactivate"),
       onConfirm: async () => {
         try {
           await updateFeeHeadStatus(head.id, nextStatus);
-          success("Status Updated", `Fee head is now ${nextStatus ? "Active" : "Inactive"}.`);
+          success(tl("Status Updated"), tlf("Fee head is now {0}.", nextStatus ? "Active" : "Inactive"));
           setConfirmDialogData((prev) => ({ ...prev, isOpen: false }));
           await fetchAllData();
         } catch (err: any) {
-          toastError("Failed", err?.message || "Could not update status.");
+          toastError(tl("Failed"), err?.message || tl("Could not update status."));
         }
       },
     });
@@ -162,7 +164,7 @@ export function FeeConfigurationManager() {
     if (editingStructure) {
       // Direct update of the currently edited structure
       await updateFeeStructure(editingStructure.id, formData);
-      success("Structure Updated", `Fee schedule for ${formData.class_name} updated successfully.`);
+      success(tl("Structure Updated"), tlf("Fee schedule for {0} updated successfully.", formData.class_name));
       setIsStructureModalOpen(false);
       setEditingStructure(null);
       await fetchAllData();
@@ -178,19 +180,19 @@ export function FeeConfigurationManager() {
       // Prompt administrator with explicit confirmation dialog
       setConfirmDialogData({
         isOpen: true,
-        title: "Fee Configuration Already Exists",
-        message: `${formData.class_name} already has an active fee configuration. Do you want to replace the existing configuration with this new configuration?`,
+        title: tl("Fee Configuration Already Exists"),
+        message: tlf("{0} already has an active fee configuration. Do you want to replace the existing configuration with this new configuration?", formData.class_name),
         confirmLabel: "Update Configuration",
         onConfirm: async () => {
           try {
             await updateFeeStructure(existing.id, formData);
-            success("Configuration Updated", `Fee configuration for ${formData.class_name} has been replaced.`);
+            success(tl("Configuration Updated"), tlf("Fee configuration for {0} has been replaced.", formData.class_name));
             setConfirmDialogData((prev) => ({ ...prev, isOpen: false }));
             setIsStructureModalOpen(false);
             setEditingStructure(null);
             await fetchAllData();
           } catch (err: any) {
-            toastError("Update Failed", err?.message || "Could not update existing fee configuration.");
+            toastError(tl("Update Failed"), err?.message || tl("Could not update existing fee configuration."));
           }
         },
       });
@@ -199,7 +201,7 @@ export function FeeConfigurationManager() {
 
     // No existing active configuration: create normally
     await createFeeStructure(formData);
-    success("Structure Created", `Fee schedule for ${formData.class_name} has been established.`);
+    success(tl("Structure Created"), tlf("Fee schedule for {0} has been established.", formData.class_name));
     setIsStructureModalOpen(false);
     setEditingStructure(null);
     await fetchAllData();
@@ -209,19 +211,19 @@ export function FeeConfigurationManager() {
     const nextStatus = !struct.is_active;
     setConfirmDialogData({
       isOpen: true,
-      title: nextStatus ? "Reactivate Fee Structure" : "Deactivate Fee Structure",
+      title: nextStatus ? tl("Reactivate Fee Structure") : tl("Deactivate Fee Structure"),
       message: nextStatus
-        ? `Reactivate fee schedule for ${struct.class_name}?`
-        : `Deactivate fee schedule for ${struct.class_name}? It will no longer be applied to future monthly bill generations.`,
-      confirmLabel: nextStatus ? "Reactivate" : "Deactivate",
+        ? tlf("Reactivate fee schedule for {0}?", struct.class_name)
+        : tlf("Deactivate fee schedule for {0}? It will no longer be applied to future monthly bill generations.", struct.class_name),
+      confirmLabel: nextStatus ? tl("Reactivate") : tl("Deactivate"),
       onConfirm: async () => {
         try {
           await updateFeeStructureStatus(struct.id, nextStatus);
-          success("Status Updated", `Fee schedule is now ${nextStatus ? "Active" : "Inactive"}.`);
+          success(tl("Status Updated"), tlf("Fee schedule is now {0}.", nextStatus ? "Active" : "Inactive"));
           setConfirmDialogData((prev) => ({ ...prev, isOpen: false }));
           await fetchAllData();
         } catch (err: any) {
-          toastError("Failed", err?.message || "Could not update structure status.");
+          toastError(tl("Failed"), err?.message || tl("Could not update structure status."));
         }
       },
     });
@@ -233,10 +235,10 @@ export function FeeConfigurationManager() {
   const handleSaveConcession = async (formData: StudentConcessionFormData) => {
     if (editingConcession) {
       await updateConcession(editingConcession.id, formData);
-      success("Concession Updated", "Student concession rule updated successfully.");
+      success(tl("Concession Updated"), tl("Student concession rule updated successfully."));
     } else {
       await createConcession(formData);
-      success("Concession Granted", "Student fee concession granted successfully.");
+      success(tl("Concession Granted"), tl("Student fee concession granted successfully."));
     }
     await fetchAllData();
   };
@@ -245,19 +247,19 @@ export function FeeConfigurationManager() {
     const nextStatus = !conc.is_active;
     setConfirmDialogData({
       isOpen: true,
-      title: nextStatus ? "Reactivate Concession" : "Deactivate Concession",
+      title: nextStatus ? tl("Reactivate Concession") : tl("Deactivate Concession"),
       message: nextStatus
-        ? `Reactivate concession for ${conc.student_name}?`
-        : `Deactivate concession for ${conc.student_name}? Future fee billings will revert to the standard tuition schedule.`,
-      confirmLabel: nextStatus ? "Reactivate" : "Deactivate",
+        ? tlf("Reactivate concession for {0}?", conc.student_name)
+        : tlf("Deactivate concession for {0}? Future fee billings will revert to the standard tuition schedule.", conc.student_name),
+      confirmLabel: nextStatus ? tl("Reactivate") : tl("Deactivate"),
       onConfirm: async () => {
         try {
           await updateConcessionStatus(conc.id, nextStatus);
-          success("Status Updated", `Concession rule is now ${nextStatus ? "Active" : "Inactive"}.`);
+          success(tl("Status Updated"), tlf("Concession rule is now {0}.", nextStatus ? "Active" : "Inactive"));
           setConfirmDialogData((prev) => ({ ...prev, isOpen: false }));
           await fetchAllData();
         } catch (err: any) {
-          toastError("Failed", err?.message || "Could not update concession status.");
+          toastError(tl("Failed"), err?.message || tl("Could not update concession status."));
         }
       },
     });
@@ -283,8 +285,7 @@ export function FeeConfigurationManager() {
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Layers size={18} color="var(--color-primary)" />
           <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-            Fee Configuration Overview
-          </span>
+            {tl("Fee Configuration Overview")} </span>
         </div>
 
         {/* Quick Stats Badges */}
@@ -303,7 +304,7 @@ export function FeeConfigurationManager() {
             }}
           >
             <Layers size={14} />
-            <span>{structures.length} Class Schedules</span>
+            <span>{structures.length}  {tl("Class Schedules")}</span>
           </div>
 
           <div
@@ -321,7 +322,7 @@ export function FeeConfigurationManager() {
             }}
           >
             <Settings size={14} />
-            <span>{feeHeads.filter((h) => h.is_active).length} Fee Heads</span>
+            <span>{feeHeads.filter((h) => h.is_active).length}  {tl("Fee Heads")}</span>
           </div>
 
           <div
@@ -338,7 +339,7 @@ export function FeeConfigurationManager() {
             }}
           >
             <Tag size={14} />
-            <span>{concessions.filter((c) => c.is_active).length} Concessions</span>
+            <span>{concessions.filter((c) => c.is_active).length}  {tl("Concessions")}</span>
           </div>
         </div>
       </div>
@@ -371,7 +372,7 @@ export function FeeConfigurationManager() {
           }}
         >
           <GraduationCap size={15} />
-          <span>Class Fee Schedules</span>
+          <span>{tl("Class Fee Schedules")}</span>
         </button>
 
         <button
@@ -392,7 +393,7 @@ export function FeeConfigurationManager() {
           }}
         >
           <Settings size={15} />
-          <span>Fee Heads Directory</span>
+          <span>{tl("Fee Heads Directory")}</span>
         </button>
 
         <button
@@ -413,7 +414,7 @@ export function FeeConfigurationManager() {
           }}
         >
           <Tag size={15} />
-          <span>Student Concessions</span>
+          <span>{tl("Student Concessions")}</span>
         </button>
       </div>
 
@@ -424,14 +425,12 @@ export function FeeConfigurationManager() {
             <div style={{ padding: "2.5rem", textAlign: "center", backgroundColor: "var(--color-error-light)" }}>
               <AlertCircle size={28} color="var(--color-error)" style={{ margin: "0 auto 0.75rem auto", display: "block" }} />
               <h3 style={{ fontSize: "1rem", fontWeight: 600, color: "var(--color-error)", marginBottom: "0.25rem" }}>
-                Unable to load fee configuration
-              </h3>
+                {tl("Unable to load fee configuration")} </h3>
               <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginBottom: "1rem" }}>
-                {error}
+                {tl(String(error ?? ""))}
               </p>
               <Button variant="primary" size="sm" icon={<RefreshCw size={14} />} onClick={fetchAllData}>
-                Retry
-              </Button>
+                {tl("Retry")} </Button>
             </div>
           </CardBody>
         </Card>
@@ -527,7 +526,7 @@ export function FeeConfigurationManager() {
         title={confirmDialogData.title}
         message={confirmDialogData.message}
         confirmLabel={confirmDialogData.confirmLabel}
-        cancelLabel="Cancel"
+        cancelLabel={tl("Cancel")}
         variant="warning"
       />
     </div>

@@ -18,6 +18,7 @@ import {
   ToggleRight,
   Info,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 function SectionCard({
   icon,
@@ -84,6 +85,7 @@ function SectionCard({
 }
 
 function PlaceholderTag({ token, label }: { token: string; label: string }) {
+  const { tl, tlf } = useLanguage();
   return (
     <div
       style={{
@@ -100,12 +102,13 @@ function PlaceholderTag({ token, label }: { token: string; label: string }) {
       }}
     >
       <span style={{ fontWeight: 700 }}>{token}</span>
-      <span style={{ color: "var(--color-text-secondary)", fontSize: "0.7rem" }}>({label})</span>
+      <span style={{ color: "var(--color-text-secondary)", fontSize: "0.7rem" }}>({tl(String(label ?? ""))})</span>
     </div>
   );
 }
 
 export function WhatsAppSettingsForm() {
+  const { tl } = useLanguage();
   const { success: showSuccessToast, error: showErrorToast } = useToast();
 
   const [isLoading, setIsLoading] = useState(true);
@@ -132,8 +135,8 @@ export function WhatsAppSettingsForm() {
         setFeeReminderTemplate(settings.fee_reminder_template || "");
       })
       .catch((err) => {
-        console.error("Failed to load WhatsApp settings:", err);
-        showErrorToast("Unable to load WhatsApp settings. Please refresh.");
+        console.error(tl("Failed to load WhatsApp settings:"), err);
+        showErrorToast(tl("Unable to load WhatsApp settings. Please refresh."));
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -153,17 +156,17 @@ export function WhatsAppSettingsForm() {
     if (schoolWhatsAppNumber.trim()) {
       const cleaned = schoolWhatsAppNumber.replace(/[\s\-\(\)\+]/g, "");
       if (!/^\d{10,15}$/.test(cleaned)) {
-        setPhoneError("Please enter a valid WhatsApp number (10–15 digits, e.g. 03001234567 or +923001234567).");
+        setPhoneError(tl("Please enter a valid WhatsApp number (10–15 digits, e.g. 03001234567 or +923001234567)."));
         isValid = false;
       }
     }
 
     // Validate Template
     if (!feeReminderTemplate.trim()) {
-      setTemplateError("Fee reminder message template cannot be empty.");
+      setTemplateError(tl("Fee reminder message template cannot be empty."));
       isValid = false;
     } else if (feeReminderTemplate.trim().length < 10) {
-      setTemplateError("Template is too short. Please provide a clear reminder message.");
+      setTemplateError(tl("Template is too short. Please provide a clear reminder message."));
       isValid = false;
     }
 
@@ -191,11 +194,11 @@ export function WhatsAppSettingsForm() {
       setSchoolWhatsAppNumber(updated.school_whatsapp_number || "");
       setFeeReminderTemplate(updated.fee_reminder_template);
 
-      showSuccessToast("WhatsApp settings saved successfully.");
+      showSuccessToast(tl("WhatsApp settings saved successfully."));
     } catch (err: any) {
-      console.error("Failed to save WhatsApp settings:", err);
-      const friendlyMsg = err?.detail || err?.message || "We couldn't save the WhatsApp settings. Please try again.";
-      showErrorToast("Unable to save WhatsApp settings", friendlyMsg);
+      console.error(tl("Failed to save WhatsApp settings:"), err);
+      const friendlyMsg = err?.detail || err?.message || tl("We couldn't save the WhatsApp settings. Please try again.");
+      showErrorToast(tl("Unable to save WhatsApp settings"), friendlyMsg);
       // Form values are preserved in state so the user never loses their custom template
     } finally {
       setIsSaving(false);
@@ -229,8 +232,7 @@ export function WhatsAppSettingsForm() {
             }}
           />
           <div style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
-            Loading WhatsApp configuration...
-          </div>
+            {tl("Loading WhatsApp configuration...")} </div>
         </div>
       </div>
     );
@@ -243,25 +245,24 @@ export function WhatsAppSettingsForm() {
         icon={<MessageSquare size={18} />}
         iconColor="#059669"
         iconBg="#ECFDF5"
-        title="WhatsApp Communication Feature"
-        description="Enable or disable WhatsApp message preparation across student and fee modules."
+        title={tl("WhatsApp Communication Feature")}
+        description={tl("Enable or disable WhatsApp message preparation across student and fee modules.")}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem" }}>
           <div>
             <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--color-text)" }}>
-              WhatsApp Communication Status
-            </div>
+              {tl("WhatsApp Communication Status")} </div>
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "0.2rem" }}>
               {isEnabled
-                ? "Feature is active. Staff can generate pre-filled WhatsApp reminders for guardians."
-                : "Feature is disabled. WhatsApp shortcuts will be hidden across fee workflows."}
+                ? tl("Feature is active. Staff can generate pre-filled WhatsApp reminders for guardians.")
+                : tl("Feature is disabled. WhatsApp shortcuts will be hidden across fee workflows.")}
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setIsEnabled(!isEnabled)}
-            aria-label="Toggle WhatsApp Communication"
+            aria-label={tl("Toggle WhatsApp Communication")}
             style={{
               display: "flex",
               alignItems: "center",
@@ -277,12 +278,12 @@ export function WhatsAppSettingsForm() {
             {isEnabled ? (
               <>
                 <ToggleRight size={22} color="#059669" />
-                <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#047857" }}>Enabled</span>
+                <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#047857" }}>{tl("Enabled")}</span>
               </>
             ) : (
               <>
                 <ToggleLeft size={22} color="var(--color-text-muted)" />
-                <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-muted)" }}>Disabled</span>
+                <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text-muted)" }}>{tl("Disabled")}</span>
               </>
             )}
           </button>
@@ -294,20 +295,20 @@ export function WhatsAppSettingsForm() {
         icon={<Phone size={18} />}
         iconColor="#2563EB"
         iconBg="#EFF6FF"
-        title="School Contact WhatsApp Number"
-        description="The official WhatsApp contact number representing the school administration."
+        title={tl("School Contact WhatsApp Number")}
+        description={tl("The official WhatsApp contact number representing the school administration.")}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", maxWidth: "480px" }}>
           <Input
-            label="School WhatsApp Number"
-            placeholder="+92 300 1234567"
+            label={tl("School WhatsApp Number")}
+            placeholder={tl("+92 3xx xxxxxxx")}
             value={schoolWhatsAppNumber}
             onChange={(e) => {
               setSchoolWhatsAppNumber(e.target.value);
               if (phoneError) setPhoneError("");
             }}
             error={phoneError}
-            helperText="This is the WhatsApp number used by the school for fee communication."
+            helperText={tl("This is the WhatsApp number used by the school for fee communication.")}
             leftIcon={<Phone size={15} />}
           />
 
@@ -325,9 +326,7 @@ export function WhatsAppSettingsForm() {
           >
             <Info size={16} color="var(--color-text-secondary)" style={{ flexShrink: 0, marginTop: "2px" }} />
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", lineHeight: 1.4 }}>
-              <strong>Note:</strong> Entering this number identifies your school for communication. The actual WhatsApp session
-              remains securely managed by WhatsApp Web or your local desktop application.
-            </div>
+              <strong>{tl("Note:")}</strong>{' '}{tl("Entering this number identifies your school for communication. The actual WhatsApp session remains securely managed by WhatsApp Web or your local desktop application.")}</div>
           </div>
         </div>
       </SectionCard>
@@ -337,8 +336,8 @@ export function WhatsAppSettingsForm() {
         icon={<FileText size={18} />}
         iconColor="#7C3AED"
         iconBg="#F5F3FF"
-        title="Default Fee Reminder Message Template"
-        description="Customize the message text prepared when sending fee dues reminders to parents."
+        title={tl("Default Fee Reminder Message Template")}
+        description={tl("Customize the message text prepared when sending fee dues reminders to parents.")}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
@@ -346,8 +345,7 @@ export function WhatsAppSettingsForm() {
               htmlFor="whatsapp-template"
               style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}
             >
-              Reminder Message Text
-            </label>
+              {tl("Reminder Message Text")} </label>
             <textarea
               id="whatsapp-template"
               rows={9}
@@ -391,21 +389,18 @@ export function WhatsAppSettingsForm() {
             }}
           >
             <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              Available Message Placeholders:
-            </div>
+              {tl("Available Message Placeholders:")} </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-              <PlaceholderTag token="{student_name}" label="Student Full Name" />
-              <PlaceholderTag token="{guardian_name}" label="Father / Guardian" />
-              <PlaceholderTag token="{class_name}" label="Class & Section" />
-              <PlaceholderTag token="{billing_month}" label="Billing Month" />
-              <PlaceholderTag token="{total_fee}" label="Total Due" />
-              <PlaceholderTag token="{paid_amount}" label="Paid So Far" />
-              <PlaceholderTag token="{remaining_amount}" label="Remaining Dues" />
-              <PlaceholderTag token="{school_name}" label="School Name" />
+              <PlaceholderTag token={tl("{student_name}")} label={tl("Student Full Name")} />
+              <PlaceholderTag token={tl("{guardian_name}")} label={tl("Father / Guardian")} />
+              <PlaceholderTag token={tl("{class_name}")} label={tl("Class & Section")} />
+              <PlaceholderTag token={tl("{billing_month}")} label={tl("Billing Month")} />
+              <PlaceholderTag token={tl("{total_fee}")} label={tl("Total Due")} />
+              <PlaceholderTag token={tl("{paid_amount}")} label={tl("Paid So Far")} />
+              <PlaceholderTag token={tl("{remaining_amount}")} label={tl("Remaining Dues")} />
+              <PlaceholderTag token={tl("{school_name}")} label={tl("School Name")} />
             </div>
-            <div style={{ fontSize: "0.725rem", color: "var(--color-text-secondary)", marginTop: "0.25rem" }}>
-              When preparing a reminder, the system will automatically replace these placeholders with the student's live ledger values.
-            </div>
+            <div style={{ fontSize: "0.725rem", color: "var(--color-text-secondary)", marginTop: "0.25rem" }}>{tl("When preparing a reminder, the system will automatically replace these placeholders with the student's live ledger values.")}</div>
           </div>
         </div>
       </SectionCard>
@@ -426,7 +421,7 @@ export function WhatsAppSettingsForm() {
           isLoading={isSaving}
           disabled={isSaving}
         >
-          {isSaving ? "Saving Changes..." : "Save Changes"}
+          {isSaving ? tl("Saving Changes...") : tl("Save Changes")}
         </Button>
       </div>
     </form>

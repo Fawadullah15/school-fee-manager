@@ -17,10 +17,12 @@ import {
   getStaffMembers, openAdmitCardsPdf, openAdmitCardsSheetHtml,
   openIdCardsBulkPdf, openIdCardsSheetHtml, updateIdCard, upsertIdCard,
 } from "@/lib/phase6a-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function IdCardsPage() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const [tab, setTab] = useState<"id" | "admit">("id");
   const [classes, setClasses] = useState<string[]>([]);
@@ -56,7 +58,7 @@ export default function IdCardsPage() {
         class_name: personType === "student" ? className : undefined,
         section: personType === "student" ? section : undefined,
       }));
-    } catch { error("Could not load ID cards"); }
+    } catch { error(tl("Could not load ID cards")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personType, className, section]);
 
@@ -67,7 +69,7 @@ export default function IdCardsPage() {
         exam_term_id: termId, class_name: admitClass,
         section: admitSection || undefined,
       }));
-    } catch { error("Could not load admit cards"); }
+    } catch { error(tl("Could not load admit cards")); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termId, admitClass, admitSection]);
 
@@ -78,7 +80,7 @@ export default function IdCardsPage() {
         setClassName((c) => c || rows[0]);
         setAdmitClass((c) => c || rows[0]);
       }
-    }).catch(() => error("Could not load classes"));
+    }).catch(() => error(tl("Could not load classes")));
     getExamTerms().then((rows: any[]) => {
       setTerms(rows);
       if (rows.length) setTermId(String(rows[0].id));
@@ -109,7 +111,7 @@ export default function IdCardsPage() {
 
   const saveCard = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cardForm.person_id) { error("Choose a person first"); return; }
+    if (!cardForm.person_id) { error(tl("Choose a person first")); return; }
     setBusy(true);
     try {
       const card = await upsertIdCard({
@@ -124,10 +126,10 @@ export default function IdCardsPage() {
         valid_until: cardForm.valid_until || undefined,
         card_number: cardForm.card_number.trim() || undefined,
       });
-      success(`ID card ${card.card_number} saved for ${card.name}`);
+      success(tlf("ID card {0} saved for {1}", card.card_number, card.name));
       loadCards();
     } catch (err: any) {
-      error(err?.message || "Could not save the ID card");
+      error(err?.message || tl("Could not save the ID card"));
     }
     setBusy(false);
   };
@@ -135,18 +137,18 @@ export default function IdCardsPage() {
   const setCardStatus = async (card: IdCard, status: string) => {
     try {
       await updateIdCard(card.id, { status });
-      success(`Card ${card.card_number} marked ${status}`);
+      success(tlf("Card {0} marked {1}", card.card_number, status));
       loadCards();
-    } catch { error("Could not update the card"); }
+    } catch { error(tl("Could not update the card")); }
   };
 
   const removeCard = async (card: IdCard) => {
-    if (!window.confirm(`Delete ID card data for ${card.name}?`)) return;
+    if (!window.confirm(tlf("Delete ID card data for {0}?", card.name))) return;
     try {
       await deleteIdCard(card.id);
-      success("ID card deleted");
+      success(tl("ID card deleted"));
       loadCards();
-    } catch { error("Could not delete the card"); }
+    } catch { error(tl("Could not delete the card")); }
   };
 
   const printIdPdf = async () => {
@@ -158,10 +160,10 @@ export default function IdCardsPage() {
         section: personType === "student" && section ? section : undefined,
         valid_until: validUntil || undefined,
       });
-      success("ID card sheet opened (missing cards were created)");
+      success(tl("ID card sheet opened (missing cards were created)"));
       loadCards();
     } catch (err: any) {
-      error(err?.message || "Could not print ID cards");
+      error(err?.message || tl("Could not print ID cards"));
     }
     setBusy(false);
   };
@@ -169,7 +171,7 @@ export default function IdCardsPage() {
   const generateAdmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!termId || !admitClass) {
-      error("Choose an exam term and class first");
+      error(tl("Choose an exam term and class first"));
       return;
     }
     setBusy(true);
@@ -183,11 +185,11 @@ export default function IdCardsPage() {
         roll_start: Number(rollStart) || 1,
       });
       success(
-        `Admit cards: ${result.created} created, `
-        + `${result.updated} updated (${result.total} total)`);
+        tlf("Admit cards: {0} created, ", result.created)
+        + tlf("{0} updated ({1} total)", result.updated, result.total));
       loadAdmit();
     } catch (err: any) {
-      error(err?.message || "Could not generate admit cards");
+      error(err?.message || tl("Could not generate admit cards"));
     }
     setBusy(false);
   };
@@ -200,57 +202,50 @@ export default function IdCardsPage() {
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">ID Cards &amp; Admit Cards</h1>
+        <h1 className="text-2xl font-bold">{tl("ID Cards & Admit Cards")}</h1>
         <div className="flex gap-2">
           <Button variant={tab === "id" ? undefined : "outline"}
             onClick={() => setTab("id")}>
-            ID Cards
-          </Button>
+            {tl("ID Cards")} </Button>
           <Button variant={tab === "admit" ? undefined : "outline"}
             onClick={() => setTab("admit")}>
-            Admit Cards
-          </Button>
+            {tl("Admit Cards")} </Button>
         </div>
 
         {tab === "id" && (
           <>
             <div className="border rounded p-4 space-y-3 bg-white">
-              <h2 className="text-lg font-semibold">Bulk print ID cards</h2>
+              <h2 className="text-lg font-semibold">{tl("Bulk print ID cards")}</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <label className="text-sm">Cards for
-                  <select className={inputCls} value={personType}
+                <label className="text-sm">{tl("Cards for")}<select className={inputCls} value={personType}
                     onChange={(e) => setPersonType(
                       e.target.value as "student" | "staff")}>
-                    <option value="student">Students</option>
-                    <option value="staff">Staff</option>
+                    <option value="student">{tl("Students")}</option>
+                    <option value="staff">{tl("Staff")}</option>
                   </select>
                 </label>
                 {personType === "student" && (
                   <>
-                    <label className="text-sm">Class
-                      <select className={inputCls} value={className}
+                    <label className="text-sm">{tl("Class")} <select className={inputCls} value={className}
                         onChange={(e) => setClassName(e.target.value)}>
                         {classes.map((c) => (
-                          <option key={c} value={c}>{c}</option>))}
-                        {!classes.length && <option value="">Loading…</option>}
+                          <option key={c} value={c}>{tl(String(c ?? ""))}</option>))}
+                        {!classes.length && <option value="">{tl("Loading…")}</option>}
                       </select>
                     </label>
-                    <label className="text-sm">Section (optional)
-                      <input className={inputCls} value={section}
-                        placeholder="All sections"
+                    <label className="text-sm">{tl("Section (optional)")} <input className={inputCls} value={section}
+                        placeholder={tl("All sections")}
                         onChange={(e) => setSection(e.target.value)} />
                     </label>
                   </>
                 )}
-                <label className="text-sm">Valid until (new cards)
-                  <input type="date" className={inputCls} value={validUntil}
+                <label className="text-sm">{tl("Valid until (new cards)")} <input type="date" className={inputCls} value={validUntil}
                     onChange={(e) => setValidUntil(e.target.value)} />
                 </label>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={printIdPdf} disabled={busy}>
-                  Print sheet (PDF)
-                </Button>
+                  {tl("Print sheet (PDF)")} </Button>
                 <Button variant="outline" disabled={busy}
                   onClick={() => openIdCardsSheetHtml({
                     person_type: personType,
@@ -259,83 +254,71 @@ export default function IdCardsPage() {
                     section: personType === "student" && section
                       ? section : undefined,
                   }).catch((err: any) =>
-                    error(err?.message || "Could not open the sheet"))}>
-                  Print sheet (HTML)
-                </Button>
+                    error(err?.message || tl("Could not open the sheet")))}>
+                  {tl("Print sheet (HTML)")} </Button>
                 <Button variant="outline" onClick={loadCards}>
-                  Refresh list
-                </Button>
+                  {tl("Refresh list")} </Button>
               </div>
-              <p className="text-xs text-gray-600">
-                Printing creates card data automatically for people who
-                do not have a card yet. Each card carries a QR code with
-                the card number.
-              </p>
+              <p className="text-xs text-gray-600">{tl("Printing creates card data automatically for people who do not have a card yet. Each card carries a QR code with the card number.")}</p>
             </div>
 
             <form onSubmit={saveCard}
               className="border rounded p-4 space-y-3 bg-white">
               <h2 className="text-lg font-semibold">
-                Add / edit one {personType} card
-              </h2>
+                {tl("Add / edit one")} {personType}  {tl("card")} </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <label className="text-sm">
-                  {personType === "student" ? "Student" : "Staff member"}
+                  {personType === "student" ? tl("Student") : tl("Staff member")}
                   <select className={inputCls} required
                     value={cardForm.person_id}
                     onChange={(e) => setCardForm(
                       { ...cardForm, person_id: e.target.value })}>
-                    <option value="">{people.length ? "Choose…"
+                    <option value="">{people.length ? tl("Choose…")
                         : personType === "student"
-                          ? `No students in ${className || "this class"} — choose another class above`
-                          : "No staff yet — add staff first"}</option>
+                          ? tlf("No students in {0} — choose another class above", className || "this class")
+                          : tl("No staff yet — add staff first")}</option>
                     {people.map((p) => (
-                      <option key={p.id} value={p.id}>{p.label}</option>))}
+                      <option key={p.id} value={p.id}>{tl(p.label)}</option>))}
                   </select>
                 </label>
-                <label className="text-sm">Photo URL
-                  <input className={inputCls} value={cardForm.photo_url}
-                    placeholder="https://…/photo.jpg"
+                <label className="text-sm">{tl("Photo URL")} <input className={inputCls} value={cardForm.photo_url}
+                    placeholder={tl("https://…/photo.jpg")}
                     onChange={(e) => setCardForm(
                       { ...cardForm, photo_url: e.target.value })} />
                 </label>
-                <label className="text-sm">Blood group
-                  <input className={inputCls} value={cardForm.blood_group}
-                    placeholder="B+"
+                <label className="text-sm">{tl("Blood group")} <input className={inputCls} value={cardForm.blood_group}
+                    placeholder={tl("B+")}
                     onChange={(e) => setCardForm(
                       { ...cardForm, blood_group: e.target.value })} />
                 </label>
-                <label className="text-sm">Emergency contact
-                  <input className={inputCls}
+                <label className="text-sm">{tl("Emergency contact")} <input className={inputCls}
                     value={cardForm.emergency_contact}
                     onChange={(e) => setCardForm(
                       { ...cardForm, emergency_contact: e.target.value })} />
                 </label>
-                <label className="text-sm">Valid until
-                  <input type="date" className={inputCls}
+                <label className="text-sm">{tl("Valid until")} <input type="date" className={inputCls}
                     value={cardForm.valid_until}
                     onChange={(e) => setCardForm(
                       { ...cardForm, valid_until: e.target.value })} />
                 </label>
-                <label className="text-sm">Card number (optional)
-                  <input className={inputCls} value={cardForm.card_number}
-                    placeholder="Automatic if empty"
+                <label className="text-sm">{tl("Card number (optional)")} <input className={inputCls} value={cardForm.card_number}
+                    placeholder={tl("Automatic if empty")}
                     onChange={(e) => setCardForm(
                       { ...cardForm, card_number: e.target.value })} />
                 </label>
               </div>
-              <Button type="submit" disabled={busy}>Save card data</Button>
+              <Button type="submit" disabled={busy}>{tl("Save card data")}</Button>
             </form>
 
             <div className="overflow-x-auto border rounded bg-white">
               <table className="w-full text-sm">
                 <thead><tr className="text-left border-b">
-                  <th className="p-3">Photo</th>
-                  <th className="p-3">Name</th>
-                  <th className="p-3">Card No</th>
-                  <th className="p-3">Valid until</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Actions</th>
+                  <th className="p-3">{tl("Photo")}</th>
+                  <th className="p-3">{tl("Name")}</th>
+                  <th className="p-3">{tl("Card No")}</th>
+                  <th className="p-3">{tl("Valid until")}</th>
+                  <th className="p-3">{tl("Status")}</th>
+                  <th className="p-3">{tl("Actions")}</th>
                 </tr></thead>
                 <tbody>
                   {cards.map((card) => (
@@ -363,36 +346,29 @@ export default function IdCardsPage() {
                           <button type="button"
                             className="px-3 py-2 border rounded min-h-[44px] mr-2"
                             onClick={() => setCardStatus(card, "Active")}>
-                            Activate
-                          </button>
+                            {tl("Activate")} </button>
                         )}
                         {card.status === "Active" && (
                           <>
                             <button type="button"
                               className="px-3 py-2 border rounded min-h-[44px] mr-2"
                               onClick={() => setCardStatus(card, "Lost")}>
-                              Mark lost
-                            </button>
+                              {tl("Mark lost")} </button>
                             <button type="button"
                               className="px-3 py-2 border rounded min-h-[44px] mr-2 text-red-700"
                               onClick={() => setCardStatus(card, "Revoked")}>
-                              Revoke
-                            </button>
+                              {tl("Revoke")} </button>
                           </>
                         )}
                         <button type="button"
                           className="px-3 py-2 border rounded min-h-[44px] text-red-700"
                           onClick={() => removeCard(card)}>
-                          Delete
-                        </button>
+                          {tl("Delete")} </button>
                       </td>
                     </tr>
                   ))}
                   {!cards.length && (
-                    <tr><td className="p-4" colSpan={6}>
-                      No ID cards yet for this selection. Use
-                      “Print sheet” to create them in bulk.
-                    </td></tr>
+                    <tr><td className="p-4" colSpan={6}>{tl("No ID cards yet for this selection. Use “Print sheet” to create them in bulk.")}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -405,79 +381,67 @@ export default function IdCardsPage() {
             <form onSubmit={generateAdmit}
               className="border rounded p-4 space-y-3 bg-white">
               <h2 className="text-lg font-semibold">
-                Generate admit cards for an exam
-              </h2>
+                {tl("Generate admit cards for an exam")} </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <label className="text-sm">Exam term
-                  <select className={inputCls} required value={termId}
+                <label className="text-sm">{tl("Exam term")} <select className={inputCls} required value={termId}
                     onChange={(e) => setTermId(e.target.value)}>
                     {terms.map((t: any) => (
                       <option key={t.id} value={t.id}>{t.name}</option>))}
                     {!terms.length && (
-                      <option value="">No exam terms — create one on
-                        the Exams page</option>)}
+                      <option value="">{tl("No exam terms — create one on the Exams page")}</option>)}
                   </select>
                 </label>
-                <label className="text-sm">Class
-                  <select className={inputCls} value={admitClass}
+                <label className="text-sm">{tl("Class")} <select className={inputCls} value={admitClass}
                     onChange={(e) => setAdmitClass(e.target.value)}>
                     {classes.map((c) => (
-                      <option key={c} value={c}>{c}</option>))}
-                    {!classes.length && <option value="">Loading…</option>}
+                      <option key={c} value={c}>{tl(String(c ?? ""))}</option>))}
+                    {!classes.length && <option value="">{tl("Loading…")}</option>}
                   </select>
                 </label>
-                <label className="text-sm">Section (optional)
-                  <input className={inputCls} value={admitSection}
-                    placeholder="All sections"
+                <label className="text-sm">{tl("Section (optional)")} <input className={inputCls} value={admitSection}
+                    placeholder={tl("All sections")}
                     onChange={(e) => setAdmitSection(e.target.value)} />
                 </label>
-                <label className="text-sm">Exam room (optional)
-                  <input className={inputCls} value={room}
-                    placeholder="Room 5"
+                <label className="text-sm">{tl("Exam room (optional)")} <input className={inputCls} value={room}
+                    placeholder={tl("Room 5")}
                     onChange={(e) => setRoom(e.target.value)} />
                 </label>
-                <label className="text-sm">Roll number prefix (optional)
-                  <input className={inputCls} value={rollPrefix}
-                    placeholder="Empty = admission number"
+                <label className="text-sm">{tl("Roll number prefix (optional)")} <input className={inputCls} value={rollPrefix}
+                    placeholder={tl("Empty = admission number")}
                     onChange={(e) => setRollPrefix(e.target.value)} />
                 </label>
-                <label className="text-sm">Roll numbers start at
-                  <input type="number" min={1} className={inputCls}
+                <label className="text-sm">{tl("Roll numbers start at")} <input type="number" min={1} className={inputCls}
                     value={rollStart}
                     onChange={(e) => setRollStart(e.target.value)} />
                 </label>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={busy}>
-                  Generate / update cards
-                </Button>
+                  {tl("Generate / update cards")} </Button>
                 <Button type="button" variant="outline" disabled={busy}
                   onClick={() => openAdmitCardsPdf(admitPrintParams)
                     .catch((err: any) =>
-                      error(err?.message || "Could not print admit cards"))}>
-                  Print sheet (PDF)
-                </Button>
+                      error(err?.message || tl("Could not print admit cards")))}>
+                  {tl("Print sheet (PDF)")} </Button>
                 <Button type="button" variant="outline" disabled={busy}
                   onClick={() => openAdmitCardsSheetHtml(admitPrintParams)
                     .catch((err: any) =>
-                      error(err?.message || "Could not open the sheet"))}>
-                  Print sheet (HTML)
-                </Button>
+                      error(err?.message || tl("Could not open the sheet")))}>
+                  {tl("Print sheet (HTML)")} </Button>
                 <Button type="button" variant="outline" onClick={loadAdmit}>
-                  Refresh list
-                </Button>
+                  {tl("Refresh list")} </Button>
               </div>
             </form>
 
             <div className="overflow-x-auto border rounded bg-white">
               <table className="w-full text-sm">
                 <thead><tr className="text-left border-b">
-                  <th className="p-3">Roll No</th>
-                  <th className="p-3">Student</th>
-                  <th className="p-3">Class</th>
-                  <th className="p-3">Room</th>
-                  <th className="p-3">Subjects</th>
-                  <th className="p-3">Status</th>
+                  <th className="p-3">{tl("Roll No")}</th>
+                  <th className="p-3">{tl("Student")}</th>
+                  <th className="p-3">{tl("Class")}</th>
+                  <th className="p-3">{tl("Room")}</th>
+                  <th className="p-3">{tl("Subjects")}</th>
+                  <th className="p-3">{tl("Status")}</th>
                 </tr></thead>
                 <tbody>
                   {admitCards.map((card) => (
@@ -502,10 +466,7 @@ export default function IdCardsPage() {
                     </tr>
                   ))}
                   {!admitCards.length && (
-                    <tr><td className="p-4" colSpan={6}>
-                      No admit cards for this exam term and class yet.
-                      Generate them above.
-                    </td></tr>
+                    <tr><td className="p-4" colSpan={6}>{tl("No admit cards for this exam term and class yet. Generate them above.")}</td></tr>
                   )}
                 </tbody>
               </table>

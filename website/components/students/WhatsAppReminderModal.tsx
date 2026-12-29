@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface WhatsAppReminderModalProps {
   student: Student | null;
@@ -32,6 +33,7 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
   onClose,
   onEditStudent,
 }) => {
+  const { tl } = useLanguage();
   const { success: showSuccessToast, error: showErrorToast } = useToast();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -61,7 +63,7 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
           const friendly =
             err?.detail ||
             err?.message ||
-            "Unable to prepare the WhatsApp message. Please check the student's guardian phone number.";
+            tl("Unable to prepare the WhatsApp message. Please check the student's guardian phone number.");
           setErrorMessage(friendly);
         })
         .finally(() => {
@@ -74,16 +76,16 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
 
   const handleOpenWhatsApp = () => {
     if (!preparedReminder?.whatsapp_url) {
-      showErrorToast("No prepared message available.");
+      showErrorToast(tl("No prepared message available."));
       return;
     }
 
     const success = openWhatsAppChat(preparedReminder.whatsapp_url);
     if (success) {
       setWhatsappOpened(true);
-      showSuccessToast("WhatsApp opened. Review the message and press Send inside WhatsApp.");
+      showSuccessToast(tl("WhatsApp opened. Review the message and press Send inside WhatsApp."));
     } else {
-      showErrorToast("We couldn't open WhatsApp. Please make sure WhatsApp or a browser is available.");
+      showErrorToast(tl("We couldn't open WhatsApp. Please make sure WhatsApp or a browser is available."));
     }
   };
 
@@ -93,13 +95,12 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="WhatsApp Fee Reminder"
+      title={tl("WhatsApp Fee Reminder")}
       maxWidth="600px"
       footer={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
           <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
 
           {preparedReminder && (
             <Button
@@ -111,8 +112,7 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
               }}
               onClick={handleOpenWhatsApp}
             >
-              Open WhatsApp
-            </Button>
+              {tl("Open WhatsApp")} </Button>
           )}
         </div>
       }
@@ -155,14 +155,14 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
                 {student.first_name} {student.last_name || ""}
               </div>
               <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                Admission ID: <strong>{student.student_id}</strong> • Class: {student.class_name}
+                {tl("Admission ID:")} <strong>{student.student_id}</strong>  {tl("• Class:")} {student.class_name}
               </div>
             </div>
           </div>
 
           <div style={{ fontSize: "0.8125rem", display: "flex", alignItems: "center", gap: "0.35rem", color: "var(--color-text-secondary)" }}>
             <Phone size={14} />
-            <span>{student.guardian_phone || "No phone recorded"}</span>
+            <span>{student.guardian_phone || tl("No phone recorded")}</span>
           </div>
         </div>
 
@@ -189,8 +189,7 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
               }}
             />
             <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-              Preparing fee reminder message and calculating dues...
-            </div>
+              {tl("Preparing fee reminder message and calculating dues...")} </div>
           </div>
         )}
 
@@ -224,8 +223,7 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
                     onEditStudent(student);
                   }}
                 >
-                  Update Student Phone Number
-                </Button>
+                  {tl("Update Student Phone Number")} </Button>
               </div>
             )}
           </div>
@@ -236,10 +234,9 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
           <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-                Message Preview
-              </span>
+                {tl("Message Preview")} </span>
               <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                Destination: <strong>+{preparedReminder.normalized_phone}</strong>
+                {tl("Destination:")} <strong>+{preparedReminder.normalized_phone}</strong>
               </span>
             </div>
 
@@ -263,10 +260,9 @@ export const WhatsAppReminderModal: React.FC<WhatsAppReminderModalProps> = ({
               {whatsappOpened ? (
                 <span style={{ color: "#047857", fontWeight: 600, display: "flex", alignItems: "center", gap: "0.35rem" }}>
                   <Check size={14} color="#059669" />
-                  WhatsApp opened. Review the pre-filled message and press Send inside WhatsApp.
-                </span>
+                  {tl("WhatsApp opened. Review the pre-filled message and press Send inside WhatsApp.")} </span>
               ) : (
-                "Clicking 'Open WhatsApp' will launch WhatsApp with this message pre-filled for manual review."
+                tl("Clicking 'Open WhatsApp' will launch WhatsApp with this message pre-filled for manual review.")
               )}
             </div>
           </div>

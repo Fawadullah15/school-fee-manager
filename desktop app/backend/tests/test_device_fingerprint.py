@@ -229,7 +229,11 @@ class TestHardwareFingerprint(unittest.TestCase):
         self.assertEqual(len(diag["fingerprint"]), 64)
         self.assertIn(diag["confidence"], ["HIGH", "MEDIUM", "LOW", "UNSAFE"])
         self.assertIsInstance(diag["available_count"], int)
-        self.assertGreaterEqual(diag["available_count"], 1)
+        # Live hardware varies: a VM/container may expose zero
+        # identifiers, which must report UNSAFE, never fabricate one.
+        self.assertGreaterEqual(diag["available_count"], 0)
+        if diag["available_count"] == 0:
+            self.assertEqual(diag["confidence"], "UNSAFE")
 
 
 if __name__ == "__main__":

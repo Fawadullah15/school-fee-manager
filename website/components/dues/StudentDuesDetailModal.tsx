@@ -18,6 +18,7 @@ import {
   Layers,
   ArrowRight,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentDuesDetailModalProps {
   studentId: number | null;
@@ -40,6 +41,7 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
   onClose,
   onRecordPayment,
 }) => {
+  const { tl } = useLanguage();
   const { canCollectPayment } = useAuth();
   const [detailData, setDetailData] = useState<StudentDuesDetailData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -54,8 +56,8 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
           setDetailData(data);
         })
         .catch((err: any) => {
-          console.error("Failed to load student dues detail:", err);
-          setError(err?.message || "Unable to load student dues breakdown.");
+          console.error(tl("Failed to load student dues detail:"), err);
+          setError(err?.message || tl("Unable to load student dues breakdown."));
         })
         .finally(() => {
           setIsLoading(false);
@@ -73,8 +75,7 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <AlertCircle size={18} color="#DC2626" />
           <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            Student Outstanding Dues Breakdown
-          </span>
+            {tl("Student Outstanding Dues Breakdown")} </span>
         </div>
       }
       maxWidth="780px"
@@ -93,13 +94,11 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
                 }
               }}
             >
-              Record Payment Now
-            </Button>
+              {tl("Record Payment Now")} </Button>
           )}
 
           <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
         </div>
       }
     >
@@ -116,7 +115,7 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
               fontSize: "0.85rem",
             }}
           >
-            {error}
+            {tl(String(error ?? ""))}
           </div>
         )}
 
@@ -146,22 +145,21 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
                   {detailData.student_name}
                 </div>
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  Roll No / ID: <strong>{detailData.student_id_code}</strong> • Class: <strong>{detailData.class_name}</strong>
+                  {tl("Roll No / ID:")} <strong>{detailData.student_id_code}</strong>  {tl("• Class:")} <strong>{detailData.class_name}</strong>
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-                  Father: {detailData.father_name} • Phone: {detailData.guardian_phone}
+                  {tl("Father:")} {detailData.father_name}  {tl("• Phone:")} {detailData.guardian_phone}
                 </div>
               </div>
 
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", textTransform: "uppercase", fontWeight: 600 }}>
-                  Net Outstanding Balance
-                </div>
+                  {tl("Net Outstanding Balance")} </div>
                 <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#DC2626", marginTop: "2px" }}>
                   {detailData.formatted_total_outstanding}
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>
-                  Billed: {detailData.formatted_total_billed} | Paid: {detailData.formatted_total_paid}
+                  {tl("Billed:")} {detailData.formatted_total_billed}{' '}{tl("| Paid:")}{' '}{detailData.formatted_total_paid}
                 </div>
               </div>
             </div>
@@ -169,26 +167,24 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
             {/* Unpaid Monthly Vouchers Table */}
             <div>
               <h3 style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "0.5rem", color: "var(--color-text)" }}>
-                Itemized Unpaid Monthly Vouchers
-              </h3>
+                {tl("Itemized Unpaid Monthly Vouchers")} </h3>
 
               {detailData.vouchers.length === 0 ? (
                 <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.875rem" }}>
-                  This student has no outstanding monthly fee records.
-                </div>
+                  {tl("This student has no outstanding monthly fee records.")} </div>
               ) : (
                 <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
                   <Table>
                     <Thead>
                       <Tr>
-                        <Th>Billing Period</Th>
-                        <Th>Due Date</Th>
-                        <Th style={{ textAlign: "right" }}>Monthly Fee</Th>
-                        <Th style={{ textAlign: "right" }}>Prior Arrears</Th>
-                        <Th style={{ textAlign: "right" }}>Total Due</Th>
-                        <Th style={{ textAlign: "right" }}>Paid</Th>
-                        <Th style={{ textAlign: "right" }}>Outstanding</Th>
-                        <Th>Aging</Th>
+                        <Th>{tl("Billing Period")}</Th>
+                        <Th>{tl("Due Date")}</Th>
+                        <Th style={{ textAlign: "right" }}>{tl("Monthly Fee")}</Th>
+                        <Th style={{ textAlign: "right" }}>{tl("Prior Arrears")}</Th>
+                        <Th style={{ textAlign: "right" }}>{tl("Total Due")}</Th>
+                        <Th style={{ textAlign: "right" }}>{tl("Paid")}</Th>
+                        <Th style={{ textAlign: "right" }}>{tl("Outstanding")}</Th>
+                        <Th>{tl("Aging")}</Th>
                       </Tr>
                     </Thead>
                     <Tbody>
@@ -219,8 +215,7 @@ export const StudentDuesDetailModal: React.FC<StudentDuesDetailModalProps> = ({
                             <Td>
                               <Badge variant={badgeVariant}>
                                 <Clock size={10} style={{ marginRight: "3px" }} />
-                                {v.aging_bracket} ({v.age_in_days}d)
-                              </Badge>
+                                {v.aging_bracket} ({v.age_in_days}{tl("d)")}</Badge>
                             </Td>
                           </Tr>
                         );

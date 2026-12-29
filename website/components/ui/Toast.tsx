@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from "lucide-react";
 import { ToastMessage, ToastVariant } from "@/types/ui";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 interface ToastContextType {
   toast: (message: Omit<ToastMessage, "id">) => void;
@@ -15,6 +16,7 @@ interface ToastContextType {
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { language, tl } = useLanguage();
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const removeToast = useCallback((id: string) => {
@@ -73,7 +75,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         style={{
           position: "fixed",
           bottom: "1.5rem",
-          right: "1.5rem",
+          insetInlineEnd: "1.5rem",
           zIndex: 9999,
           display: "flex",
           flexDirection: "column",
@@ -111,11 +113,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <span style={{ marginTop: "1px", flexShrink: 0 }}>{getIcon(t.variant)}</span>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--color-text)" }}>
-                {t.title}
+                {translateLabel(t.title, language)}
               </div>
               {t.description && (
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  {t.description}
+                  {translateLabel(t.description, language)}
                 </div>
               )}
             </div>
@@ -130,7 +132,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 alignItems: "center",
                 justifyContent: "center",
               }}
-              aria-label="Dismiss notification"
+              aria-label={tl("Dismiss")}
             >
               <X size={14} />
             </button>

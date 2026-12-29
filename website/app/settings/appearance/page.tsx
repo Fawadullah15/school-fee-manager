@@ -19,8 +19,10 @@ import {
   Sparkles,
   LayoutDashboard,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function AppearanceSettingsPage() {
+  const { tl } = useLanguage();
   const {
     theme,
     previewTheme,
@@ -93,7 +95,7 @@ export default function AppearanceSettingsPage() {
     if (!isValidHexColor(value)) {
       setValidationErrors((prev) => ({
         ...prev,
-        [key]: "Please enter a valid hex color code (e.g. #2563EB)",
+        [key]: tl("Please enter a valid hex color code (e.g. #2563EB)"),
       }));
     } else {
       setValidationErrors((prev) => {
@@ -125,12 +127,12 @@ export default function AppearanceSettingsPage() {
   return (
     <AppShell>
       <SettingsPageShell
-        title="Appearance & Theme"
-        description="Customise brand colours, primary button styles, sidebar accent, and secondary tones. Changes apply system-wide instantly and are persisted to the database."
+        title={tl("Appearance & Theme")}
+        description={tl("Customise brand colours, primary button styles, sidebar accent, and secondary tones. Changes apply system-wide instantly and are persisted to the database.")}
         icon={<Palette size={24} color="#fff" />}
         accentColor="#D97706"
         accentBg="#FFFBEB"
-        tag="Appearance"
+        tag={tl("Appearance")}
         actions={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Button
@@ -138,19 +140,17 @@ export default function AppearanceSettingsPage() {
               icon={<RotateCcw size={14} />}
               onClick={() => setIsResetDialogOpen(true)}
               disabled={isSaving}
-              style={{ background: "rgba(255,255,255,0.15)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+              style={{ background: "#fff", color: "#111827", border: "1px solid #d1d5db" }}
             >
-              Reset
-            </Button>
+              {tl("Reset")} </Button>
             {hasUnsavedChanges && (
               <Button
                 variant="ghost"
                 onClick={resetPreviewToSaved}
                 disabled={isSaving}
-                style={{ background: "rgba(255,255,255,0.1)", color: "#fff" }}
+                style={{ background: "#f3f4f6", color: "#111827" }}
               >
-                Discard
-              </Button>
+                {tl("Discard")} </Button>
             )}
             <Button
               variant="primary"
@@ -160,8 +160,7 @@ export default function AppearanceSettingsPage() {
               disabled={Object.keys(validationErrors).length > 0 || !hasUnsavedChanges}
               style={{ background: "#fff", color: "#D97706", fontWeight: 700 }}
             >
-              Save Changes
-            </Button>
+              {tl("Save Changes")} </Button>
           </div>
         }
       >
@@ -192,7 +191,7 @@ export default function AppearanceSettingsPage() {
             }}
           >
             <Palette size={15} />
-            <span>Appearance & Theme</span>
+            <span>{tl("Appearance & Theme")}</span>
           </a>
 
           <a
@@ -210,7 +209,7 @@ export default function AppearanceSettingsPage() {
               gap: "0.4rem",
             }}
           >
-            <span>School Branding & Receipts</span>
+            <span>{tl("School Branding & Receipts")}</span>
           </a>
         </div>
 
@@ -223,8 +222,8 @@ export default function AppearanceSettingsPage() {
             {/* Presets Card */}
             <Card>
               <CardHeader
-                title="School Color Presets"
-                subtitle="Choose a curated color scheme or customize individual tokens below"
+                title={tl("School Color Presets")}
+                subtitle={tl("Choose a curated color scheme or customize individual tokens below")}
               />
               <CardBody>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "0.75rem" }}>
@@ -272,8 +271,8 @@ export default function AppearanceSettingsPage() {
             {/* Custom Color Tokens Card */}
             <Card>
               <CardHeader
-                title="Custom Color Tokens"
-                subtitle="Fine-tune individual application colors"
+                title={tl("Custom Color Tokens")}
+                subtitle={tl("Fine-tune individual application colors")}
               />
               <CardBody>
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -281,23 +280,21 @@ export default function AppearanceSettingsPage() {
                   {/* Primary Color */}
                   <div>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                      Primary Brand Color
-                    </label>
+                      {tl("Primary Brand Color")} </label>
                     <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
-                      Used for primary buttons, active navigation pills, and important highlights.
-                    </p>
+                      {tl("Used for primary buttons, active navigation pills, and important highlights.")} </p>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                       <input
                         type="color"
                         value={isValidHexColor(previewTheme.primary_color) ? formatHexColor(previewTheme.primary_color) : "#2563EB"}
                         onChange={(e) => handleColorChange("primary_color", e.target.value)}
-                        aria-label="Pick primary color"
+                        aria-label={tl("Pick primary color")}
                       />
                       <Input
                         value={previewTheme.primary_color}
                         onChange={(e) => handleColorChange("primary_color", e.target.value)}
                         error={validationErrors.primary_color}
-                        placeholder="#2563EB"
+                        placeholder={"#2563EB"}
                         maxLength={7}
                       />
                     </div>
@@ -306,23 +303,21 @@ export default function AppearanceSettingsPage() {
                   {/* Primary Hover Color */}
                   <div>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                      Primary Hover Color
-                    </label>
+                      {tl("Primary Hover Color")} </label>
                     <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
-                      Used when hovering over primary buttons and active controls.
-                    </p>
+                      {tl("Used when hovering over primary buttons and active controls.")} </p>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                       <input
                         type="color"
                         value={isValidHexColor(previewTheme.primary_hover_color) ? formatHexColor(previewTheme.primary_hover_color) : "#1D4ED8"}
                         onChange={(e) => handleColorChange("primary_hover_color", e.target.value)}
-                        aria-label="Pick primary hover color"
+                        aria-label={tl("Pick primary hover color")}
                       />
                       <Input
                         value={previewTheme.primary_hover_color}
                         onChange={(e) => handleColorChange("primary_hover_color", e.target.value)}
                         error={validationErrors.primary_hover_color}
-                        placeholder="#1D4ED8"
+                        placeholder={"#1D4ED8"}
                         maxLength={7}
                       />
                     </div>
@@ -331,23 +326,21 @@ export default function AppearanceSettingsPage() {
                   {/* Secondary Color */}
                   <div>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                      Secondary Soft Tint
-                    </label>
+                      {tl("Secondary Soft Tint")} </label>
                     <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
-                      Used for secondary buttons, soft active backgrounds, and focus rings.
-                    </p>
+                      {tl("Used for secondary buttons, soft active backgrounds, and focus rings.")} </p>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                       <input
                         type="color"
                         value={isValidHexColor(previewTheme.secondary_color) ? formatHexColor(previewTheme.secondary_color) : "#EFF6FF"}
                         onChange={(e) => handleColorChange("secondary_color", e.target.value)}
-                        aria-label="Pick secondary color"
+                        aria-label={tl("Pick secondary color")}
                       />
                       <Input
                         value={previewTheme.secondary_color}
                         onChange={(e) => handleColorChange("secondary_color", e.target.value)}
                         error={validationErrors.secondary_color}
-                        placeholder="#EFF6FF"
+                        placeholder={"#EFF6FF"}
                         maxLength={7}
                       />
                     </div>
@@ -356,23 +349,21 @@ export default function AppearanceSettingsPage() {
                   {/* Accent Color */}
                   <div>
                     <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)", display: "block", marginBottom: "0.35rem" }}>
-                      Accent Highlight Color
-                    </label>
+                      {tl("Accent Highlight Color")} </label>
                     <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.5rem" }}>
-                      Used for decorative icons, special indicators, and feature highlights.
-                    </p>
+                      {tl("Used for decorative icons, special indicators, and feature highlights.")} </p>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                       <input
                         type="color"
                         value={isValidHexColor(previewTheme.accent_color) ? formatHexColor(previewTheme.accent_color) : "#06B6D4"}
                         onChange={(e) => handleColorChange("accent_color", e.target.value)}
-                        aria-label="Pick accent color"
+                        aria-label={tl("Pick accent color")}
                       />
                       <Input
                         value={previewTheme.accent_color}
                         onChange={(e) => handleColorChange("accent_color", e.target.value)}
                         error={validationErrors.accent_color}
-                        placeholder="#06B6D4"
+                        placeholder={"#06B6D4"}
                         maxLength={7}
                       />
                     </div>
@@ -392,15 +383,15 @@ export default function AppearanceSettingsPage() {
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Eye size={18} color="var(--color-primary)" />
-                    <span>Interactive Live Preview</span>
+                    <span>{tl("Interactive Live Preview")}</span>
                   </div>
                 }
-                subtitle="Updates in real-time as you tweak colors"
+                subtitle={tl("Updates in real-time as you tweak colors")}
                 action={
                   hasUnsavedChanges ? (
-                    <Badge variant="warning">Unsaved Preview</Badge>
+                    <Badge variant="warning">{tl("Unsaved Preview")}</Badge>
                   ) : (
-                    <Badge variant="success">Saved to DB</Badge>
+                    <Badge variant="success">{tl("Saved to DB")}</Badge>
                   )
                 }
               />
@@ -436,7 +427,7 @@ export default function AppearanceSettingsPage() {
                       >
                         <GraduationCap size={16} />
                       </span>
-                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>School Portal</strong>
+                      <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("School Portal")}</strong>
                     </div>
                     <span
                       style={{
@@ -448,8 +439,7 @@ export default function AppearanceSettingsPage() {
                         color: previewTheme.primary_color,
                       }}
                     >
-                      Active Theme Preview
-                    </span>
+                      {tl("Active Theme Preview")} </span>
                   </div>
 
                   {/* Mock Nav Item Pill */}
@@ -464,8 +454,7 @@ export default function AppearanceSettingsPage() {
                     }}
                   >
                     <span style={{ fontSize: "0.65rem", color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.05em", paddingLeft: "4px" }}>
-                      Sidebar Active Item
-                    </span>
+                      {tl("Sidebar Active Item")} </span>
                     <div
                       style={{
                         backgroundColor: previewTheme.primary_color,
@@ -480,15 +469,14 @@ export default function AppearanceSettingsPage() {
                       }}
                     >
                       <LayoutDashboard size={16} />
-                      <span>Dashboard (Active)</span>
+                      <span>{tl("Dashboard (Active)")}</span>
                     </div>
                   </div>
 
                   {/* Mock Buttons Row */}
                   <div>
                     <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)", display: "block", marginBottom: "0.35rem" }}>
-                      Action Buttons
-                    </span>
+                      {tl("Action Buttons")} </span>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
                       <button
                         style={{
@@ -500,8 +488,7 @@ export default function AppearanceSettingsPage() {
                           fontWeight: 600,
                         }}
                       >
-                        Primary Action
-                      </button>
+                        {tl("Primary Action")} </button>
 
                       <button
                         style={{
@@ -514,8 +501,7 @@ export default function AppearanceSettingsPage() {
                           fontWeight: 600,
                         }}
                       >
-                        Secondary Button
-                      </button>
+                        {tl("Secondary Button")} </button>
 
                       <button
                         style={{
@@ -528,8 +514,7 @@ export default function AppearanceSettingsPage() {
                           fontWeight: 500,
                         }}
                       >
-                        Outline Button
-                      </button>
+                        {tl("Outline Button")} </button>
                     </div>
                   </div>
 
@@ -546,24 +531,21 @@ export default function AppearanceSettingsPage() {
                     <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", marginBottom: "0.25rem" }}>
                       <Sparkles size={14} color={previewTheme.accent_color} />
                       <span style={{ fontSize: "0.75rem", fontWeight: 600, color: previewTheme.accent_color }}>
-                        Accent Highlight Box
-                      </span>
+                        {tl("Accent Highlight Box")} </span>
                     </div>
                     <p style={{ fontSize: "0.8125rem", color: "var(--color-text)" }}>
-                      This card demonstrates the accent color and secondary background rendering cleanly.
-                    </p>
+                      {tl("This card demonstrates the accent color and secondary background rendering cleanly.")} </p>
                   </div>
 
                   {/* Status Badges Preview */}
                   <div>
                     <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)", display: "block", marginBottom: "0.35rem" }}>
-                      Sample System Status Badges
-                    </span>
+                      {tl("Sample System Status Badges")} </span>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
-                      <Badge variant="success">Paid / Received</Badge>
-                      <Badge variant="warning">Pending Dues</Badge>
-                      <Badge variant="error">Overdue</Badge>
-                      <Badge variant="neutral">Draft</Badge>
+                      <Badge variant="success">{tl("Paid / Received")}</Badge>
+                      <Badge variant="warning">{tl("Pending Dues")}</Badge>
+                      <Badge variant="error">{tl("Overdue")}</Badge>
+                      <Badge variant="neutral">{tl("Draft")}</Badge>
                     </div>
                   </div>
 
@@ -572,10 +554,10 @@ export default function AppearanceSettingsPage() {
               </CardBody>
               <CardFooter style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                  Primary: <code>{previewTheme.primary_color}</code>
+                  {tl("Primary:")} <code>{previewTheme.primary_color}</code>
                 </span>
                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                  Accent: <code>{previewTheme.accent_color}</code>
+                  {tl("Accent:")} <code>{previewTheme.accent_color}</code>
                 </span>
               </CardFooter>
             </Card>
@@ -589,9 +571,9 @@ export default function AppearanceSettingsPage() {
           isOpen={isResetDialogOpen}
           onClose={() => setIsResetDialogOpen(false)}
           onConfirm={handleConfirmReset}
-          title="Reset Theme to Default?"
-          message="This action will restore the standard factory theme palette (black primary, pastel blue accent) and persist it to the database. Are you sure you want to proceed?"
-          confirmLabel="Reset to Default"
+          title={tl("Reset Theme to Default?")}
+          message={tl("This action will restore the standard factory theme palette (black primary, pastel blue accent) and persist it to the database. Are you sure you want to proceed?")}
+          confirmLabel={tl("Reset to Default")}
           variant="warning"
           isLoading={isSaving}
         />

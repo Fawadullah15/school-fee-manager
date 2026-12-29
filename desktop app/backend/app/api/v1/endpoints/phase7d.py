@@ -18,6 +18,8 @@ Auth: reads = active user, writes = cashier-or-admin (chat post = any active
 staff), deletes + api-keys/backup/help writes = admin. Every query is
 explicitly scoped to the active school, in addition to the session filter.
 """
+from decimal import Decimal
+from backend.app.core.money import D, ZERO, q2
 import csv
 import hashlib
 import io
@@ -182,9 +184,9 @@ def _account_balances(db, school, from_date=None, to_date=None):
         debit, credit = totals.get(a.id, (0.0, 0.0))
         if not from_date:  # opening counts toward cumulative balance
             if a.account_type in DEBIT_NORMAL:
-                debit += a.opening_balance or 0.0
+                debit += float(a.opening_balance or 0)
             else:
-                credit += a.opening_balance or 0.0
+                credit += float(a.opening_balance or 0)
         balance = (debit - credit) if a.account_type in DEBIT_NORMAL else (credit - debit)
         rows.append({**_dump(a, ACCOUNT_FIELDS), "debit_total": round(debit, 2),
                      "credit_total": round(credit, 2), "balance": round(balance, 2)})
@@ -935,15 +937,15 @@ def create_sale(body: SaleIn, db: Session = Depends(get_db),
         if inv.stock_quantity < _inv_demand[inv.id]:
             raise HTTPException(409, f"Insufficient inventory stock for {inv.name}: "
                                      f"{inv.stock_quantity} available")
-    total = 0.0
+    total = ZERO
     lines = []
     for i in body.items:
         p = products[i.product_id]
-        price = p.price if i.unit_price is None else i.unit_price
+        price = D(p.price) if i.unit_price is None else q2(i.unit_price)
         total += price * i.quantity
         lines.append((p, i.quantity, price))
-    total = round(total, 2)
-    paid = total if body.amount_paid is None else round(body.amount_paid, 2)
+    total = q2(total)
+    paid = total if body.amount_paid is None else q2(body.amount_paid)
     if paid < total:
         raise HTTPException(422, f"Amount paid {paid} is less than total {total}")
     sale = StoreSale(school_id=school, sale_date=body.sale_date or _today(),
@@ -951,13 +953,13 @@ def create_sale(body: SaleIn, db: Session = Depends(get_db),
                      payment_method=body.payment_method,
                      payment_reference=body.payment_reference,
                      total_amount=total, amount_paid=paid,
-                     change_given=round(paid - total, 2), notes=body.notes,
+                     change_given=q2(paid - total), notes=body.notes,
                      created_by_user_id=user.id)
     db.add(sale); db.flush()
     for p, qty, price in lines:
         db.add(StoreSaleItem(school_id=school, sale_id=sale.id, product_id=p.id,
                              product_name=p.name, quantity=qty, unit_price=price,
-                             line_total=round(price * qty, 2)))
+                             line_total=q2(price * qty)))
     for pid, qty in wanted.items():
         p = products[pid]
         p.stock_quantity -= qty
@@ -966,7 +968,7 @@ def create_sale(body: SaleIn, db: Session = Depends(get_db),
             inv.stock_quantity -= qty
             db.add(InventoryMovement(
                 school_id=school, item_id=inv.id, movement_type="sell", quantity=qty,
-                unit_price=p.price, total_amount=round(p.price * qty, 2),
+                unit_price=p.price, total_amount=q2(D(p.price) * qty),
                 resulting_stock=inv.stock_quantity, movement_date=sale.sale_date,
                 reference=f"POS sale #{sale.id}", notes="Store POS sale",
                 created_by_user_id=user.id))
@@ -1310,7 +1312,7 @@ def _run_report(db, school, dataset, fields, filters, limit):
         if value is not None and op != "contains":
             if _t is bool and not isinstance(value, bool):
                 raise HTTPException(422, f"Filter {field} needs a boolean value")
-            if _t in (int, float) and (isinstance(value, bool)
+            if _t in (int, float, Decimal) and (isinstance(value, bool)
                                        or not isinstance(value, (int, float))):
                 raise HTTPException(422, f"Filter {field} needs a numeric value")
         _esc = str(value).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

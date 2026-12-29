@@ -14,7 +14,7 @@ type Group = { id: string; en: string; ur: string; items: Item[] };
 const GROUPS: Group[] = [
   { id: "main", en: "Main", ur: "مرکزی", items: [
     { name: "Quick Actions", labelKey: "quickActions", href: "/quick-actions", icon: Zap },
-    { name: "Dashboard", labelKey: "dashboard", href: "/", icon: LayoutDashboard },
+    { name: "Dashboard", labelKey: "dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Notifications", labelKey: "notifications", href: "/notifications", icon: MessageSquare } ] },
   { id: "fees", en: "Fees & Money", ur: "فیس اور رقم", items: [
     { name: "Fee Generation", labelKey: "feeGeneration", href: "/fee-generation", icon: Sparkles },
@@ -80,7 +80,7 @@ export interface SidebarProps { isOpen?: boolean; onClose?: () => void; }
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const pathname = usePathname();
   const { isViewer, isAuthenticated } = useAuth();
-  const { t, language } = useLanguage();
+  const { t, language , tl, tlf } = useLanguage();
   const ur = language === "ur";
   const [schoolName, setSchoolName] = useState("");
   const [schoolLogo, setSchoolLogo] = useState<string | null>(null);
@@ -92,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const [compact, setCompact] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
-  const isActive = useCallback((href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href), [pathname]);
+  const isActive = useCallback((href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"), [pathname]);
 
   useEffect(() => {
     setFavourites(readLS(LS.fav, [])); setRecent(readLS(LS.recent, []));
@@ -159,10 +159,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       <div key={item.href} className="sidebar-row">
         <Link href={item.href} title={label} aria-label={label} aria-current={active ? "page" : undefined}
           className={`sidebar-link${active ? " active" : ""}`} onClick={onClose}>
-          <item.icon size={19} aria-hidden="true" /><span className="sidebar-link-label">{label}</span>
+          <item.icon size={19} aria-hidden="true" /><span className="sidebar-link-label">{tl(String(label ?? ""))}</span>
         </Link>
         <button type="button" className={`sidebar-star${fav ? " on" : ""}`} aria-pressed={fav}
-          aria-label={`${fav ? "Remove" : "Pin"} ${label} ${fav ? "from" : "to"} favourites`} onClick={() => toggleFav(item.href)}>
+          aria-label={`${fav ? tl("Remove") : tl("Pin")} ${label} ${fav ? "from" : "to"} favourites`} onClick={() => toggleFav(item.href)}>
           <Star size={14} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
         </button>
       </div>
@@ -174,33 +174,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
 
   return (
     <>
-      {isOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation menu" onClick={onClose} />}
+      {isOpen && <button type="button" className="sidebar-scrim" aria-label={tl("Close navigation menu")} onClick={onClose} />}
       <aside className={`app-sidebar${isOpen ? " open" : ""}${compact ? " compact" : ""}`} aria-label={t("mainNavigation")}>
         <div className="sidebar-brand">
           <div className="sidebar-logo">
-            {schoolLogo ? <img src={schoolLogo} alt="School Logo" width={44} height={44} decoding="async" onError={() => setSchoolLogo(null)} /> : <GraduationCap size={22} aria-hidden="true" />}
+            {schoolLogo ? <img src={schoolLogo} alt={tl("School Logo")} width={44} height={44} decoding="async" onError={() => setSchoolLogo(null)} /> : <GraduationCap size={22} aria-hidden="true" />}
           </div>
           <div className="sidebar-school-name" title={schoolName || APP_METADATA.name}>{schoolName || APP_METADATA.name}</div>
           <button type="button" className="sidebar-density" onClick={toggleDensity}
-            aria-label={compact ? "Comfortable density" : "Compact density"} title={compact ? "Comfortable" : "Compact"}>
+            aria-label={compact ? tl("Comfortable density") : tl("Compact density")} title={compact ? tl("Comfortable") : tl("Compact")}>
             {compact ? <Rows2 size={16} /> : <Rows3 size={16} />}
           </button>
         </div>
         <div className="sidebar-search">
           <Search size={16} aria-hidden="true" />
           <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder={ur ? "مینیو تلاش کریں…  ( / )" : "Search menu…  ( / )"} aria-label={ur ? "مینیو تلاش کریں" : "Search menu"} />
-          {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
+            placeholder={ur ? "مینیو تلاش کریں…  ( / )" : tl("Search menu…  ( / )")} aria-label={ur ? "مینیو تلاش کریں" : tl("Search menu")} />
+          {query && <button type="button" aria-label={tl("Clear search")} onClick={() => setQuery("")}><X size={14} /></button>}
         </div>
         <nav className="sidebar-nav" ref={navRef}>
           {!q && favItems.length > 0 && (
             <section className="sidebar-group">
-              <div className="sidebar-group-head static"><Star size={13} /><span>{ur ? "پسندیدہ" : "Favourites"}</span></div>
+              <div className="sidebar-group-head static"><Star size={13} /><span>{ur ? "پسندیدہ" : tl("Favourites")}</span></div>
               <div className="sidebar-group-body">{favItems.map(renderItem)}</div>
             </section>)}
           {!q && recentItems.length > 0 && (
             <section className="sidebar-group">
-              <div className="sidebar-group-head static"><Clock3 size={13} /><span>{ur ? "حالیہ" : "Recent"}</span></div>
+              <div className="sidebar-group-head static"><Clock3 size={13} /><span>{ur ? "حالیہ" : tl("Recent")}</span></div>
               <div className="sidebar-group-body">{recentItems.map(renderItem)}</div>
             </section>)}
           {GROUPS.map((g) => {
@@ -220,7 +220,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               </section>
             );
           })}
-          {!anyResults && <div className="sidebar-empty">{ur ? "کوئی نتیجہ نہیں ملا" : "No menu item matches"} “{query}”</div>}
+          {!anyResults && <div className="sidebar-empty">{ur ? "کوئی نتیجہ نہیں ملا" : tl("No menu item matches")} “{query}”</div>}
         </nav>
         {!isViewer && (
           <div className="sidebar-footer"><div className="sidebar-row">

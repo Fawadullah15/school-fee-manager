@@ -2,6 +2,7 @@ import React from "react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { RefreshCw, AlertCircle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface MetricCardProps {
   title: string;
@@ -30,6 +31,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
   onRetry,
   accentBorderColor: _accentBorderColor,
 }) => {
+  const { tl } = useLanguage();
   return (
     <Card style={{ minWidth: 0 }}>
       <CardBody style={{ minWidth: 0 }}>
@@ -83,7 +85,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           <div style={{ marginTop: "0.5rem", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ fontSize: "0.75rem", color: "var(--color-error)", display: "flex", alignItems: "center", gap: "0.25rem" }}>
               <AlertCircle size={14} />
-              <span>Unavailable</span>
+              <span>{tl("Unavailable")}</span>
             </span>
             {onRetry && (
               <button
@@ -98,7 +100,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 }}
               >
                 <RefreshCw size={12} />
-                <span>Retry</span>
+                <span>{tl("Retry")}</span>
               </button>
             )}
           </div>

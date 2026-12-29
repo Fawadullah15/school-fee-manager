@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   XCircle,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface SMSHardwareStatusCardProps {
   status: SMSHardwareStatus | null;
@@ -29,6 +30,7 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
   onRefresh,
   onOpenTestModal,
 }) => {
+  const { tl } = useLanguage();
   if (!status) return null;
 
   return (
@@ -38,11 +40,10 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Radio size={18} color="var(--color-primary)" />
             <span style={{ fontSize: "1rem", fontWeight: 700 }}>
-              GSM / LTE Hardware & Modem Diagnostics
-            </span>
+              {tl("GSM / LTE Hardware & Modem Diagnostics")} </span>
           </div>
         }
-        subtitle="Real-time serial port and mobile network status"
+        subtitle={tl("Real-time serial port and mobile network status")}
         action={
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <Button
@@ -52,16 +53,14 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
               onClick={onRefresh}
               disabled={isLoading}
             >
-              Test Connection
-            </Button>
+              {tl("Test Connection")} </Button>
             <Button
               variant="primary"
               size="sm"
               icon={<Send size={14} />}
               onClick={onOpenTestModal}
             >
-              Send Test SMS
-            </Button>
+              {tl("Send Test SMS")} </Button>
           </div>
         }
       />
@@ -84,21 +83,18 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
           >
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
               <Cpu size={14} />
-              <span>Modem Hardware</span>
+              <span>{tl("Modem Hardware")}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginTop: "0.25rem" }}>
               {status.is_connected ? (
                 <Badge variant="success" icon={<CheckCircle size={12} />}>
-                  Connected
-                </Badge>
+                  {tl("Connected")} </Badge>
               ) : (
                 <Badge variant="error" icon={<XCircle size={12} />}>
-                  Disconnected
-                </Badge>
+                  {tl("Disconnected")} </Badge>
               )}
               <span style={{ fontSize: "0.8125rem", fontWeight: 600 }}>
-                {status.port} ({status.baud_rate} baud)
-              </span>
+                {status.port} ({status.baud_rate}{' '}{tl("baud)")}</span>
             </div>
             <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>
               {status.hardware_type}
@@ -115,17 +111,16 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
             }}
           >
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.25rem" }}>
-              SIM Card Status
-            </div>
+              {tl("SIM Card Status")} </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginTop: "0.25rem" }}>
               {status.sim_detected ? (
-                <Badge variant="success">SIM Detected (Ready)</Badge>
+                <Badge variant="success">{tl("SIM Detected (Ready)")}</Badge>
               ) : (
-                <Badge variant="error">No SIM Inserted</Badge>
+                <Badge variant="error">{tl("No SIM Inserted")}</Badge>
               )}
             </div>
             <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>
-              {status.sim_detected ? "Ready for SMS transmission" : "Please insert valid SIM"}
+              {status.sim_detected ? tl("Ready for SMS transmission") : tl("Please insert valid SIM")}
             </div>
           </div>
 
@@ -140,7 +135,7 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
           >
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.25rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
               <Signal size={14} />
-              <span>Signal Strength</span>
+              <span>{tl("Signal Strength")}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.25rem" }}>
               {/* Visual Bars */}
@@ -166,8 +161,7 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
                 {status.signal_quality_label}
               </span>
             </div>
-            <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>
-              Bars: {status.signal_strength_bars} / 5
+            <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>{tl("Bars:")}{' '}{status.signal_strength_bars} / 5
             </div>
           </div>
 
@@ -181,13 +175,12 @@ export const SMSHardwareStatusCard: React.FC<SMSHardwareStatusCardProps> = ({
             }}
           >
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "0.25rem" }}>
-              Mobile Network
-            </div>
+              {tl("Mobile Network")} </div>
             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)", marginTop: "0.25rem" }}>
-              {status.network_operator || "Unknown Network"}
+              {status.network_operator || tl("Unknown Network")}
             </div>
             <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "0.35rem" }}>
-              Status: <strong>{status.network_status}</strong>
+              {tl("Status:")} <strong>{status.network_status}</strong>
             </div>
           </div>
         </div>

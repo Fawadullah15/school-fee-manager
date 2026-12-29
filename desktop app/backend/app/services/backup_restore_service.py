@@ -7,6 +7,20 @@ Safety rules:
   tables or the Alembic version table.
 - Redacted/secret columns are never inserted; sensitive ``system_settings``
   rows (auth secret etc.) already on this installation are preserved.
+- School-scoped restore (``target_school_id`` set, the school-admin
+  path): only that school's rows/settings are replaced. Other schools'
+  data, settings and parent-child links, installation-global settings
+  and secrets, and the schools/plan rows are never touched. Bundle
+  record ids that collide with another school's rows are remapped to
+  fresh ids (references rewritten), never deleted from that school.
+  Parent-child links are preserved and restored: existing links to
+  replaced students plus the bundle's links (for parent accounts that
+  exist on this installation) are re-inserted after the restore.
+- Full restore (``full_restore=True``, super-admin only at the
+  endpoint) replaces every school in the bundle as before, still
+  preserving users/licence/secrets.
+- A bundle without ``system_settings`` (or with an empty list) never
+  wipes existing settings.
 - Real restore runs in one transaction: any error rolls everything back.
 - ``dry_run`` validates and reports counts without touching data rows.
 """
@@ -74,6 +88,13 @@ def _parse_value(column, value):
         if isinstance(value, bool) or not isinstance(value, int):
             raise ValueError(f"expected integer, got {type(value).__name__}")
         return value
+    # Money (Numeric TypeDecorator) is not a Float subclass: without
+    # this branch money would fall through unvalidated on restore.
+    from backend.app.core.money import Money, q2 as _q2
+    if isinstance(column.type, Money):
+        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+            raise ValueError(f"expected money number, got {type(value).__name__}")
+        return _q2(value)  # rejects NaN/Inf/non-numeric strings
     if isinstance(column.type, Float):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"expected number, got {type(value).__name__}")
@@ -93,6 +114,7 @@ def restore_json_bundle(
     username: str = "Administrator",
     user_id=None,
     target_school_id=None,
+    full_restore: bool = False,
 ) -> Dict[str, Any]:
     import backend.app.db.base  # noqa: F401  (registers all models)
     from backend.app.db.base import Base as AppBase
@@ -126,6 +148,15 @@ def restore_json_bundle(
         raise AppException("Backup bundle has no tables data.", status_code=400)
 
     metadata = AppBase.metadata
+    target = int(target_school_id) if target_school_id else None
+    scoped = target is not None and not full_restore
+    # Parent-child links are restored separately (parent accounts
+    # themselves are preserved, so bundle links only land where the
+    # parent account exists here).
+    bundle_links = []
+    if isinstance(tables_in.get("parent_student_links"), list):
+        bundle_links = [r for r in tables_in["parent_student_links"]
+                        if isinstance(r, dict)]
     # Phase 3: old bundles have no schools table; guarantee default
     # school row so restored rows (school_id=1) satisfy the FK.
     try:
@@ -136,9 +167,23 @@ def restore_json_bundle(
     restorable = []          # Table objects, FK-safe insert order
     skipped = []
     prepared: Dict[str, list] = {}
+    bundle_school_ids = set()
 
     for table in metadata.sorted_tables:
         name = table.name
+        if scoped and name == "schools":
+            # School identity/plan is platform-managed; a school
+            # admin restore must not rename/re-plan any school.
+            if name in tables_in:
+                skipped.append(name)
+            continue
+        if scoped and "school_id" not in table.c \
+                and name != "system_settings":
+            # Installation-global tables (receipt sequences, licence,
+            # revoked tokens...) are not a school admin's to replace.
+            if name in tables_in:
+                skipped.append(name)
+            continue
         if name in SKIP_TABLES or "backup" in name:
             if name in tables_in:
                 skipped.append(name)
@@ -160,8 +205,25 @@ def restore_json_bundle(
         cleaned_rows = []
         seen_ids = set()
         for idx, row in enumerate(rows):
-            if name == "system_settings" and _is_sensitive_setting_key(row.get("key")):
-                continue  # never import secrets from a bundle
+            if name == "system_settings":
+                if _is_sensitive_setting_key(row.get("key")):
+                    continue  # never import secrets from a bundle
+                if scoped:
+                    from backend.app.db.tenancy import (
+                        setting_key_school_id, scoped_setting_key)
+                    owner = setting_key_school_id(row.get("key"))
+                    if owner is None:
+                        continue  # global keys: not a school's to set
+                    # A bundle exported from another school carries
+                    # that school's keys; they land as THIS school's
+                    # values under this school's key, never overwriting
+                    # the exporting school's row on this installation.
+                    base = row["key"].rsplit(":", 1)[0] \
+                        if owner != 1 else row["key"]
+                    row = dict(row)
+                    row["key"] = scoped_setting_key(
+                        db, base, school_id=target)
+                    row["_sfm_owner"] = owner
             cleaned = {}
             for col in table.columns:
                 if col.name in REDACTED_COLUMNS or col.name not in row:
@@ -174,11 +236,13 @@ def restore_json_bundle(
                         f"value in column '{col.name}'. Restore cancelled; no data changed.",
                         status_code=400,
                     )
-            if target_school_id and cleaned.get("school_id") is not None:
+            if cleaned.get("school_id") is not None:
+                bundle_school_ids.add(cleaned["school_id"])
+            if target is not None and "school_id" in table.c:
                 # Restored rows must belong to the restoring admin's
                 # school, else tenancy hides them (demo bundle school 1
                 # vs admin's own school).
-                cleaned["school_id"] = int(target_school_id)
+                cleaned["school_id"] = target
             if cleaned.get("id") is not None:
                 if cleaned["id"] in seen_ids:
                     raise AppException(
@@ -186,6 +250,8 @@ def restore_json_bundle(
                         f"{cleaned['id']}. Restore cancelled; no data changed.",
                         status_code=400)
                 seen_ids.add(cleaned["id"])
+            if name == "system_settings" and "_sfm_owner" in row:
+                cleaned["_sfm_owner"] = row["_sfm_owner"]
             missing = [c for c in required if cleaned.get(c) is None]
             if missing:
                 raise AppException(
@@ -194,6 +260,27 @@ def restore_json_bundle(
                     status_code=400,
                 )
             cleaned_rows.append(cleaned)
+        # Duplicate values for a unique constraint inside the bundle
+        # (e.g. two timetable rows for one slot) must fail here with a
+        # clear message, in dry-run too, not as a generic rollback.
+        for constraint in table.constraints:
+            cols = [c.name for c in constraint.columns] \
+                if hasattr(constraint, "columns") else []
+            if constraint.__class__.__name__ != "UniqueConstraint" or not cols:
+                continue
+            seen_keys = set()
+            for row in cleaned_rows:
+                key = tuple(row.get(c) for c in cols)
+                if any(v is None for v in key):
+                    continue
+                if key in seen_keys:
+                    raise AppException(
+                        f"Backup table '{name}' has duplicate records "
+                        f"for {', '.join(cols)} ({key}). Restore "
+                        "cancelled; no data changed. Please use a "
+                        "fresh backup file.",
+                        status_code=400)
+                seen_keys.add(key)
         restorable.append(table)
         prepared[name] = cleaned_rows
 
@@ -201,6 +288,25 @@ def restore_json_bundle(
     for name in tables_in:
         if name not in metadata.tables and name not in skipped:
             skipped.append(name)
+
+    if scoped and len(bundle_school_ids) > 1:
+        raise AppException(
+            "This backup contains more than one school. A full "
+            "multi-school restore needs the super administrator; "
+            "nothing was changed.", status_code=403)
+    if scoped and prepared.get("system_settings"):
+        # One row per final key; this school's own exported values win
+        # over another school's remapped values.
+        by_key = {}
+        for row in prepared["system_settings"]:
+            owner = row.pop("_sfm_owner", None)
+            existing = by_key.get(row["key"])
+            if existing is None or owner == target:
+                by_key[row["key"]] = row
+        prepared["system_settings"] = list(by_key.values())
+    elif prepared.get("system_settings"):
+        for row in prepared["system_settings"]:
+            row.pop("_sfm_owner", None)
 
     counts = {name: len(rows) for name, rows in prepared.items()}
     result = {
@@ -221,8 +327,22 @@ def restore_json_bundle(
         return result
 
     try:
+        # Snapshot current parent-child links before clearing: links
+        # to students the bundle replaces are deleted by the FK
+        # closure, then re-inserted below (union with bundle links).
+        links_table = metadata.tables.get("parent_student_links")
+        existing_links = []
+        if links_table is not None:
+            stmt = links_table.select()
+            if scoped:
+                stmt = stmt.where(links_table.c.school_id == target)
+            existing_links = [dict(r) for r in
+                              db.execute(stmt).mappings().all()]
+        if scoped:
+            _remap_colliding_ids(db, metadata, prepared, bundle_links,
+                                 target)
         _clear_rows_for_restore(db, metadata, restorable, prepared,
-                                target_school_id)
+                                target, scoped=scoped)
         for table in restorable:
             rows = prepared[table.name]
             if not rows:
@@ -254,6 +374,13 @@ def restore_json_bundle(
                             table.c.id == dest_id).values(**values))
             else:
                 db.execute(table.insert(), rows)
+        restored_links = _restore_parent_links(
+            db, metadata, existing_links, bundle_links,
+            target if scoped else None)
+        if restored_links:
+            result["restored_counts"]["parent_student_links"] = \
+                restored_links
+            result["total_rows"] += restored_links
         _reset_postgres_sequences(db, restorable)
         db.commit()
         db.expire_all()
@@ -279,8 +406,127 @@ def _chunks(values, size=500):
         yield values[i:i + size]
 
 
+
+def _remap_colliding_ids(db, metadata, prepared, bundle_links, target):
+    """Scoped restore: bundle ids owned by ANOTHER school get fresh ids.
+
+    Restoring a demo/other-school bundle into this school must never
+    delete or overwrite the other school's rows that happen to share
+    record ids. Colliding ids are remapped above the current maximum
+    and every foreign-key reference in the prepared rows (and bundle
+    parent links) is rewritten to match.
+    """
+    from sqlalchemy import func as _func
+
+    remap = {}  # (table_name, old_id) -> new_id
+    for name, rows in prepared.items():
+        table = metadata.tables[name]
+        if "id" not in table.c or "school_id" not in table.c or not rows:
+            continue
+        bundle_ids = [r["id"] for r in rows if r.get("id") is not None]
+        if not bundle_ids:
+            continue
+        foreign = set()
+        for chunk in _chunks(bundle_ids):
+            foreign |= set(db.execute(
+                table.select().with_only_columns(table.c.id).where(
+                    table.c.id.in_(chunk),
+                    table.c.school_id != target)).scalars().all())
+        if not foreign:
+            continue
+        next_id = (db.execute(
+            _func.max(table.c.id)).scalar() or 0) + 1
+        # Also stay above every id the bundle itself uses.
+        next_id = max(next_id, max(bundle_ids) + 1)
+        for old_id in sorted(foreign):
+            remap[(name, old_id)] = next_id
+            next_id += 1
+    if not remap:
+        return
+    for name, rows in prepared.items():
+        table = metadata.tables[name]
+        fk_cols = []
+        for col in table.columns:
+            for fk in col.foreign_keys:
+                fk_cols.append((col.name, fk.column.table.name))
+        for row in rows:
+            if (name, row.get("id")) in remap:
+                row["id"] = remap[(name, row["id"])]
+            for col_name, parent in fk_cols:
+                key = (parent, row.get(col_name))
+                if key in remap:
+                    row[col_name] = remap[key]
+    for link in bundle_links:
+        key = ("students", link.get("student_id"))
+        if key in remap:
+            link["student_id"] = remap[key]
+
+
+def _restore_parent_links(db, metadata, existing_links, bundle_links,
+                          target):
+    """Re-insert parent-child links after a restore.
+
+    Union of links that existed before the restore and links carried
+    by the bundle, kept only where both the parent account (preserved
+    on this installation) and the student exist after the restore.
+    In scoped mode links land in the target school only.
+    """
+    links_table = metadata.tables.get("parent_student_links")
+    if links_table is None:
+        return 0
+    candidates = {}
+    for link in list(existing_links) + list(bundle_links):
+        parent_id = link.get("parent_account_id")
+        student_id = link.get("student_id")
+        if not isinstance(parent_id, int) or not isinstance(student_id, int):
+            continue
+        candidates.setdefault((parent_id, student_id), link)
+    if not candidates:
+        return 0
+    parents_table = metadata.tables["parent_accounts"]
+    students_table = metadata.tables["students"]
+    parent_ids = {pid for pid, _ in candidates}
+    student_ids = {sid for _, sid in candidates}
+    live_parents = {}
+    for chunk in _chunks(parent_ids):
+        for row in db.execute(parents_table.select().where(
+                parents_table.c.id.in_(chunk))).mappings().all():
+            live_parents[row["id"]] = row["school_id"]
+    live_students = {}
+    for chunk in _chunks(student_ids):
+        for row in db.execute(students_table.select().where(
+                students_table.c.id.in_(chunk))).mappings().all():
+            live_students[row["id"]] = row["school_id"]
+    # Links that survived the clear (student not replaced) stay as-is.
+    surviving = set()
+    for chunk in _chunks(student_ids):
+        for row in db.execute(links_table.select().where(
+                links_table.c.student_id.in_(chunk))).mappings().all():
+            surviving.add((row["parent_account_id"], row["student_id"]))
+    to_insert = []
+    for (parent_id, student_id), link in candidates.items():
+        if (parent_id, student_id) in surviving:
+            continue
+        if parent_id not in live_parents or student_id not in live_students:
+            continue
+        school_id = live_students[student_id]
+        if live_parents[parent_id] != school_id:
+            continue  # never link across schools
+        if target is not None and school_id != target:
+            continue
+        to_insert.append({
+            "school_id": school_id,
+            "parent_account_id": parent_id,
+            "student_id": student_id,
+            "relationship": link.get("relationship"),
+        })
+    if to_insert:
+        db.execute(links_table.insert(), to_insert)
+    return len(to_insert) + len(surviving & set(candidates))
+
+
 def _clear_rows_for_restore(db, metadata, restorable, prepared,
-                            target_school_id) -> None:
+                            target_school_id, scoped=False) -> None:
     """Delete existing rows the bundle replaces, FK-safely.
 
     A bundle may contain only some tables (partial restore), and rows in
@@ -322,7 +568,12 @@ def _clear_rows_for_restore(db, metadata, restorable, prepared,
         bundle_ids = [r["id"] for r in prepared[table.name]
                       if r.get("id") is not None]
         stmt = table.select().with_only_columns(table.c.id)
-        if target is not None and "school_id" in table.c:
+        if scoped and "school_id" in table.c:
+            # Only this school's rows are replaced. Bundle ids that
+            # collided with another school were remapped beforehand,
+            # so nothing of another school is ever deleted here.
+            stmt = stmt.where(table.c.school_id == target)
+        elif target is not None and "school_id" in table.c:
             cond = table.c.school_id == target
             if bundle_ids:
                 cond = or_(cond, table.c.id.in_(bundle_ids))
@@ -359,11 +610,13 @@ def _clear_rows_for_restore(db, metadata, restorable, prepared,
                         continue
                     known = deleted.setdefault(table.name, set())
                     for chunk in _chunks(deleted[parent]):
-                        found = set(db.execute(
-                            table.select()
-                            .with_only_columns(table.c.id)
-                            .where(col.in_(chunk))
-                        ).scalars().all())
+                        stmt = (table.select()
+                                .with_only_columns(table.c.id)
+                                .where(col.in_(chunk)))
+                        if scoped and "school_id" in table.c:
+                            stmt = stmt.where(
+                                table.c.school_id == target)
+                        found = set(db.execute(stmt).scalars().all())
                         if not found <= known:
                             known |= found
                             changed = True
@@ -372,19 +625,32 @@ def _clear_rows_for_restore(db, metadata, restorable, prepared,
     for table_name, col_name, parent in nullify:
         table = metadata.tables[table_name]
         for chunk in _chunks(deleted[parent]):
-            db.execute(table.update()
-                       .where(table.c[col_name].in_(chunk))
-                       .values(**{col_name: None}))
+            stmt = (table.update()
+                    .where(table.c[col_name].in_(chunk))
+                    .values(**{col_name: None}))
+            if scoped and "school_id" in table.c:
+                stmt = stmt.where(table.c.school_id == target)
+            db.execute(stmt)
     for table in reversed(metadata.sorted_tables):
         if table.name == "system_settings":
+            # Only replace settings when the bundle actually carries
+            # some; a partial/old bundle must not wipe settings.
+            if not prepared.get("system_settings"):
+                continue
             existing = db.execute(
                 text("SELECT key FROM system_settings")
             ).scalars().all()
-            keep = [k for k in existing if _is_sensitive_setting_key(k)]
-            if keep:
-                db.execute(table.delete().where(~table.c.key.in_(keep)))
+            if scoped:
+                from backend.app.db.tenancy import (
+                    setting_belongs_to_school)
+                drop = [k for k in existing
+                        if setting_belongs_to_school(k, target)
+                        and not _is_sensitive_setting_key(k)]
             else:
-                db.execute(table.delete())
+                drop = [k for k in existing
+                        if not _is_sensitive_setting_key(k)]
+            if drop:
+                db.execute(table.delete().where(table.c.key.in_(drop)))
             continue
         ids = deleted.get(table.name)
         if not ids:

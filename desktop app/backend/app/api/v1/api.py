@@ -150,3 +150,10 @@ api_router.include_router(role_portals.teacher_router, prefix="/teacher", tags=[
 api_router.include_router(role_portals.student_router, prefix="/student", tags=["Student Portal (Role Separation)"])
 api_router.include_router(role_portals.parent_router, prefix="/parent", tags=["Parent Portal (Role Separation)"])
 api_router.include_router(role_portals.office_chat_router, prefix="/office-chat", tags=["Parent-Office Chat (Role Separation)"])
+# Online exams + question bank in the role portals (phase7c); paths
+# (/teacher/online-exams, /student/online-exams,
+# /parent/children/{id}/online-exam-results, ...) do not collide
+# with the role_portals routes above.
+api_router.include_router(phase7c.teacher_exams_router, prefix="/teacher", tags=["Teacher Online Exams & Question Bank"])
+api_router.include_router(phase7c.student_exams_router, prefix="/student", tags=["Student Online Exams"])
+api_router.include_router(phase7c.parent_exams_router, prefix="/parent", tags=["Parent Online Exam Results"])

@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   RefreshCw,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface FeeCollectionDrilldownModalProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
   className,
   section,
 }) => {
+  const { tl } = useLanguage();
   const [data, setData] = useState<FeeCollectionDrilldownResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -60,8 +62,8 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
       });
       setData(res);
     } catch (err: any) {
-      console.error("Failed to load drilldown data:", err);
-      setError(err?.message || "Failed to load detailed records.");
+      console.error(tl("Failed to load drilldown data:"), err);
+      setError(err?.message || tl("Failed to load detailed records."));
     } finally {
       setIsLoading(false);
     }
@@ -105,18 +107,18 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
         >
           <div>
             <h2 style={{ fontSize: "1.2rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-              {data?.title || "Fee Collection Details"}
+              {data?.title || tl("Fee Collection Details")}
             </h2>
             <p style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)", margin: "0.2rem 0 0 0" }}>
               {data ? (
                 <>
-                  Showing <strong>{data.total_count}</strong> {isExpense ? "expense records" : isCollected ? "receipts" : "students"}
+                  {tl("Showing")} <strong>{data.total_count}</strong> {isExpense ? tl("expense records") : isCollected ? tl("receipts") : tl("students")}
                   {data.total_amount > 0 && (
-                    <> • Total: <strong>{data.formatted_total_amount}</strong></>
+                    <>  {tl("• Total:")} <strong>{data.formatted_total_amount}</strong></>
                   )}
                 </>
               ) : (
-                "Loading itemized records..."
+                tl("Loading itemized records...")
               )}
             </p>
           </div>
@@ -135,7 +137,7 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
               />
               <input
                 type="text"
-                placeholder={isExpense ? "Search expense, category..." : "Search student, class, receipt..."}
+                placeholder={isExpense ? tl("Search expense, category...") : tl("Search student, class, receipt...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{
@@ -156,27 +158,25 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
           {isLoading ? (
             <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
               <RefreshCw size={22} className="spin" style={{ margin: "0 auto 0.5rem auto" }} />
-              Loading itemized records from database...
-            </div>
+              {tl("Loading itemized records from database...")} </div>
           ) : error ? (
             <div style={{ padding: "2rem", textAlign: "center", color: "#DC2626", fontSize: "0.85rem" }}>
               <AlertCircle size={22} style={{ margin: "0 auto 0.5rem auto" }} />
-              {error}
+              {tl(String(error ?? ""))}
             </div>
           ) : !data || data.items.length === 0 ? (
             <div style={{ padding: "2.5rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-              No matching records found for the selected criteria.
-            </div>
+              {tl("No matching records found for the selected criteria.")} </div>
           ) : isExpense ? (
             /* Expense Records Table */
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
               <thead>
                 <tr style={{ backgroundColor: "#F8FAFC", color: "var(--color-text-secondary)", textAlign: "left" }}>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Date</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Expense Title</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Category</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Method</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Amount</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Date")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Expense Title")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Category")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Method")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Amount")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,9 +192,9 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
                       )}
                     </td>
                     <td style={{ padding: "8px 12px" }}>
-                      <Badge variant="neutral">{it.expense_category || "General"}</Badge>
+                      <Badge variant="neutral">{it.expense_category || tl("General")}</Badge>
                     </td>
-                    <td style={{ padding: "8px 12px", color: "var(--color-text-secondary)" }}>{it.payment_method || "Cash"}</td>
+                    <td style={{ padding: "8px 12px", color: "var(--color-text-secondary)" }}>{it.payment_method || tl("Cash")}</td>
                     <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#DC2626" }}>
                       {it.formatted_expense_amount}
                     </td>
@@ -207,12 +207,12 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
               <thead>
                 <tr style={{ backgroundColor: "#F8FAFC", color: "var(--color-text-secondary)", textAlign: "left" }}>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Receipt #</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Student</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Class</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Date</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Method</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Amount</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Receipt #")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Student")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Class")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Date")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Method")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Amount")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -230,7 +230,7 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
                     </td>
                     <td style={{ padding: "8px 12px", color: "var(--color-text-secondary)" }}>{it.payment_date}</td>
                     <td style={{ padding: "8px 12px" }}>
-                      <Badge variant="info">{it.payment_method || "Cash"}</Badge>
+                      <Badge variant="info">{it.payment_method || tl("Cash")}</Badge>
                     </td>
                     <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#16A34A" }}>
                       {it.formatted_paid_amount}
@@ -244,18 +244,18 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
               <thead>
                 <tr style={{ backgroundColor: "#F8FAFC", color: "var(--color-text-secondary)", textAlign: "left" }}>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Student</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>Class</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Total Fee</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Paid</th>
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Remaining</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Student")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600 }}>{tl("Class")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Total Fee")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Paid")}</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Remaining")}</th>
                   {drilldownType === "penalties" && (
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Penalty</th>
+                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Penalty")}</th>
                   )}
                   {drilldownType === "concessions" && (
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Concession</th>
+                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>{tl("Concession")}</th>
                   )}
-                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "center" }}>Status</th>
+                  <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "center" }}>{tl("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -291,11 +291,11 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
                     )}
                     <td style={{ padding: "8px 12px", textAlign: "center" }}>
                       {it.status === "Paid" ? (
-                        <Badge variant="success">Paid</Badge>
+                        <Badge variant="success">{tl("Paid")}</Badge>
                       ) : it.status === "Partially Paid" ? (
-                        <Badge variant="warning">Partial</Badge>
+                        <Badge variant="warning">{tl("Partial")}</Badge>
                       ) : (
-                        <Badge variant="error">Unpaid</Badge>
+                        <Badge variant="error">{tl("Unpaid")}</Badge>
                       )}
                     </td>
                   </tr>
@@ -308,8 +308,7 @@ export const FeeCollectionDrilldownModal: React.FC<FeeCollectionDrilldownModalPr
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "0.5rem" }}>
           <Button variant="secondary" size="md" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
         </div>
 
       </div>

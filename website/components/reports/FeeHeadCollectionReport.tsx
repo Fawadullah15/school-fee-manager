@@ -6,6 +6,7 @@ import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { PieChart } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface FeeHeadCollectionReportProps {
   feeHeads: FeeHeadDistributionItem[];
@@ -14,6 +15,7 @@ export interface FeeHeadCollectionReportProps {
 export const FeeHeadCollectionReport: React.FC<FeeHeadCollectionReportProps> = ({
   feeHeads,
 }) => {
+  const { tl } = useLanguage();
   if (feeHeads.length === 0) return null;
 
   const totalBilled = feeHeads.reduce((sum, h) => sum + h.total_billed, 0);
@@ -28,22 +30,21 @@ export const FeeHeadCollectionReport: React.FC<FeeHeadCollectionReportProps> = (
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <PieChart size={16} color="var(--color-primary)" />
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-              Fee Head Revenue Breakdown
-            </span>
+              {tl("Fee Head Revenue Breakdown")} </span>
           </div>
         }
-        subtitle="Distribution of billed amounts, concessions, and revenues across individual fee categories"
+        subtitle={tl("Distribution of billed amounts, concessions, and revenues across individual fee categories")}
       />
       <CardBody style={{ padding: 0 }}>
         <Table>
           <Thead>
             <Tr>
-              <Th>Fee Head</Th>
-              <Th>Type</Th>
-              <Th style={{ textAlign: "right" }}>Gross Billed</Th>
-              <Th style={{ textAlign: "right" }}>Concessions / Discounts</Th>
-              <Th style={{ textAlign: "right" }}>Net Billed</Th>
-              <Th style={{ textAlign: "right" }}>Estimated Collections</Th>
+              <Th>{tl("Fee Head")}</Th>
+              <Th>{tl("Type")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Gross Billed")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Concessions / Discounts")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Net Billed")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Estimated Collections")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -70,13 +71,12 @@ export const FeeHeadCollectionReport: React.FC<FeeHeadCollectionReportProps> = (
               </Tr>
             ))}
             <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-              <Td style={{ fontWeight: 800 }}>Institutional Total</Td>
+              <Td style={{ fontWeight: 800 }}>{tl("Institutional Total")}</Td>
               <Td>—</Td>
-              <Td style={{ textAlign: "right" }}>Rs. {totalBilled.toLocaleString("en-PK")}</Td>
-              <Td style={{ textAlign: "right", color: "#DC2626" }}>Rs. {totalConcessions.toLocaleString("en-PK")}</Td>
-              <Td style={{ textAlign: "right" }}>Rs. {totalNetBilled.toLocaleString("en-PK")}</Td>
-              <Td style={{ textAlign: "right", color: "#16A34A", fontWeight: 800 }}>
-                Rs. {totalEstCollected.toLocaleString("en-PK")}
+              <Td style={{ textAlign: "right" }}>{tl("Rs.")}{' '}{totalBilled.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right", color: "#DC2626" }}>{tl("Rs.")}{' '}{totalConcessions.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right" }}>{tl("Rs.")}{' '}{totalNetBilled.toLocaleString("en-PK")}</Td>
+              <Td style={{ textAlign: "right", color: "#16A34A", fontWeight: 800 }}>{tl("Rs.")}{' '}{totalEstCollected.toLocaleString("en-PK")}
               </Td>
             </Tr>
           </Tbody>

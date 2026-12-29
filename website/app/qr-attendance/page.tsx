@@ -17,10 +17,12 @@ import { getAvailableClasses } from "@/lib/api";
 import {
   fetchStudentQrObjectUrl, generateQrCodes, rotateQrCode, scanQrCode,
 } from "@/lib/phase6b-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 
 export default function QrAttendancePage() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const [classes, setClasses] = useState<string[]>([]);
   const [className, setClassName] = useState("");
@@ -47,7 +49,7 @@ export default function QrAttendancePage() {
     getAvailableClasses().then((c) => {
       setClasses(c);
       if (c.length) setClassName(c[0]);
-    }).catch(() => error("Could not load classes"));
+    }).catch(() => error(tl("Could not load classes")));
     return () => {
       stopCamera();
       Object.values(qrUrlsRef.current).forEach((u) => URL.revokeObjectURL(u));
@@ -69,13 +71,13 @@ export default function QrAttendancePage() {
         { ...result, at: new Date().toLocaleTimeString() }, ...prev,
       ].slice(0, 30));
       if (result.already_marked) {
-        success(`${result.student.full_name} already marked Present`);
+        success(tlf("{0} already marked Present", result.student.full_name));
       } else {
-        success(`${result.student.full_name} marked Present`);
+        success(tlf("{0} marked Present", result.student.full_name));
       }
       setManualCode("");
     } catch (err: any) {
-      error(err?.message || "QR code not recognised");
+      error(err?.message || tl("QR code not recognised"));
     }
   };
 
@@ -134,37 +136,34 @@ export default function QrAttendancePage() {
       }));
       qrUrlsRef.current = urls;
       setQrUrls(urls);
-      success(`QR cards ready for ${students.length} student(s)`);
+      success(tlf("QR cards ready for {0} student(s)", students.length));
     } catch (err: any) {
-      error(err?.message || "Could not generate QR codes");
+      error(err?.message || tl("Could not generate QR codes"));
     }
     setBusy(false);
   };
 
   const rotate = async (card: any) => {
     if (!window.confirm(
-      `Issue a new QR card for ${card.full_name}? ` +
-      "The old printed card will stop working.")) return;
+      tlf("Issue a new QR card for {0}? ", card.full_name) +
+      tl("The old printed card will stop working."))) return;
     try {
       await rotateQrCode(card.id);
-      success(`New QR card issued for ${card.full_name}`);
+      success(tlf("New QR card issued for {0}", card.full_name));
       loadCards();
-    } catch { error("Could not issue a new QR card"); }
+    } catch { error(tl("Could not issue a new QR card")); }
   };
 
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <div className="print:hidden">
-          <h1 className="text-2xl font-bold">QR Attendance</h1>
-          <p className="text-sm text-gray-500">
-            Scan a student&apos;s QR card to mark them Present today.
-            Scanning the same card twice is safe.
-          </p>
+          <h1 className="text-2xl font-bold">{tl("QR Attendance")}</h1>
+          <p className="text-sm text-gray-500">{tl("Scan a student&apos;s QR card to mark them Present today. Scanning the same card twice is safe.")}</p>
         </div>
 
         <section className="border rounded p-4 space-y-3 bg-white print:hidden">
-          <h2 className="text-lg font-semibold">Scan</h2>
+          <h2 className="text-lg font-semibold">{tl("Scan")}</h2>
           {cameraSupported ? (
             <div className="space-y-3">
               {cameraOn ? (
@@ -175,29 +174,24 @@ export default function QrAttendancePage() {
                     style={{ aspectRatio: "4 / 3", objectFit: "cover" }} />
                   <div>
                     <Button variant="outline" onClick={stopCamera}>
-                      Stop camera
-                    </Button>
+                      {tl("Stop camera")} </Button>
                   </div>
                 </>
               ) : (
-                <Button onClick={startCamera}>Start camera scan</Button>
+                <Button onClick={startCamera}>{tl("Start camera scan")}</Button>
               )}
             </div>
           ) : (
-            <p className="text-sm text-gray-600">
-              Camera scanning is not available in this browser. Type the
-              code printed under the QR card instead.
-            </p>
+            <p className="text-sm text-gray-600">{tl("Camera scanning is not available in this browser. Type the code printed under the QR card instead.")}</p>
           )}
           <form className="flex flex-wrap gap-2 items-end"
             onSubmit={(e) => { e.preventDefault(); doScan(manualCode); }}>
             <label className="text-sm flex-1 min-w-[220px]">
-              Manual code entry
-              <input className={inputCls} value={manualCode}
-                placeholder="e.g. AB3D-EF5G-HJ7K"
+              {tl("Manual code entry")} <input className={inputCls} value={manualCode}
+                placeholder={tl("e.g. AB3D-EF5G-HJ7K")}
                 onChange={(e) => setManualCode(e.target.value)} />
             </label>
-            <Button type="submit">Mark Present</Button>
+            <Button type="submit">{tl("Mark Present")}</Button>
           </form>
           {!!scans.length && (
             <ul className="text-sm space-y-1">
@@ -209,8 +203,8 @@ export default function QrAttendancePage() {
                   ({scan.student.class_name}
                   {scan.student.section ? ` ${scan.student.section}` : ""}) —{" "}
                   {scan.already_marked
-                    ? "already marked Present"
-                    : "marked Present"}{" "}
+                    ? tl("already marked Present")
+                    : tl("marked Present")}{" "}
                   <span className="text-gray-500">{scan.at}</span>
                 </li>
               ))}
@@ -221,28 +215,23 @@ export default function QrAttendancePage() {
         <section className="border rounded p-4 space-y-3 bg-white">
           <div className="flex flex-wrap gap-3 items-end print:hidden">
             <h2 className="text-lg font-semibold w-full">
-              Printable QR cards
-            </h2>
-            <label className="text-sm">Class
-              <select className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
+              {tl("Printable QR cards")} </h2>
+            <label className="text-sm">{tl("Class")} <select className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}>
-                {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-                {!classes.length && <option value="">Loading…</option>}
+                {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
+                {!classes.length && <option value="">{tl("Loading…")}</option>}
               </select>
             </label>
-            <label className="text-sm">Section (optional)
-              <input className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
-                value={section} placeholder="Blank = all"
+            <label className="text-sm">{tl("Section (optional)")} <input className="block mt-1 border rounded px-3 py-2 min-h-[44px]"
+                value={section} placeholder={tl("Blank = all")}
                 onChange={(e) => setSection(e.target.value)} />
             </label>
             <Button onClick={loadCards} disabled={busy || !className}>
-              Generate / load cards
-            </Button>
+              {tl("Generate / load cards")} </Button>
             {!!cards.length && (
               <Button variant="outline" onClick={() => window.print()}>
-                Print cards
-              </Button>
+                {tl("Print cards")} </Button>
             )}
           </div>
 
@@ -253,13 +242,11 @@ export default function QrAttendancePage() {
                   className="border rounded p-3 text-center break-inside-avoid">
                   {qrUrls[card.id] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={qrUrls[card.id]} alt={`QR code for ${card.full_name}`}
+                    <img src={qrUrls[card.id]} alt={tlf("QR code for {0}", card.full_name)}
                       className="mx-auto" width={140} height={140} loading="lazy" decoding="async" />
                   ) : (
                     <div className="mx-auto flex items-center justify-center border"
-                      style={{ width: 140, height: 140 }}>
-                      QR
-                    </div>
+                      style={{ width: 140, height: 140 }}>{tl("QR")}</div>
                   )}
                   <div className="font-semibold mt-2">{card.full_name}</div>
                   <div className="text-sm text-gray-600">
@@ -270,16 +257,12 @@ export default function QrAttendancePage() {
                   <button type="button"
                     className="mt-2 px-3 py-2 border rounded min-h-[44px] text-sm print:hidden"
                     onClick={() => rotate(card)}>
-                    New card
-                  </button>
+                    {tl("New card")} </button>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-gray-600 print:hidden">
-              Choose a class and generate cards. Codes stay the same until
-              you issue a new card for a student.
-            </p>
+            <p className="text-sm text-gray-600 print:hidden">{tl("Choose a class and generate cards. Codes stay the same until you issue a new card for a student.")}</p>
           )}
         </section>
       </div>

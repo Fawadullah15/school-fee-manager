@@ -264,6 +264,7 @@ export interface CustomVoucherPDFRequest {
   section?: string | null;
   billing_month?: string | null;
   is_sample_preview?: boolean;
+  lang?: "en" | "ur";
   template_override?: Partial<VoucherTemplateUpdatePayload> | Record<string, any> | null;
 }
 

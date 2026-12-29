@@ -8,7 +8,7 @@ ORM query in the request is school-scoped by the Phase 3 tenancy events.
 """
 from typing import Optional
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.security import decode_access_token, token_pin_current
@@ -26,6 +26,7 @@ def _extract_token(authorization: Optional[str]) -> Optional[str]:
 
 
 def get_current_parent(
+    request: Request = None,
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ) -> ParentAccount:
@@ -70,4 +71,6 @@ def get_current_parent(
             detail="This parent account has been disabled. Please contact the school office.",
         )
     apply_tenant_context(db, parent)
+    from backend.app.core.auth_deps import enforce_must_change_pin
+    enforce_must_change_pin(request, parent)
     return parent

@@ -19,6 +19,7 @@ import {
   ArrowRight,
   ShieldAlert,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentSiblingCardProps {
   data: StudentWithSiblings;
@@ -37,6 +38,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
   onSelectSiblingAsFocus,
   onConfigureConcession,
 }) => {
+  const { tl } = useLanguage();
   const { student, siblings } = data;
 
   return (
@@ -86,7 +88,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
               <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "var(--color-text)", margin: 0 }}>
-                {sanitizeText(student.full_name) || "Student"}
+                {sanitizeText(student.full_name) || tl("Student")}
               </h2>
               <span
                 style={{
@@ -98,7 +100,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                   fontSize: "0.75rem",
                 }}
               >
-                ID: {sanitizeText(student.student_id)}
+                {tl("ID:")} {sanitizeText(student.student_id)}
               </span>
               <span
                 style={{
@@ -110,15 +112,15 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                   fontSize: "0.75rem",
                 }}
               >
-                Class: {sanitizeText(student.class_name)}{student.section ? `-${sanitizeText(student.section)}` : ""}
+                {tl("Class:")} {sanitizeText(student.class_name)}{student.section ? `-${sanitizeText(student.section)}` : ""}
               </span>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "1.25rem", fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "4px" }}>
-              <span>Father / Guardian: <strong>{sanitizeText(student.father_name) || "—"}</strong></span>
-              <span>Phone: <strong>{sanitizeText(student.guardian_phone) || "—"}</strong></span>
+              <span>{tl("Father / Guardian:")} <strong>{sanitizeText(student.father_name) || "—"}</strong></span>
+              <span>{tl("Phone:")} <strong>{sanitizeText(student.guardian_phone) || "—"}</strong></span>
               <span>
-                Fee: <strong>{formatCurrency(student.monthly_fee)}/mo</strong>
+                {tl("Fee:")} <strong>{formatCurrency(student.monthly_fee)}{"/mo"}</strong>
                 {student.discount > 0 && (
                   <span style={{ color: "#D97706", marginLeft: "4px" }}>
                     (-{formatCurrency(student.discount)})
@@ -141,16 +143,14 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                 onClick={() => onConfigureConcession(student)}
                 icon={<Sparkles size={14} />}
               >
-                Set Concession
-              </Button>
+                {tl("Set Concession")} </Button>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => onAddSiblingClick(student)}
                 icon={<UserPlus size={14} />}
               >
-                + Add Sibling
-              </Button>
+                {tl("+ Add Sibling")} </Button>
             </>
           )}
         </div>
@@ -161,8 +161,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Users2 size={18} color="var(--color-primary)" />
-            <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-              Siblings ({siblings.length})
+            <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>{tl("Siblings (")}{siblings.length})
             </h3>
           </div>
 
@@ -182,8 +181,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                 gap: "0.25rem",
               }}
             >
-              <UserPlus size={14} /> Add Sibling
-            </button>
+              <UserPlus size={14} />  {tl("Add Sibling")} </button>
           )}
         </div>
 
@@ -198,16 +196,13 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
             }}
           >
             <Users2 size={30} style={{ opacity: 0.35, margin: "0 auto 0.5rem" }} />
-            <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--color-text)" }}>
-              No siblings linked yet for {student.full_name}
+            <div style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--color-text)" }}>{tl("No siblings linked yet for")}{' '}{student.full_name}
             </div>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 1rem" }}>
-              Link existing enrolled students or enroll a new sibling.
-            </p>
+              {tl("Link existing enrolled students or enroll a new sibling.")} </p>
             {canManage && (
               <Button size="sm" variant="primary" onClick={() => onAddSiblingClick(student)} icon={<UserPlus size={14} />}>
-                + Add First Sibling
-              </Button>
+                {tl("+ Add First Sibling")} </Button>
             )}
           </div>
         ) : (
@@ -251,7 +246,7 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                         <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                          {sanitizeText(sib.full_name) || "Sibling"}
+                          {sanitizeText(sib.full_name) || tl("Sibling")}
                         </span>
                         <span
                           style={{
@@ -265,26 +260,24 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                         >
                           {sanitizeText(sib.class_name)}{sib.section ? `-${sanitizeText(sib.section)}` : ""}
                         </span>
-                        <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                          (ID: {sanitizeText(sib.student_id)})
+                        <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("(ID:")}{' '}{sanitizeText(sib.student_id)})
                         </span>
                       </div>
 
                       <div style={{ display: "flex", alignItems: "center", gap: "1rem", fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                        <span>Father: {sanitizeText(sib.father_name) || "—"}</span>
-                        <span>Phone: {sanitizeText(sib.guardian_phone) || "—"}</span>
+                        <span>{tl("Father:")} {sanitizeText(sib.father_name) || "—"}</span>
+                        <span>{tl("Phone:")} {sanitizeText(sib.guardian_phone) || "—"}</span>
                         <span>
-                          Regular Fee: <strong>{formatCurrency(sib.monthly_fee)}</strong>
+                          {tl("Regular Fee:")} <strong>{formatCurrency(sib.monthly_fee)}</strong>
                         </span>
                         {hasConcession ? (
                           <span style={{ color: "#D97706", fontWeight: 700 }}>
-                            Concession: {sib.formatted_concession !== "None" ? sib.formatted_concession : formatCurrency(sib.discount)}
+                            {tl("Concession:")} {sib.formatted_concession !== "None" ? sib.formatted_concession : formatCurrency(sib.discount)}
                           </span>
                         ) : (
-                          <span style={{ color: "#94A3B8" }}>No Concession</span>
+                          <span style={{ color: "#94A3B8" }}>{tl("No Concession")}</span>
                         )}
-                        <span>
-                          Net: <strong style={{ color: "#16A34A" }}>{formatCurrency(sib.net_fee)}</strong>
+                        <span>{tl("Net:")}{' '}<strong style={{ color: "#16A34A" }}>{formatCurrency(sib.net_fee)}</strong>
                         </span>
                       </div>
                     </div>
@@ -297,10 +290,9 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                       variant="outline"
                       onClick={() => onSelectSiblingAsFocus(sib.id)}
                       icon={<ExternalLink size={13} />}
-                      title="Switch focus to view this student and their siblings"
+                      title={tl("Switch focus to view this student and their siblings")}
                     >
-                      View Student
-                    </Button>
+                      {tl("View Student")} </Button>
 
                     {canManage && (
                       <>
@@ -308,21 +300,19 @@ export const StudentSiblingCard: React.FC<StudentSiblingCardProps> = ({
                           size="sm"
                           variant="ghost"
                           onClick={() => onConfigureConcession(sib)}
-                          title="Configure Fee Concession"
+                          title={tl("Configure Fee Concession")}
                           icon={<Sparkles size={13} />}
                         >
-                          Concession
-                        </Button>
+                          {tl("Concession")} </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => onRemoveSiblingClick(student, sib)}
-                          title="Remove Sibling Relationship"
+                          title={tl("Remove Sibling Relationship")}
                           style={{ color: "var(--color-danger)" }}
                           icon={<Trash2 size={13} />}
                         >
-                          Remove
-                        </Button>
+                          {tl("Remove")} </Button>
                       </>
                     )}
                   </div>

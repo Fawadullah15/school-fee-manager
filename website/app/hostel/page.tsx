@@ -11,11 +11,13 @@ import {
   getDorms, createDorm, getRooms, createRoom, getAllocations,
   createAllocation, checkoutAllocation, getHostelSummary,
 } from "@/lib/phase7d-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px] w-full";
 const rs = (v: any) => `Rs ${Number(v || 0).toLocaleString()}`;
 
 export default function HostelPage() {
+  const { tl } = useLanguage();
   const { success, error } = useToast();
   const [dorms, setDorms] = useState<any[]>([]);
   const [rooms, setRooms] = useState<any[]>([]);
@@ -33,7 +35,7 @@ export default function HostelPage() {
       const [d, r, a, s] = await Promise.all([
         getDorms(), getRooms(), getAllocations(), getHostelSummary()]);
       setDorms(d); setRooms(r); setAllocs(a); setSummary(s);
-    } catch { error("Could not load hostel"); }
+    } catch { error(tl("Could not load hostel")); }
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -42,15 +44,15 @@ export default function HostelPage() {
   const run = async (fn: () => Promise<any>, msg: string) => {
     setBusy(true);
     try { await fn(); success(msg); load(); }
-    catch (e: any) { error(e?.message || "Action failed"); }
+    catch (e: any) { error(e?.message || tl("Action failed")); }
     setBusy(false);
   };
 
   return (
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold">Hostel</h1>
-        {loading && !summary && <PageSkeleton cards={4} rows={4} label="Loading hostel" />}
+        <h1 className="text-2xl font-bold">{tl("Hostel")}</h1>
+        {loading && !summary && <PageSkeleton cards={4} rows={4} label={tl("Loading hostel")} />}
         {summary && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[["Dorms / Rooms", `${summary.dorms} / ${summary.rooms}`],
@@ -65,64 +67,63 @@ export default function HostelPage() {
 
         <div className="grid md:grid-cols-3 gap-4">
           <form className="border rounded bg-white p-4 space-y-2" onSubmit={(e) => {
-            e.preventDefault(); run(() => createDorm(dorm), "Dorm added"); }}>
-            <h2 className="font-semibold">Add dorm</h2>
-            <label className="text-sm">Name<input required className={inputCls} value={dorm.name}
+            e.preventDefault(); run(() => createDorm(dorm), tl("Dorm added")); }}>
+            <h2 className="font-semibold">{tl("Add dorm")}</h2>
+            <label className="text-sm">{tl("Name")}<input required className={inputCls} value={dorm.name}
               onChange={(e) => setDorm({ ...dorm, name: e.target.value })} /></label>
-            <label className="text-sm">For<select className={inputCls} value={dorm.gender}
+            <label className="text-sm">{tl("For")}<select className={inputCls} value={dorm.gender}
               onChange={(e) => setDorm({ ...dorm, gender: e.target.value })}>
-              <option value="boys">Boys</option><option value="girls">Girls</option>
-              <option value="mixed">Mixed</option></select></label>
-            <label className="text-sm">Warden<input className={inputCls} value={dorm.warden_name}
+              <option value="boys">{tl("Boys")}</option><option value="girls">{tl("Girls")}</option>
+              <option value="mixed">{tl("Mixed")}</option></select></label>
+            <label className="text-sm">{tl("Warden")}<input className={inputCls} value={dorm.warden_name}
               onChange={(e) => setDorm({ ...dorm, warden_name: e.target.value })} /></label>
-            <label className="text-sm">Warden phone<input className={inputCls} value={dorm.warden_phone}
+            <label className="text-sm">{tl("Warden phone")}<input className={inputCls} value={dorm.warden_phone}
               onChange={(e) => setDorm({ ...dorm, warden_phone: e.target.value })} /></label>
-            <Button type="submit" disabled={busy}>Add Dorm</Button>
+            <Button type="submit" disabled={busy}>{tl("Add Dorm")}</Button>
           </form>
 
           <form className="border rounded bg-white p-4 space-y-2" onSubmit={(e) => {
             e.preventDefault();
-            run(() => createRoom({ ...room, dorm_id: Number(room.dorm_id) }), "Room added"); }}>
-            <h2 className="font-semibold">Add room</h2>
-            <label className="text-sm">Dorm<select required className={inputCls} value={room.dorm_id}
+            run(() => createRoom({ ...room, dorm_id: Number(room.dorm_id) }), tl("Room added")); }}>
+            <h2 className="font-semibold">{tl("Add room")}</h2>
+            <label className="text-sm">{tl("Dorm")}<select required className={inputCls} value={room.dorm_id}
               onChange={(e) => setRoom({ ...room, dorm_id: e.target.value })}>
-              <option value="">Select…</option>
+              <option value="">{tl("Select…")}</option>
               {dorms.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-            <label className="text-sm">Room number<input required className={inputCls} value={room.room_number}
+            <label className="text-sm">{tl("Room number")}<input required className={inputCls} value={room.room_number}
               onChange={(e) => setRoom({ ...room, room_number: e.target.value })} /></label>
-            <label className="text-sm">Beds (capacity)<input type="number" min="1" className={inputCls}
+            <label className="text-sm">{tl("Beds (capacity)")}<input type="number" min="1" className={inputCls}
               value={room.capacity} onChange={(e) => setRoom({ ...room, capacity: Number(e.target.value) })} /></label>
-            <label className="text-sm">Monthly fee (Rs)<input type="number" min="0" className={inputCls}
+            <label className="text-sm">{tl("Monthly fee (Rs)")}<input type="number" min="0" className={inputCls}
               value={room.monthly_fee} onChange={(e) => setRoom({ ...room, monthly_fee: Number(e.target.value) })} /></label>
-            <Button type="submit" disabled={busy}>Add Room</Button>
+            <Button type="submit" disabled={busy}>{tl("Add Room")}</Button>
           </form>
 
           <form className="border rounded bg-white p-4 space-y-2" onSubmit={(e) => {
             e.preventDefault();
             run(() => createAllocation({ room_id: Number(alloc.room_id),
               student_name: alloc.student_name, bed_number: alloc.bed_number || undefined }),
-              "Bed allocated"); }}>
-            <h2 className="font-semibold">Allocate bed</h2>
-            <label className="text-sm">Room<select required className={inputCls} value={alloc.room_id}
+              tl("Bed allocated")); }}>
+            <h2 className="font-semibold">{tl("Allocate bed")}</h2>
+            <label className="text-sm">{tl("Room")}<select required className={inputCls} value={alloc.room_id}
               onChange={(e) => setAlloc({ ...alloc, room_id: e.target.value })}>
-              <option value="">Select…</option>
+              <option value="">{tl("Select…")}</option>
               {rooms.map((r) => <option key={r.id} value={r.id}>
-                Room {r.room_number} — {r.free_beds} free / {r.capacity}</option>)}</select></label>
-            <label className="text-sm">Student
-              <StudentPicker value={pickedStudent} onPick={(s) => { setPickedStudent(s);
+                {tl("Room")} {r.room_number} — {r.free_beds}{' '}{tl("free /")}{' '}{r.capacity}</option>)}</select></label>
+            <label className="text-sm">{tl("Student")} <StudentPicker value={pickedStudent} onPick={(s) => { setPickedStudent(s);
                 setAlloc({ ...alloc, student_name: s ? s.full_name : "" }); }} /></label>
-            <label className="text-sm">Bed number<input className={inputCls} value={alloc.bed_number}
+            <label className="text-sm">{tl("Bed number")}<input className={inputCls} value={alloc.bed_number}
               onChange={(e) => setAlloc({ ...alloc, bed_number: e.target.value })} /></label>
-            <Button type="submit" disabled={busy}>Allocate</Button>
+            <Button type="submit" disabled={busy}>{tl("Allocate")}</Button>
           </form>
         </div>
 
         <div className="overflow-x-auto border rounded bg-white">
-          <h2 className="font-semibold p-4 pb-0">Rooms</h2>
+          <h2 className="font-semibold p-4 pb-0">{tl("Rooms")}</h2>
           <table className="w-full text-sm">
             <thead><tr className="text-left border-b">
-              <th className="p-3">Room</th><th className="p-3">Capacity</th>
-              <th className="p-3">Occupied</th><th className="p-3">Free</th><th className="p-3">Monthly fee</th>
+              <th className="p-3">{tl("Room")}</th><th className="p-3">{tl("Capacity")}</th>
+              <th className="p-3">{tl("Occupied")}</th><th className="p-3">{tl("Free")}</th><th className="p-3">{tl("Monthly fee")}</th>
             </tr></thead>
             <tbody>{rooms.map((r) => (
               <tr key={r.id} className="border-b">
@@ -131,16 +132,16 @@ export default function HostelPage() {
                 <td className="p-3">{rs(r.monthly_fee)}</td>
               </tr>))}</tbody>
           </table>
-          {!loading && !rooms.length && <div className="p-4"><EmptyState title="No rooms yet" description="Add a dorm first, then add rooms to it using the forms above." /></div>}
+          {!loading && !rooms.length && <div className="p-4"><EmptyState title={tl("No rooms yet")} description={tl("Add a dorm first, then add rooms to it using the forms above.")} /></div>}
         </div>
 
         <div className="overflow-x-auto border rounded bg-white">
-          <h2 className="font-semibold p-4 pb-0">Allocations</h2>
+          <h2 className="font-semibold p-4 pb-0">{tl("Allocations")}</h2>
           <table className="w-full text-sm">
             <thead><tr className="text-left border-b">
-              <th className="p-3">Student</th><th className="p-3">Bed</th>
-              <th className="p-3">From</th><th className="p-3">Fee</th>
-              <th className="p-3">Status</th><th className="p-3">Action</th>
+              <th className="p-3">{tl("Student")}</th><th className="p-3">{tl("Bed")}</th>
+              <th className="p-3">{tl("From")}</th><th className="p-3">{tl("Fee")}</th>
+              <th className="p-3">{tl("Status")}</th><th className="p-3">{tl("Action")}</th>
             </tr></thead>
             <tbody>{allocs.map((a) => (
               <tr key={a.id} className="border-b">
@@ -149,10 +150,10 @@ export default function HostelPage() {
                 <td className="p-3">{a.status}</td>
                 <td className="p-3">{a.status === "active" && (
                   <Button variant="outline" disabled={busy}
-                    onClick={() => run(() => checkoutAllocation(a.id), "Checked out")}>Checkout</Button>)}</td>
+                    onClick={() => run(() => checkoutAllocation(a.id), tl("Checked out"))}>{tl("Checkout")}</Button>)}</td>
               </tr>))}</tbody>
           </table>
-          {!loading && !allocs.length && <div className="p-4"><EmptyState title="No allocations yet" description="Allocate a bed to a student using the Allocate form above." /></div>}
+          {!loading && !allocs.length && <div className="p-4"><EmptyState title={tl("No allocations yet")} description={tl("Allocate a bed to a student using the Allocate form above.")} /></div>}
         </div>
       </div>
     </AppShell>

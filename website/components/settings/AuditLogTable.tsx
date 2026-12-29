@@ -31,6 +31,7 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 // Module styling & icon configuration
 const MODULE_CONFIG: Record<string, { bg: string; text: string; label: string; icon: React.ComponentType<any> }> = {
@@ -73,6 +74,7 @@ function parseJsonSafe(val: any): Record<string, any> | null {
 }
 
 export function AuditLogTable() {
+  const { tl , tlf } = useLanguage();
   const { error } = useToast();
 
   const [data, setData] = useState<AuditLogListResponse>({
@@ -143,7 +145,7 @@ export function AuditLogTable() {
       if (err?.status === 403 || /permission|administrator/i.test(err?.message || "")) {
         setIsForbidden(true);
       } else {
-        error("Activity Log Error", err.message || "Failed to load activity logs.");
+        error(tl("Activity Log Error"), err.message || tl("Failed to load activity logs."));
       }
     } finally {
       setIsLoading(false);
@@ -197,12 +199,8 @@ export function AuditLogTable() {
       >
         <ShieldCheck size={32} color="var(--color-text-secondary)" aria-hidden="true" style={{ margin: "0 auto 1rem", display: "block" }} />
         <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-          Administrators Only
-        </h2>
-        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>
-          The activity log can only be viewed by an Administrator account. Please sign in as an
-          administrator, or ask your school administrator if you need something from the log.
-        </p>
+          {tl("Administrators Only")} </h2>
+        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5, margin: 0 }}>{tl("The activity log can only be viewed by an Administrator account. Please sign in as an administrator, or ask your school administrator if you need something from the log.")}</p>
       </div>
     );
   }
@@ -241,11 +239,9 @@ export function AuditLogTable() {
           </div>
           <div>
             <h2 style={{ fontSize: "1.125rem", fontWeight: 700, margin: 0, letterSpacing: "-0.01em" }}>
-              System Activity History
-            </h2>
+              {tl("System Activity History")} </h2>
             <p style={{ fontSize: "0.8125rem", margin: "0.15rem 0 0", color: "var(--color-text-secondary)" }}>
-              Read-only chronological trail of student records, financial vouchers, payments, and settings changes.
-            </p>
+              {tl("Read-only chronological trail of student records, financial vouchers, payments, and settings changes.")} </p>
           </div>
         </div>
 
@@ -273,8 +269,7 @@ export function AuditLogTable() {
               }}
             />
             <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "#065F46" }}>
-              Today&apos;s Activity: {data.today_count} actions
-            </span>
+              {tl("Today's Activity:")} {data.today_count}  {tl("actions")} </span>
           </div>
 
           {/* Export CSV Button */}
@@ -293,8 +288,7 @@ export function AuditLogTable() {
             }}
           >
             <Download size={14} />
-            Export CSV
-          </Button>
+            {tl("Export CSV")} </Button>
         </div>
       </div>
 
@@ -335,7 +329,7 @@ export function AuditLogTable() {
             />
             <input
               type="text"
-              placeholder="Search student, user, receipt #, action..."
+              placeholder={tl("Search student, user, receipt #, action...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{
@@ -363,16 +357,16 @@ export function AuditLogTable() {
                 setPage(1);
               }}
               options={[
-                { value: "All", label: "All Categories" },
-                { value: "STUDENTS", label: "Students" },
-                { value: "FEES", label: "Fees & Concessions" },
-                { value: "PAYMENTS", label: "Payments" },
-                { value: "EXPENSES", label: "Expenses" },
-                { value: "PROMOTION", label: "Class Promotions" },
-                { value: "VOUCHERS", label: "Vouchers" },
-                { value: "RECEIPTS", label: "Receipts" },
-                { value: "SETTINGS", label: "Settings" },
-                { value: "BACKUP", label: "Database Backups" },
+                { value: "All", label: tl("All Categories") },
+                { value: "STUDENTS", label: tl("Students") },
+                { value: "FEES", label: tl("Fees & Concessions") },
+                { value: "PAYMENTS", label: tl("Payments") },
+                { value: "EXPENSES", label: tl("Expenses") },
+                { value: "PROMOTION", label: tl("Class Promotions") },
+                { value: "VOUCHERS", label: tl("Vouchers") },
+                { value: "RECEIPTS", label: tl("Receipts") },
+                { value: "SETTINGS", label: tl("Settings") },
+                { value: "BACKUP", label: tl("Database Backups") },
               ]}
             />
           </div>
@@ -386,12 +380,12 @@ export function AuditLogTable() {
                 setPage(1);
               }}
               options={[
-                { value: "all", label: "All Time" },
-                { value: "today", label: "Today" },
-                { value: "yesterday", label: "Yesterday" },
-                { value: "this_week", label: "This Week" },
-                { value: "this_month", label: "This Month" },
-                { value: "custom", label: "Custom Date Range" },
+                { value: "all", label: tl("All Time") },
+                { value: "today", label: tl("Today") },
+                { value: "yesterday", label: tl("Yesterday") },
+                { value: "this_week", label: tl("This Week") },
+                { value: "this_month", label: tl("This Month") },
+                { value: "custom", label: tl("Custom Date Range") },
               ]}
             />
           </div>
@@ -405,7 +399,7 @@ export function AuditLogTable() {
                 setPage(1);
               }}
               options={[
-                { value: "All", label: "All Classes" },
+                { value: "All", label: tl("All Classes") },
                 ...availableClasses.map((c) => ({ value: c.name, label: c.name })),
               ]}
             />
@@ -420,8 +414,8 @@ export function AuditLogTable() {
                 setPage(1);
               }}
               options={[
-                { value: "desc", label: "Newest First" },
-                { value: "asc", label: "Oldest First" },
+                { value: "desc", label: tl("Newest First") },
+                { value: "asc", label: tl("Oldest First") },
               ]}
             />
           </div>
@@ -442,8 +436,7 @@ export function AuditLogTable() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Calendar size={14} color="var(--color-text-muted)" />
               <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                Start Date:
-              </span>
+                {tl("Start Date:")} </span>
               <input
                 type="date"
                 value={startDate}
@@ -464,8 +457,7 @@ export function AuditLogTable() {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Calendar size={14} color="var(--color-text-muted)" />
               <span style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                End Date:
-              </span>
+                {tl("End Date:")} </span>
               <input
                 type="date"
                 value={endDate}
@@ -494,8 +486,7 @@ export function AuditLogTable() {
                 }}
                 style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}
               >
-                Clear Dates
-              </Button>
+                {tl("Clear Dates")} </Button>
             )}
           </div>
         )}
@@ -529,7 +520,7 @@ export function AuditLogTable() {
                         whiteSpace: "nowrap",
                       }}
                     >
-                      {header}
+                      {tl(String(header ?? ""))}
                     </th>
                   )
                 )}
@@ -539,8 +530,7 @@ export function AuditLogTable() {
               {isLoading ? (
                 <tr>
                   <td colSpan={8} style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-                    Loading activity records…
-                  </td>
+                    {tl("Loading activity records…")} </td>
                 </tr>
               ) : data.items.length === 0 ? (
                 <tr>
@@ -548,11 +538,9 @@ export function AuditLogTable() {
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
                       <ClipboardList size={36} color="var(--color-text-muted)" strokeWidth={1.5} />
                       <p style={{ color: "var(--color-text)", fontWeight: 600, fontSize: "0.9375rem", margin: 0 }}>
-                        No activity records found
-                      </p>
+                        {tl("No activity records found")} </p>
                       <p style={{ color: "var(--color-text-muted)", fontSize: "0.8125rem", margin: 0 }}>
-                        Try clearing search or adjusting active filters.
-                      </p>
+                        {tl("Try clearing search or adjusting active filters.")} </p>
                     </div>
                   </td>
                 </tr>
@@ -598,7 +586,7 @@ export function AuditLogTable() {
 
                       {/* Staff User */}
                       <td style={{ padding: "0.875rem 1rem", whiteSpace: "nowrap", fontWeight: 700, color: "var(--color-text)" }}>
-                        {log.username || "System"}
+                        {log.username || tl("System")}
                       </td>
 
                       {/* Category / Module Badge */}
@@ -618,7 +606,7 @@ export function AuditLogTable() {
                           }}
                         >
                           <IconComponent size={11} />
-                          {mod.label}
+                          {tl(String(mod.label ?? ""))}
                         </span>
                       </td>
 
@@ -634,12 +622,12 @@ export function AuditLogTable() {
                             <div style={{ fontWeight: 600, color: "var(--color-text)" }}>{log.student_name}</div>
                             {log.class_name && (
                               <div style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)" }}>
-                                Class: {log.class_name}
+                                {tl("Class:")} {log.class_name}
                               </div>
                             )}
                           </div>
                         ) : log.class_name ? (
-                          <span style={{ color: "var(--color-text)" }}>Class: {log.class_name}</span>
+                          <span style={{ color: "var(--color-text)" }}>{tl("Class:")} {log.class_name}</span>
                         ) : (
                           <span style={{ color: "var(--color-text-muted)" }}>—</span>
                         )}
@@ -682,8 +670,7 @@ export function AuditLogTable() {
                           }}
                         >
                           <Eye size={13} />
-                          Details
-                        </Button>
+                          {tl("Details")} </Button>
                       </td>
                     </tr>
                   );
@@ -707,9 +694,8 @@ export function AuditLogTable() {
           }}
         >
           <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-            Showing page <strong style={{ color: "var(--color-text)" }}>{data.page}</strong> of{" "}
-            <strong style={{ color: "var(--color-text)" }}>{data.total_pages}</strong> ({data.total} total events)
-          </div>
+            {tl("Showing page")} <strong style={{ color: "var(--color-text)" }}>{data.page}</strong>  {tl("of")}{" "}
+            <strong style={{ color: "var(--color-text)" }}>{data.total_pages}</strong> ({data.total}{' '}{tl("total events)")}</div>
           <div style={{ display: "flex", gap: "0.5rem" }}>
             <Button
               variant="outline"
@@ -717,16 +703,14 @@ export function AuditLogTable() {
               disabled={data.page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
-              Previous
-            </Button>
+              {tl("Previous")} </Button>
             <Button
               variant="outline"
               size="sm"
               disabled={data.page >= data.total_pages}
               onClick={() => setPage((p) => Math.min(data.total_pages, p + 1))}
             >
-              Next
-            </Button>
+              {tl("Next")} </Button>
           </div>
         </div>
       </div>
@@ -736,7 +720,7 @@ export function AuditLogTable() {
         <Modal
           isOpen={true}
           onClose={() => setSelectedLog(null)}
-          title={`Activity Record #${selectedLog.id}`}
+          title={tlf("Activity Record #{0}", selectedLog.id)}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", minWidth: "480px", maxWidth: "680px" }}>
             {/* Header Highlight */}
@@ -755,8 +739,7 @@ export function AuditLogTable() {
                 <div style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)" }}>
                   {formatActionTitle(selectedLog.action)}
                 </div>
-                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }}>
-                  Timestamp: {selectedLog.formatted_created_at || new Date(selectedLog.created_at).toLocaleString()}
+                <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "0.15rem" }}>{tl("Timestamp:")}{' '}{selectedLog.formatted_created_at || new Date(selectedLog.created_at).toLocaleString()}
                 </div>
               </div>
               <span
@@ -774,7 +757,7 @@ export function AuditLogTable() {
                 }}
               >
                 {selectedLog.status === "SUCCESS" ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                {selectedLog.status}
+                {tl(String(selectedLog.status ?? ""))}
               </span>
             </div>
 
@@ -789,37 +772,32 @@ export function AuditLogTable() {
             >
               <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                 <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                  Staff / User
-                </span>
+                  {tl("Staff / User")} </span>
                 <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{selectedLog.username}</span>
               </div>
               <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                 <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                  Module
-                </span>
+                  {tl("Module")} </span>
                 <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{selectedLog.module}</span>
               </div>
               {selectedLog.student_name && (
                 <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                    Student Name
-                  </span>
+                    {tl("Student Name")} </span>
                   <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{selectedLog.student_name}</span>
                 </div>
               )}
               {selectedLog.class_name && (
                 <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                    Class
-                  </span>
+                    {tl("Class")} </span>
                   <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{selectedLog.class_name}</span>
                 </div>
               )}
               {selectedLog.amount !== null && selectedLog.amount !== undefined && (
                 <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                    Financial Amount
-                  </span>
+                    {tl("Financial Amount")} </span>
                   <span style={{ fontWeight: 700, color: "var(--color-primary)" }}>
                     {selectedLog.formatted_amount || `Rs. ${selectedLog.amount.toLocaleString()}`}
                   </span>
@@ -828,8 +806,7 @@ export function AuditLogTable() {
               {selectedLog.entity_type && (
                 <div style={{ background: "var(--color-surface)", padding: "0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
                   <span style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, display: "block" }}>
-                    Target Record
-                  </span>
+                    {tl("Target Record")} </span>
                   <span style={{ fontWeight: 600, color: "var(--color-text)" }}>
                     {selectedLog.entity_type} #{selectedLog.entity_id || selectedLog.student_id || "—"}
                   </span>
@@ -848,8 +825,7 @@ export function AuditLogTable() {
                 }}
               >
                 <div style={{ fontSize: "0.6875rem", textTransform: "uppercase", color: "var(--color-text-muted)", fontWeight: 700, marginBottom: "0.25rem" }}>
-                  Description & Context
-                </div>
+                  {tl("Description & Context")} </div>
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text)", lineHeight: 1.5 }}>
                   {selectedLog.details}
                 </div>
@@ -860,8 +836,7 @@ export function AuditLogTable() {
             {diffItems.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                 <div style={{ fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-text-muted)", letterSpacing: "0.06em" }}>
-                  Data Changes & Diff Tracking
-                </div>
+                  {tl("Data Changes & Diff Tracking")} </div>
                 <div
                   style={{
                     border: "1px solid var(--color-border)",
@@ -873,9 +848,9 @@ export function AuditLogTable() {
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                       <tr style={{ background: "var(--color-surface)", borderBottom: "1px solid var(--color-border)" }}>
-                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>Field</th>
-                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>Previous Value</th>
-                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>New Value</th>
+                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>{tl("Field")}</th>
+                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>{tl("Previous Value")}</th>
+                        <th style={{ padding: "0.5rem 0.75rem", textAlign: "left", color: "var(--color-text-muted)" }}>{tl("New Value")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -922,8 +897,7 @@ export function AuditLogTable() {
             {/* Modal Actions */}
             <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: "0.5rem" }}>
               <Button variant="outline" onClick={() => setSelectedLog(null)}>
-                Close
-              </Button>
+                {tl("Close")} </Button>
             </div>
           </div>
         </Modal>

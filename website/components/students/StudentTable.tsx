@@ -57,11 +57,11 @@ export const StudentTable: React.FC<StudentTableProps> = ({
   onWhatsAppReminder,
 }) => {
   const { canManageStudents } = useAuth();
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
 
   if (isLoading && students.length === 0) {
     return (
-      <ListSkeleton rows={5} label="Loading students" />
+      <ListSkeleton rows={5} label={tl("Loading students")} />
     );
   }
 
@@ -71,18 +71,17 @@ export const StudentTable: React.FC<StudentTableProps> = ({
         {isFiltered ? (
           <EmptyState
             icon={<Users size={28} />}
-            title="No students match your search"
-            description="Try adjusting your search query, class filter, or status filter to find enrolled students."
+            title={tl("No students match your search")}
+            description={tl("Try adjusting your search query, class filter, or status filter to find enrolled students.")}
           />
         ) : (
           <EmptyState
             icon={<UserPlus size={28} />}
-            title="No students registered yet"
-            description="Add your first student to establish class enrollment, configure tuition fees, and start managing collections."
+            title={tl("No students registered yet")}
+            description={tl("Add your first student to establish class enrollment, configure tuition fees, and start managing collections.")}
             action={
               <Button variant="primary" size="sm" onClick={onAddStudent}>
-                + Add First Student
-              </Button>
+                {tl("+ Add First Student")} </Button>
             }
           />
         )}
@@ -165,7 +164,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                       </div>
                       {student.gender && (
                         <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                          {student.gender}
+                          {tl(String(student.gender ?? ""))}
                         </div>
                       )}
                     </div>
@@ -202,8 +201,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     </strong>
                     {hasDiscount && (
                       <span style={{ fontSize: "0.7rem", color: "var(--color-success)" }}>
-                        Includes {student.formatted_discount} concession
-                      </span>
+                        {tl("Includes")} {student.formatted_discount}  {tl("concession")} </span>
                     )}
                   </div>
                 </Td>
@@ -221,8 +219,8 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     {onWhatsAppReminder && isCurrent && (
                       <button
                         onClick={() => onWhatsAppReminder(student)}
-                        title="Send WhatsApp Fee Reminder"
-                        aria-label="Send WhatsApp fee reminder"
+                        title={tl("Send WhatsApp Fee Reminder")}
+                        aria-label={tl("Send WhatsApp fee reminder")}
                         style={iconBtn()}
                         onMouseEnter={(e) => (e.currentTarget.style.color = "#059669")}
                         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
@@ -234,8 +232,8 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     {/* View Profile */}
                     <button
                       onClick={() => onView(student)}
-                      title="View Student Profile"
-                      aria-label="View student profile"
+                      title={tl("View Student Profile")}
+                      aria-label={tl("View student profile")}
                       style={iconBtn()}
                       onMouseEnter={(e) => (e.currentTarget.style.color = "var(--color-primary)")}
                       onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
@@ -247,7 +245,7 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     {isCurrent && canManageStudents && (
                       <button
                         onClick={() => onEdit(student)}
-                        title="Edit Student"
+                        title={tl("Edit Student")}
                         style={iconBtn()}
                         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--color-primary)")}
                         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--color-text-secondary)")}
@@ -260,8 +258,8 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     {isCurrent && canManageStudents && (
                       <button
                         onClick={() => onArchive(student, "Graduated")}
-                        title="Graduate Student"
-                        aria-label="Mark student as graduated"
+                        title={tl("Graduate Student")}
+                        aria-label={tl("Mark student as graduated")}
                         style={iconBtn()}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.color = "#D97706";
@@ -280,8 +278,8 @@ export const StudentTable: React.FC<StudentTableProps> = ({
                     {isCurrent && canManageStudents && (
                       <button
                         onClick={() => onArchive(student, "Left")}
-                        title="Mark as Left School"
-                        aria-label="Mark student as left school"
+                        title={tl("Mark as Left School")}
+                        aria-label={tl("Mark student as left school")}
                         style={iconBtn()}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.color = "#64748B";

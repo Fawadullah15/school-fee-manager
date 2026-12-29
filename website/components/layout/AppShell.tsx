@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -8,17 +9,18 @@ import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
 import { LoginModal } from "@/components/auth/LoginModal";
-import { RoleChooser } from "@/components/auth/RoleChooser";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { LicenseActivationModal } from "@/components/licensing/LicenseActivationModal";
+import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
+import { setAuthToken } from "@/lib/api";
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+  const { tl, tlf } = useLanguage();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
 
   // Close the mobile drawer on navigation / Escape.
@@ -29,13 +31,23 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [isDrawerOpen]);
-  const { user, isAuthenticated, isInitialized, isLoading } = useAuth();
+  const { user, isAuthenticated, isInitialized, isLoading, mustChangePin, clearMustChangePin, logout, refreshUser } = useAuth();
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
 
 
-  // Root link, signed out: role chooser first (Admin/Teacher/Student/Parent).
-  if (pathname === "/" && !isLoading && isInitialized && !isAuthenticated && isLicensed && !showAdminLogin) {
-    return <RoleChooser onAdmin={() => setShowAdminLogin(true)} />;
+  // Forced PIN change: nothing of the app is reachable until done.
+  if (isAuthenticated && mustChangePin) {
+    return (
+      <ChangePinScreen
+        endpoint="/auth/change-pin"
+        onDone={async (data) => {
+          if (data?.access_token) setAuthToken(data.access_token);
+          clearMustChangePin();
+          refreshUser().catch(() => {});
+        }}
+        onLogout={() => { logout().catch(() => {}); }}
+      />
+    );
   }
 
   return (
@@ -47,35 +59,25 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {isAuthenticated && isLicensed ? (
             children
           ) : isLoading || isLoadingLicense ? (
-            <div className="card empty-state-card" role="status" aria-label="Loading">
+            <div className="card empty-state-card" role="status" aria-label={tl("Loading")}>
               <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
                 <Hourglass size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-                Loading…
-              </h2>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>
-                Checking your sign-in and school records.
-              </p>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Loading…")}</h2>
+              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>{tl("Checking your sign-in and school records.")}</p>
             </div>
           ) : !isBackendConnected && !isLoadingLicense ? (
             <div className="card empty-state-card">
               <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
                 <PlugZap size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-                Connecting to School Fee Manager Backend
-              </h2>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "460px", marginBottom: "1.25rem" }}>
-                Unable to establish a connection with the local database engine. Please ensure the desktop application backend service is running.
-              </p>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Connecting to School Fee Manager Backend")}</h2>
+              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "460px", marginBottom: "1.25rem" }}>{tl("Unable to establish a connection with the local database engine. Please ensure the desktop application backend service is running.")}</p>
               <button
                 type="button"
                 onClick={() => refreshLicense()}
                 className="btn btn-primary"
-              >
-                Retry Connection
-              </button>
+              >{tl("Retry Connection")}</button>
             </div>
           ) : !isLicensed && !isLoadingLicense ? (
             <div className="card empty-state-card">
@@ -83,12 +85,12 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 {licenseStatus?.status === "EXPIRED" ? <Hourglass size={26} aria-hidden="true" /> : <KeyRound size={26} aria-hidden="true" />}
               </div>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-                {licenseStatus?.status === "EXPIRED" ? "Software License Expired" : "Software Activation Required"}
+                {licenseStatus?.status === "EXPIRED" ? tl("Software License Expired") : tl("Software Activation Required")}
               </h2>
               <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>
                 {licenseStatus?.status === "EXPIRED"
-                  ? "Your license period has elapsed. All your school records and financial data remain safely preserved. Please enter an activation key to continue."
-                  : "This software has not been activated. Please enter your activation key to unlock and access School Fee Manager."}
+                  ? tl("Your license period has elapsed. All your school records and financial data remain safely preserved. Please enter an activation key to continue.")
+                  : tl("This software has not been activated. Please enter your activation key to unlock and access School Fee Manager.")}
               </p>
             </div>
 
@@ -97,12 +99,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
                 <Lock size={26} aria-hidden="true" />
               </div>
-              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-                Authentication Required
-              </h2>
-              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>
-                Please sign in with your staff account or complete first-time system setup to access school records and management tools.
-              </p>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Authentication Required")}</h2>
+              <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px" }}>{tl("Please sign in with your staff account or complete first-time system setup to access school records and management tools.")}</p>
             </div>
           )}
         </main>
@@ -115,7 +113,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       {!isLoading && !isInitialized && isLicensed && <FirstRunSetupModal isOpen={true} />}
 
       {/* Global Staff Login Modal */}
-      {!isLoading && isInitialized && !isAuthenticated && isLicensed && (pathname !== "/" || showAdminLogin) && <LoginModal isOpen={true} />}
+      {!isLoading && isInitialized && !isAuthenticated && isLicensed && <LoginModal isOpen={true} />}
     </div>
   );
 };

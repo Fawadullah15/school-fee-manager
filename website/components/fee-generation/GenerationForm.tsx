@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { FeeGenerationPreviewRequest } from "@/types/monthly_fee";
 import { Sparkles } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface GenerationFormProps {
   availableClasses: string[];
@@ -42,6 +43,7 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
   onGenerate,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedMonth, setSelectedMonth] = useState<string>(String(currentDate.getMonth() + 1));
@@ -77,11 +79,10 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Sparkles size={18} color="var(--color-primary)" />
             <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-              Generate Fee
-            </span>
+              {tl("Generate Fee")} </span>
           </div>
         }
-        subtitle="Select a billing period and target grade to generate student fee vouchers."
+        subtitle={tl("Select a billing period and target grade to generate student fee vouchers.")}
       />
 
       <CardBody>
@@ -96,7 +97,7 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
           >
             {/* Month */}
             <Select
-              label="Billing Month"
+              label={tl("Billing Month")}
               value={selectedMonth}
               onChange={(e) => handleMonthChange(e.target.value)}
               options={MONTHS}
@@ -104,7 +105,7 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
 
             {/* Year */}
             <Select
-              label="Billing Year"
+              label={tl("Billing Year")}
               value={selectedYear}
               onChange={(e) => handleYearChange(e.target.value)}
               options={YEARS}
@@ -112,18 +113,18 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
 
             {/* Target Class */}
             <Select
-              label="Target Class"
+              label={tl("Target Class")}
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
               options={[
-                { value: "All", label: "All Classes" },
+                { value: "All", label: tl("All Classes") },
                 ...availableClasses.map((c) => ({ value: c, label: c })),
               ]}
             />
 
             {/* Due Date */}
             <Input
-              label="Voucher Due Date"
+              label={tl("Voucher Due Date")}
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
@@ -139,7 +140,7 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
                 isLoading={isLoading}
                 style={{ width: "100%", height: "38px" }}
               >
-                {isLoading ? "Generating..." : "Generate Fee"}
+                {isLoading ? tl("Generating...") : tl("Generate Fee")}
               </Button>
             </div>
           </div>

@@ -5,6 +5,7 @@ import { PaymentMethodSummaryItem } from "@/types/reports";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Card, CardHeader, CardBody } from "@/components/ui/Card";
 import { Wallet } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface PaymentMethodReportProps {
   paymentMethods: PaymentMethodSummaryItem[];
@@ -24,6 +25,7 @@ const METHOD_COLORS: Record<string, string> = {
 export const PaymentMethodReport: React.FC<PaymentMethodReportProps> = ({
   paymentMethods,
 }) => {
+  const { tl } = useLanguage();
   const totalAmt = paymentMethods.reduce((sum, m) => sum + m.total_amount, 0);
   const totalCount = paymentMethods.reduce((sum, m) => sum + m.payments_count, 0);
 
@@ -34,11 +36,10 @@ export const PaymentMethodReport: React.FC<PaymentMethodReportProps> = ({
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Wallet size={16} color="var(--color-primary)" />
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>
-              Payment Method Breakdown
-            </span>
+              {tl("Payment Method Breakdown")} </span>
           </div>
         }
-        subtitle="Distribution of collections by channel"
+        subtitle={tl("Distribution of collections by channel")}
       />
       <CardBody>
         {/* Visual Share Bar */}
@@ -75,10 +76,10 @@ export const PaymentMethodReport: React.FC<PaymentMethodReportProps> = ({
         <Table>
           <Thead>
             <Tr>
-              <Th>Method</Th>
-              <Th style={{ textAlign: "center" }}>Transactions</Th>
-              <Th style={{ textAlign: "right" }}>Amount Collected</Th>
-              <Th style={{ textAlign: "right" }}>Share (%)</Th>
+              <Th>{tl("Method")}</Th>
+              <Th style={{ textAlign: "center" }}>{tl("Transactions")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Amount Collected")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Share (%)")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -97,7 +98,7 @@ export const PaymentMethodReport: React.FC<PaymentMethodReportProps> = ({
                           display: "inline-block",
                         }}
                       />
-                      <span>{m.method}</span>
+                      <span>{tl(String(m.method ?? ""))}</span>
                     </div>
                   </Td>
                   <Td style={{ textAlign: "center", color: "var(--color-text-secondary)" }}>
@@ -113,10 +114,9 @@ export const PaymentMethodReport: React.FC<PaymentMethodReportProps> = ({
               );
             })}
             <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-              <Td style={{ fontWeight: 800 }}>Total</Td>
+              <Td style={{ fontWeight: 800 }}>{tl("Total")}</Td>
               <Td style={{ textAlign: "center" }}>{totalCount}</Td>
-              <Td style={{ textAlign: "right", color: "#16A34A", fontWeight: 800 }}>
-                Rs. {totalAmt.toLocaleString("en-PK")}
+              <Td style={{ textAlign: "right", color: "#16A34A", fontWeight: 800 }}>{tl("Rs.")}{' '}{totalAmt.toLocaleString("en-PK")}
               </Td>
               <Td style={{ textAlign: "right" }}>100%</Td>
             </Tr>

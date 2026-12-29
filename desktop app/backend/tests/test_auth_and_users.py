@@ -13,6 +13,21 @@ from backend.app.models.user import User
 
 client = TestClient(app)
 
+def login_and_change_pin(username, issued_pin, new_pin):
+    """Phase 2: admin-issued PINs are 6-12 digits and must be changed
+    at first sign-in before any other API use."""
+    login = client.post("/api/v1/auth/login", json={"username": username, "pin": issued_pin})
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["must_change_pin"] is True
+    changed = client.post(
+        "/api/v1/auth/change-pin",
+        json={"current_pin": issued_pin, "new_pin": new_pin, "confirm_pin": new_pin},
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["user"]["must_change_pin"] is False
+    return {"Authorization": f"Bearer {changed.json()['access_token']}"}
+
 
 def setup_module(module):
     init_db()
@@ -27,7 +42,7 @@ def ensure_admin():
             admin = User(
                 name="System Administrator",
                 username="superadmin",
-                pin_hash=hash_pin("1234"),
+                pin_hash=hash_pin("123456"),
                 role="Administrator",
                 is_active=True,
             )
@@ -54,7 +69,7 @@ def test_fresh_database_setup_status_is_false():
         assert data["total_users"] == 0
 
         # Login attempts before creating admin must fail
-        login_res = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "1234"})
+        login_res = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "123456"})
         assert login_res.status_code == 401
     finally:
         db.close()
@@ -72,8 +87,8 @@ def test_bootstrap_first_admin_success_and_subsequent_blocked():
         json={
             "name": "Initial School Principal",
             "username": "superadmin",
-            "pin": "1234",
-            "confirm_pin": "1234",
+            "pin": "123456",
+            "confirm_pin": "123456",
         },
     )
     assert b_res.status_code == 200
@@ -93,8 +108,8 @@ def test_bootstrap_first_admin_success_and_subsequent_blocked():
         json={
             "name": "Second Admin",
             "username": "admin2",
-            "pin": "1234",
-            "confirm_pin": "1234",
+            "pin": "123456",
+            "confirm_pin": "123456",
         },
     )
     assert dup_b_res.status_code == 400
@@ -105,7 +120,7 @@ def test_pin_authentication_valid_and_invalid():
     ensure_admin()
     login_res = client.post(
         "/api/v1/auth/login",
-        json={"username": "superadmin", "pin": "1234"},
+        json={"username": "superadmin", "pin": "123456"},
     )
     assert login_res.status_code == 200
     auth_data = login_res.json()
@@ -118,7 +133,7 @@ def test_pin_authentication_valid_and_invalid():
     assert "Incorrect username or PIN" in bad_pin_res.json()["detail"]
 
     # Test non-existent username
-    bad_user_res = client.post("/api/v1/auth/login", json={"username": "ghost_user", "pin": "1234"})
+    bad_user_res = client.post("/api/v1/auth/login", json={"username": "ghost_user", "pin": "123456"})
     assert bad_user_res.status_code == 401
     assert "Incorrect username or PIN" in bad_user_res.json()["detail"]
 
@@ -126,14 +141,14 @@ def test_pin_authentication_valid_and_invalid():
 
 def test_staff_crud_and_duplicate_username():
     # 1. Login as Admin
-    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "1234"}).json()
+    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "123456"}).json()
     admin_token = admin_login["access_token"]
     headers = {"Authorization": f"Bearer {admin_token}"}
 
     # 2. Create Cashier
     c_res = client.post(
         "/api/v1/users",
-        json={"name": "Rashid Khan", "username": "cashier_test", "pin": "5555", "role": "Cashier"},
+        json={"name": "Rashid Khan", "username": "cashier_test", "pin": "555555", "role": "Cashier"},
         headers=headers,
     )
     assert c_res.status_code in [200, 201]
@@ -144,7 +159,7 @@ def test_staff_crud_and_duplicate_username():
     # 3. Duplicate username rejection
     dup_res = client.post(
         "/api/v1/users",
-        json={"name": "Duplicate User", "username": "cashier_test", "pin": "5555", "role": "Cashier"},
+        json={"name": "Duplicate User", "username": "cashier_test", "pin": "555555", "role": "Cashier"},
         headers=headers,
     )
     assert dup_res.status_code == 400
@@ -163,13 +178,13 @@ def test_staff_crud_and_duplicate_username():
     # 5. Reset PIN
     r_res = client.post(
         f"/api/v1/users/{cashier['id']}/reset-pin",
-        json={"pin": "7777", "confirm_pin": "7777"},
+        json={"pin": "777777", "confirm_pin": "777777"},
         headers=headers,
     )
     assert r_res.status_code == 200
 
     # 6. Test login with new PIN
-    new_login = client.post("/api/v1/auth/login", json={"username": "cashier_test", "pin": "7777"})
+    new_login = client.post("/api/v1/auth/login", json={"username": "cashier_test", "pin": "777777"})
     assert new_login.status_code == 200
     assert new_login.json()["user"]["role"] == "Viewer"
 
@@ -177,17 +192,16 @@ def test_staff_crud_and_duplicate_username():
 def test_role_based_permissions():
     ensure_admin()
     # Create Cashier user
-    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "1234"}).json()
+    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "123456"}).json()
     admin_headers = {"Authorization": f"Bearer {admin_login['access_token']}"}
 
     client.post(
         "/api/v1/users",
-        json={"name": "Cashier Operator", "username": "cashier_op", "pin": "4444", "role": "Cashier"},
+        json={"name": "Cashier Operator", "username": "cashier_op", "pin": "444444", "role": "Cashier"},
         headers=admin_headers,
     )
 
-    cashier_login = client.post("/api/v1/auth/login", json={"username": "cashier_op", "pin": "4444"}).json()
-    cashier_headers = {"Authorization": f"Bearer {cashier_login['access_token']}"}
+    cashier_headers = login_and_change_pin("cashier_op", "444444", "444445")
 
     # 1. Cashier attempting to list/create staff users -> 403 Forbidden
     staff_res = client.get("/api/v1/users", headers=cashier_headers)
@@ -197,11 +211,10 @@ def test_role_based_permissions():
     # 2. Viewer attempting to update school profile -> 403 Forbidden
     client.post(
         "/api/v1/users",
-        json={"name": "Auditor Viewer", "username": "viewer_op", "pin": "6666", "role": "Viewer"},
+        json={"name": "Auditor Viewer", "username": "viewer_op", "pin": "666666", "role": "Viewer"},
         headers=admin_headers,
     )
-    viewer_login = client.post("/api/v1/auth/login", json={"username": "viewer_op", "pin": "6666"}).json()
-    viewer_headers = {"Authorization": f"Bearer {viewer_login['access_token']}"}
+    viewer_headers = login_and_change_pin("viewer_op", "666666", "666667")
     prof_res = client.put("/api/v1/school-profile", json={"school_name": "Hacked School"}, headers=viewer_headers)
     assert prof_res.status_code == 403
 
@@ -212,7 +225,7 @@ def test_role_based_permissions():
 
 
 def test_school_profile_and_branding():
-    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "1234"}).json()
+    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "123456"}).json()
     admin_headers = {"Authorization": f"Bearer {admin_login['access_token']}"}
 
     # 1. Read profile
@@ -241,7 +254,7 @@ def test_school_profile_and_branding():
 
 
 def test_audit_logs_listing():
-    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "1234"}).json()
+    admin_login = client.post("/api/v1/auth/login", json={"username": "superadmin", "pin": "123456"}).json()
     admin_headers = {"Authorization": f"Bearer {admin_login['access_token']}"}
 
     res = client.get("/api/v1/audit/logs?page=1&page_size=20", headers=admin_headers)

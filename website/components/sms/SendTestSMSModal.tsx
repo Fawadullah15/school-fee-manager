@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { sendTestSMS } from "@/lib/api";
 import { Send, Phone, MessageSquare } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface SendTestSMSModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { tl } = useLanguage();
   const [recipient, setRecipient] = useState<string>("");
   const [message, setMessage] = useState<string>(
     "Test SMS from School Fee Management System. GSM modem is operational."
@@ -28,7 +30,7 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!recipient.trim()) {
-      toastError("Validation Error", "Please enter a mobile phone number.");
+      toastError(tl("Validation Error"), tl("Please enter a mobile phone number."));
       return;
     }
 
@@ -40,14 +42,14 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
       });
 
       if (res.success) {
-        success("Test SMS Dispatched", res.message);
+        success(tl("Test SMS Dispatched"), res.message);
         onSuccess();
         onClose();
       } else {
-        toastError("Transmission Failed", res.message);
+        toastError(tl("Transmission Failed"), res.message);
       }
     } catch (err: any) {
-      toastError("Error", err?.message || "Failed to send test SMS.");
+      toastError(tl("Error"), err?.message || tl("Failed to send test SMS."));
     } finally {
       setIsSending(false);
     }
@@ -57,19 +59,16 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Send Hardware Test SMS"
+      title={tl("Send Hardware Test SMS")}
       maxWidth="480px"
     >
       <form onSubmit={handleSend} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-        <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-          Verify your connected GSM/LTE modem by sending a direct test message to any mobile number.
-        </div>
+        <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>{tl("Verify your connected GSM/LTE modem by sending a direct test message to any mobile number.")}</div>
 
         {/* Recipient Phone */}
         <div>
           <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-            Recipient Mobile Phone Number *
-          </label>
+            {tl("Recipient Mobile Phone Number *")} </label>
           <div style={{ position: "relative" }}>
             <Phone
               size={15}
@@ -83,7 +82,7 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
             />
             <input
               type="text"
-              placeholder="e.g. 03001234567 or +923001234567"
+              placeholder={tl("e.g. 03001234567 or +923001234567")}
               value={recipient}
               onChange={(e) => setRecipient(e.target.value)}
               required
@@ -102,8 +101,7 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
         {/* Test Message */}
         <div>
           <label style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, marginBottom: "0.35rem" }}>
-            Message Payload
-          </label>
+            {tl("Message Payload")} </label>
           <textarea
             rows={3}
             value={message}
@@ -123,10 +121,9 @@ export const SendTestSMSModal: React.FC<SendTestSMSModalProps> = ({
         {/* Actions */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
           <Button type="button" variant="outline" size="md" onClick={onClose} disabled={isSending}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button type="submit" variant="primary" size="md" icon={<Send size={14} />} disabled={isSending}>
-            {isSending ? "Sending via Modem..." : "Send Test SMS"}
+            {isSending ? tl("Sending via Modem...") : tl("Send Test SMS")}
           </Button>
         </div>
       </form>

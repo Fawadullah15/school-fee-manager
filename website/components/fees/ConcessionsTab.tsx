@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/LoadingState";
 import { StudentConcession } from "@/types/fee_structure";
 import { formatDate } from "@/lib/formatters";
 import { Plus, Edit2, Power, Tag } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ConcessionsTabProps {
   concessions: StudentConcession[];
@@ -25,6 +26,7 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
   onEditConcession,
   onToggleStatus,
 }) => {
+  const { tl } = useLanguage();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       
@@ -32,16 +34,13 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-            Student Fee Concessions & Scholarships
-          </h3>
+            {tl("Student Fee Concessions & Scholarships")} </h3>
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, marginTop: "2px" }}>
-            Individual student discount rules applied to tuition and other fee heads.
-          </p>
+            {tl("Individual student discount rules applied to tuition and other fee heads.")} </p>
         </div>
 
         <Button variant="primary" size="md" icon={<Plus size={16} />} onClick={onAddConcession}>
-          + Grant Concession
-        </Button>
+          {tl("+ Grant Concession")} </Button>
       </div>
 
       {/* Table / Skeleton / Empty */}
@@ -55,12 +54,11 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
             icon={<Tag size={28} />}
-            title="No student concessions granted yet"
-            description="Grant percentage or fixed-amount fee discounts for scholarships, siblings, or staff children."
+            title={tl("No student concessions granted yet")}
+            description={tl("Grant percentage or fixed-amount fee discounts for scholarships, siblings, or staff children.")}
             action={
               <Button variant="primary" size="sm" onClick={onAddConcession}>
-                + Grant First Concession
-              </Button>
+                {tl("+ Grant First Concession")} </Button>
             }
           />
         </div>
@@ -69,14 +67,14 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
           <Table>
             <Thead>
               <Tr>
-                <Th>Student</Th>
-                <Th>Class</Th>
-                <Th>Applicable Fee Head</Th>
-                <Th>Discount Value</Th>
-                <Th>Validity Period</Th>
-                <Th>Reason / Remarks</Th>
-                <Th>Status</Th>
-                <Th style={{ textAlign: "right" }}>Actions</Th>
+                <Th>{tl("Student")}</Th>
+                <Th>{tl("Class")}</Th>
+                <Th>{tl("Applicable Fee Head")}</Th>
+                <Th>{tl("Discount Value")}</Th>
+                <Th>{tl("Validity Period")}</Th>
+                <Th>{tl("Reason / Remarks")}</Th>
+                <Th>{tl("Status")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -114,7 +112,7 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
 
                   {/* Validity */}
                   <Td style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-                    {formatDate(conc.effective_from)} {conc.effective_to ? `to ${formatDate(conc.effective_to)}` : "(Ongoing)"}
+                    {formatDate(conc.effective_from)} {conc.effective_to ? `to ${formatDate(conc.effective_to)}` : tl("(Ongoing)")}
                   </Td>
 
                   {/* Reason */}
@@ -125,7 +123,7 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
                   {/* Status */}
                   <Td>
                     <Badge variant={conc.is_active ? "success" : "neutral"}>
-                      {conc.is_active ? "Active" : "Inactive"}
+                      {conc.is_active ? tl("Active") : tl("Inactive")}
                     </Badge>
                   </Td>
 
@@ -134,7 +132,7 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.35rem" }}>
                       <button
                         onClick={() => onEditConcession(conc)}
-                        title="Edit Concession"
+                        title={tl("Edit Concession")}
                         style={{
                           padding: "0.35rem",
                           borderRadius: "var(--radius-xs)",
@@ -154,7 +152,7 @@ export const ConcessionsTab: React.FC<ConcessionsTabProps> = ({
 
                       <button
                         onClick={() => onToggleStatus(conc)}
-                        title={conc.is_active ? "Deactivate Concession" : "Reactivate Concession"}
+                        title={conc.is_active ? tl("Deactivate Concession") : tl("Reactivate Concession")}
                         style={{
                           padding: "0.35rem",
                           borderRadius: "var(--radius-xs)",

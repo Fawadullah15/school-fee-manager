@@ -46,3 +46,7 @@ Thumbs.db
 
 # Built Installers & Distributables
 Distributed Software/
+
+# Runtime data (installation code, local DBs)
+desktop app/backend/data/
+website/tsconfig.tsbuildinfo

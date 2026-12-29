@@ -1,4 +1,6 @@
+"use client";
 import React from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 import { FolderOpen } from "lucide-react";
 
 export interface EmptyStateProps {
@@ -18,6 +20,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   className = "",
   style,
 }) => {
+  const { language } = useLanguage();
   return (
     <div
       className={`empty-state ${className}`.trim()}
@@ -50,11 +53,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         {icon || <FolderOpen size={24} />}
       </div>
       <h4 style={{ fontSize: "1rem", fontWeight: 800, letterSpacing: "-0.01em", color: "var(--color-text)", marginBottom: "0.25rem" }}>
-        {title}
+        {translateLabel(title, language)}
       </h4>
       {description && (
         <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", maxWidth: "420px", marginBottom: action ? "1.25rem" : 0 }}>
-          {description}
+          {translateLabel(description, language)}
         </p>
       )}
       {action && <div>{action}</div>}

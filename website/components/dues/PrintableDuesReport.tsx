@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React from "react";
 import { DuesSummaryData, StudentDuesItem } from "@/types/dues";
@@ -16,6 +17,7 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
   schoolName = "School Name",
   reportDate = new Date().toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" }),
 }) => {
+  const { tl, tlf } = useLanguage();
   if (!summary) return null;
 
   return (
@@ -34,12 +36,8 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
         <h1 style={{ fontSize: "1.3rem", fontWeight: 800, margin: 0, textTransform: "uppercase" }}>
           {schoolName}
         </h1>
-        <div style={{ fontSize: "1rem", fontWeight: 700, marginTop: "2px", color: "#DC2626" }}>
-          OFFICIAL OUTSTANDING DUES & ARREARS REPORT
-        </div>
-        <div style={{ fontSize: "0.75rem", color: "#475569", marginTop: "2px" }}>
-          Generated on: <strong>{reportDate}</strong> • Reconciled against active financial ledgers
-        </div>
+        <div style={{ fontSize: "1rem", fontWeight: 700, marginTop: "2px", color: "#DC2626" }}>{tl("OFFICIAL OUTSTANDING DUES & ARREARS REPORT")}</div>
+        <div style={{ fontSize: "0.75rem", color: "#475569", marginTop: "2px" }}>{tl("Generated on:")}{' '}<strong>{reportDate}</strong>{' '}{tl("• Reconciled against active financial ledgers")}</div>
       </div>
 
       {/* High-level Summary Box */}
@@ -56,36 +54,27 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
         }}
       >
         <div>
-          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>
-            Total Outstanding
-          </div>
+          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>{tl("Total Outstanding")}</div>
           <div style={{ fontSize: "14px", fontWeight: 800, color: "#DC2626" }}>
             {summary.formatted_total_outstanding}
           </div>
         </div>
 
         <div>
-          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>
-            Students with Dues
-          </div>
+          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>{tl("Students with Dues")}</div>
           <div style={{ fontSize: "14px", fontWeight: 800, color: "#0F172A" }}>
-            {summary.students_with_dues_count} students
-          </div>
+            {summary.students_with_dues_count}{' '}{tl("students")}</div>
         </div>
 
         <div>
-          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>
-            Current Month Dues
-          </div>
+          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>{tl("Current Month Dues")}</div>
           <div style={{ fontSize: "14px", fontWeight: 700, color: "#0F172A" }}>
             {summary.formatted_current_period_outstanding}
           </div>
         </div>
 
         <div>
-          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>
-            Prior Period Arrears
-          </div>
+          <div style={{ color: "#64748B", fontSize: "10px", textTransform: "uppercase", fontWeight: 600 }}>{tl("Prior Period Arrears")}</div>
           <div style={{ fontSize: "14px", fontWeight: 700, color: "#D97706" }}>
             {summary.formatted_previous_period_arrears}
           </div>
@@ -97,15 +86,15 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
         <thead>
           <tr style={{ backgroundColor: "#F1F5F9", borderBottom: "2px solid #CBD5E1", textAlign: "left" }}>
             <th style={{ padding: "5px 6px" }}>#</th>
-            <th style={{ padding: "5px 6px" }}>Student Name</th>
-            <th style={{ padding: "5px 6px" }}>Roll / ID</th>
-            <th style={{ padding: "5px 6px" }}>Class</th>
-            <th style={{ padding: "5px 6px" }}>Father Name</th>
-            <th style={{ padding: "5px 6px", textAlign: "right" }}>Total Billed</th>
-            <th style={{ padding: "5px 6px", textAlign: "right" }}>Total Paid</th>
-            <th style={{ padding: "5px 6px", textAlign: "right" }}>Outstanding</th>
-            <th style={{ padding: "5px 6px" }}>Oldest Due</th>
-            <th style={{ padding: "5px 6px" }}>Aging</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Student Name")}</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Roll / ID")}</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Class")}</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Father Name")}</th>
+            <th style={{ padding: "5px 6px", textAlign: "right" }}>{tl("Total Billed")}</th>
+            <th style={{ padding: "5px 6px", textAlign: "right" }}>{tl("Total Paid")}</th>
+            <th style={{ padding: "5px 6px", textAlign: "right" }}>{tl("Outstanding")}</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Oldest Due")}</th>
+            <th style={{ padding: "5px 6px" }}>{tl("Aging")}</th>
           </tr>
         </thead>
         <tbody>
@@ -122,7 +111,7 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
                 {s.formatted_total_outstanding}
               </td>
               <td style={{ padding: "5px 6px" }}>{s.oldest_due_date || "—"}</td>
-              <td style={{ padding: "5px 6px" }}>{s.aging_bracket} ({s.age_in_days}d)</td>
+              <td style={{ padding: "5px 6px" }}>{s.aging_bracket} ({s.age_in_days}{tl("d)")}</td>
             </tr>
           ))}
         </tbody>
@@ -142,17 +131,17 @@ export const PrintableDuesReport: React.FC<PrintableDuesReportProps> = ({
       >
         <div style={{ textAlign: "center", minWidth: "150px" }}>
           <div style={{ borderBottom: "1px solid #0F172A", marginBottom: "4px", height: "24px" }} />
-          <div>Prepared By (Clerk)</div>
+          <div>{tl("Prepared By (Clerk)")}</div>
         </div>
 
         <div style={{ textAlign: "center", minWidth: "150px" }}>
           <div style={{ borderBottom: "1px solid #0F172A", marginBottom: "4px", height: "24px" }} />
-          <div>Accounts Officer</div>
+          <div>{tl("Accounts Officer")}</div>
         </div>
 
         <div style={{ textAlign: "center", minWidth: "150px" }}>
           <div style={{ borderBottom: "1px solid #0F172A", marginBottom: "4px", height: "24px" }} />
-          <div>Principal / Administrator</div>
+          <div>{tl("Principal / Administrator")}</div>
         </div>
       </div>
     </div>

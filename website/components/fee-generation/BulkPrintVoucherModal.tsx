@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { Modal } from "@/components/ui/Modal";
@@ -54,6 +55,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
   defaultBillingMonth = new Date().toLocaleString("en-GB", { month: "long", year: "numeric" }),
   initialClassName = "All",
 }) => {
+  const { tl, tlf } = useLanguage();
   const { success, error: toastError, info } = useToast();
 
   // Primary Controls
@@ -112,7 +114,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
         })
         .catch((err) => {
           console.error("Failed to load bulk voucher prerequisites:", err);
-          toastError("Load Error", "Could not initialize bulk voucher printing data.");
+          toastError(tl("Load Error"), tl("Could not initialize bulk voucher printing data."));
         })
         .finally(() => {
           setIsLoadingStudents(false);
@@ -233,14 +235,14 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
       case "full_school":
         return "Full School (All Active Students)";
       case "class":
-        return selectedClass === "All" ? "All Classes" : `Class: ${selectedClass}`;
+        return selectedClass === "All" ? tl("All Classes") : tlf("Class: {0}", selectedClass);
       case "section":
-        return `${selectedClass === "All" ? "All Classes" : `Class: ${selectedClass}`} (Section ${selectedSection})`;
+        return tlf("{0} (Section {1})", selectedClass === "All" ? "All Classes" : tlf("Class: {0}", selectedClass), selectedSection);
       case "selected_students":
-        return `${selectedStudentIds.length} Selected Student(s)`;
+        return tlf("{0} Selected Student(s)", selectedStudentIds.length);
       case "individual_student": {
         const stu = allStudents.find((s) => s.id === parseInt(individualStudentId, 10));
-        return stu ? `${stu.first_name} ${stu.last_name || ""} (${stu.class_name})` : "Individual Student";
+        return stu ? `${stu.first_name} ${stu.last_name || ""} (${stu.class_name})` : tl("Individual Student");
       }
       default:
         return "Custom Scope";
@@ -256,7 +258,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
 
     try {
       setIsProcessing(true);
-      setProcessingStatus(`Preparing ${totalVouchersCount} vouchers across ${calculatedTotalPages} pages...`);
+      setProcessingStatus(tlf("Preparing {0} vouchers across {1} pages...", totalVouchersCount, calculatedTotalPages));
 
       const targetStudentIds = eligibleStudents.map((s) => s.id);
 
@@ -275,22 +277,22 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
       }
 
       if (action === "print") {
-        setProcessingStatus("Opening system printer dialog for complete multi-page document...");
+        setProcessingStatus(tl("Opening system printer dialog for complete multi-page document..."));
         await printPDFDocument(res.file_id);
         success(
-          "Print Ready",
-          `Opened single print job for ${res.total_vouchers} vouchers (${res.pages_count} pages).`
+          tl("Print Ready"),
+          tlf("Opened single print job for {0} vouchers ({1} pages).", res.total_vouchers, res.pages_count)
         );
         onClose();
       } else {
         const cleanPeriod = selectedBillingMonth.replace(/\s+/g, "_");
         const safeName = `bulk_vouchers_${filterMode}_${cleanPeriod}.pdf`;
         await downloadPDFDocument(res.file_id, safeName);
-        success("Download Started", `Downloaded ${res.total_vouchers} vouchers across ${res.pages_count} pages.`);
+        success(tl("Download Started"), tlf("Downloaded {0} vouchers across {1} pages.", res.total_vouchers, res.pages_count));
       }
     } catch (err: any) {
       console.error("Bulk voucher job failed:", err);
-      toastError("Voucher Generation Error", err?.message || "Could not complete bulk voucher generation.");
+      toastError(tl("Voucher Generation Error"), err?.message || tl("Could not complete bulk voucher generation."));
     } finally {
       setIsProcessing(false);
       setProcessingStatus("");
@@ -304,7 +306,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Printer size={20} color="#2563EB" />
-          <span>Bulk Print Fee Vouchers</span>
+          <span>{tl("Bulk Print Fee Vouchers")}</span>
         </div>
       }
       maxWidth="780px"
@@ -314,12 +316,12 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
             {totalStudentsCount > 0 ? (
               <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                 <CheckCircle2 size={14} color="#16A34A" />
-                <span>Ready to print <strong>{totalStudentsCount} vouchers</strong> on <strong>{calculatedTotalPages} page(s)</strong></span>
+                <span>{tl("Ready to print")}{' '}<strong>{totalStudentsCount}{' '}{tl("vouchers")}</strong>{' '}{tl("on")}{' '}<strong>{calculatedTotalPages}{' '}{tl("page(s)")}</strong></span>
               </span>
             ) : (
               <span style={{ color: "#DC2626", display: "flex", alignItems: "center", gap: "4px" }}>
                 <AlertCircle size={14} />
-                <span>No eligible students in current filter</span>
+                <span>{tl("No eligible students in current filter")}</span>
               </span>
             )}
           </div>
@@ -344,9 +346,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
               onClick={() => executeBulkJob("print")}
               isLoading={isProcessing}
               disabled={isProcessing || totalStudentsCount === 0}
-            >
-              Print All Vouchers ({calculatedTotalPages} Pages)
-            </Button>
+            >{tl("Print All Vouchers (")}{calculatedTotalPages}{' '}{tl("Pages)")}</Button>
           </div>
         </div>
       }
@@ -375,9 +375,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
 
         {/* 1. Filter Scope Selector */}
         <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-          <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" }}>
-            1. Select Filter Scope
-          </label>
+          <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)" }}>{tl("1. Select Filter Scope")}</label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(135px, 1fr))", gap: "0.5rem" }}>
             {[
               { id: "full_school", label: "Full School", icon: <Building size={14} /> },
@@ -407,7 +405,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                 }}
               >
                 {mode.icon}
-                <span>{mode.label}</span>
+                <span>{tl(String(mode.label ?? ""))}</span>
               </button>
             ))}
           </div>
@@ -449,7 +447,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                 onChange={(e) => setSelectedSection(e.target.value)}
                 options={[
                   { value: "All", label: "All Sections" },
-                  ...availableSections.map((s) => ({ value: s, label: `Section ${s}` })),
+                  ...availableSections.map((s) => ({ value: s, label: tlf("Section {0}", s) })),
                 ]}
               />
             </div>
@@ -464,7 +462,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                 onChange={(e) => setIndividualStudentId(e.target.value)}
                 options={allStudents.map((s) => ({
                   value: String(s.id),
-                  label: `${s.first_name} ${s.last_name || ""} — ${s.class_name}${s.section ? ` (${s.section})` : ""} [${s.student_id || `ID-${s.id}`}]`,
+                  label: `${s.first_name} ${s.last_name || ""} — ${s.class_name}${s.section ? ` (${s.section})` : ""} [${s.student_id || tlf("ID-{0}", s.id)}]`,
                 }))}
               />
             </div>
@@ -473,16 +471,16 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
           {/* Billing Period Selector */}
           <div>
             <Select
-              label="Billing Period / Month"
+              label={tl("Billing Period / Month")}
               value={selectedBillingMonth}
               onChange={(e) => setSelectedBillingMonth(e.target.value)}
               options={(() => {
                 const opts = periods.map((x) => ({
                   value: x.billing_period,
-                  label: `${x.billing_period} (${x.fee_count} vouchers)`,
+                  label: tlf("{0} ({1} vouchers)", x.billing_period, x.fee_count),
                 }));
                 if (!opts.some((o) => o.value === selectedBillingMonth)) {
-                  opts.unshift({ value: selectedBillingMonth, label: `${selectedBillingMonth} (no fees yet)` });
+                  opts.unshift({ value: selectedBillingMonth, label: tlf("{0} (no fees yet)", selectedBillingMonth) });
                 }
                 return opts;
               })()}
@@ -512,7 +510,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flex: 1, minWidth: "220px" }}>
                 <Input
-                  placeholder="Search students by name, ID, or roll..."
+                  placeholder={tl("Search students by name, ID, or roll...")}
                   value={studentSearch}
                   onChange={(e) => setStudentSearch(e.target.value)}
                   leftIcon={<Search size={14} />}
@@ -521,8 +519,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
               </div>
 
               <div style={{ display: "flex", gap: "0.4rem" }}>
-                <Button variant="outline" size="sm" onClick={handleSelectAllFiltered} style={{ fontSize: "0.75rem", height: "30px" }}>
-                  Select All ({multiSelectFilteredStudents.length})
+                <Button variant="outline" size="sm" onClick={handleSelectAllFiltered} style={{ fontSize: "0.75rem", height: "30px" }}>{tl("Select All (")}{multiSelectFilteredStudents.length})
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleDeselectAll} style={{ fontSize: "0.75rem", height: "30px" }}>
                   Deselect All
@@ -543,11 +540,11 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                 <thead>
                   <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid var(--color-border)", textAlign: "left" }}>
                     <th style={{ width: "36px", padding: "6px 8px" }}></th>
-                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>ID</th>
-                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>Student Name</th>
-                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>Father Name</th>
-                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>Class & Sec</th>
-                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>Roll</th>
+                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>{tl("ID")}</th>
+                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>{tl("Student Name")}</th>
+                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>{tl("Father Name")}</th>
+                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>{tl("Class & Sec")}</th>
+                    <th style={{ padding: "6px 8px", fontWeight: 700 }}>{tl("Roll")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -567,7 +564,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                           {isChecked ? <CheckSquare size={15} color="#2563EB" /> : <Square size={15} color="#94A3B8" />}
                         </td>
                         <td style={{ padding: "6px 8px", fontFamily: "monospace", color: "#64748B" }}>
-                          {s.student_id || `STU-${s.id}`}
+                          {s.student_id || tlf("STU-{0}", s.id)}
                         </td>
                         <td style={{ padding: "6px 8px", fontWeight: 600 }}>
                           {s.first_name} {s.last_name || ""}
@@ -582,9 +579,7 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
                   })}
                   {multiSelectFilteredStudents.length === 0 && (
                     <tr>
-                      <td colSpan={6} style={{ padding: "1.5rem", textAlign: "center", color: "#94A3B8" }}>
-                        No students match search filter.
-                      </td>
+                      <td colSpan={6} style={{ padding: "1.5rem", textAlign: "center", color: "#94A3B8" }}>{tl("No students match search filter.")}</td>
                     </tr>
                   )}
                 </tbody>
@@ -595,16 +590,12 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
 
         {periods.length > 0 && !periodStudentIds && (
           <div style={{ padding: "0.75rem 1rem", backgroundColor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "var(--radius-md)", fontSize: "0.85rem", color: "#92400E", display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center", justifyContent: "space-between" }}>
-            <span>No fees were generated for {selectedBillingMonth}, so there are no vouchers to print for this month.</span>
-            <Button variant="primary" size="sm" onClick={() => setSelectedBillingMonth(periods[0].billing_period)}>
-              Switch to {periods[0].billing_period} ({periods[0].fee_count} vouchers)
-            </Button>
+            <span>{tl("No fees were generated for")}{' '}{selectedBillingMonth}{tl(", so there are no vouchers to print for this month.")}</span>
+            <Button variant="primary" size="sm" onClick={() => setSelectedBillingMonth(periods[0].billing_period)}>{tl("Switch to")}{' '}{periods[0].billing_period} ({periods[0].fee_count}{' '}{tl("vouchers)")}</Button>
           </div>
         )}
         {periods.length === 0 && !isLoadingStudents && (
-          <div style={{ padding: "0.75rem 1rem", backgroundColor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "var(--radius-md)", fontSize: "0.85rem", color: "#92400E" }}>
-            No fee vouchers have been generated yet. Generate monthly fees first, then bulk print.
-          </div>
+          <div style={{ padding: "0.75rem 1rem", backgroundColor: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: "var(--radius-md)", fontSize: "0.85rem", color: "#92400E" }}>{tl("No fee vouchers have been generated yet. Generate monthly fees first, then bulk print.")}</div>
         )}
 
         {/* 4. Live Dynamic Print Summary Card */}
@@ -619,47 +610,42 @@ export const BulkPrintVoucherModal: React.FC<BulkPrintVoucherModalProps> = ({
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #EFF6FF", paddingBottom: "0.5rem", marginBottom: "0.75rem" }}>
             <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#1E3A8A", display: "flex", alignItems: "center", gap: "5px" }}>
-              <Info size={15} color="#2563EB" />
-              Live Print Job Summary
-            </span>
+              <Info size={15} color="#2563EB" />{tl("Live Print Job Summary")}</span>
             <Badge variant="info">
-              {template?.paper_size || "A4"} {template?.orientation || "Portrait"}
+              {template?.paper_size || tl("A4")} {template?.orientation || tl("Portrait")}
             </Badge>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "0.75rem" }}>
             <div style={{ backgroundColor: "#F8FAFC", padding: "8px 10px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>STUDENTS SELECTED</div>
+              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>{tl("STUDENTS SELECTED")}</div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A" }}>{totalStudentsCount}</div>
             </div>
 
             <div style={{ backgroundColor: "#F8FAFC", padding: "8px 10px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>TOTAL VOUCHERS</div>
+              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>{tl("TOTAL VOUCHERS")}</div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0284C7" }}>{totalVouchersCount}</div>
             </div>
 
             <div style={{ backgroundColor: "#F8FAFC", padding: "8px 10px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>VOUCHERS / PAGE</div>
+              <div style={{ fontSize: "0.7rem", color: "#64748B", fontWeight: 600 }}>{tl("VOUCHERS / PAGE")}</div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#16A34A" }}>{vouchersPerPage}</div>
             </div>
 
             <div style={{ backgroundColor: "#EFF6FF", padding: "8px 10px", borderRadius: "6px", border: "1px solid #BFDBFE" }}>
-              <div style={{ fontSize: "0.7rem", color: "#1E40AF", fontWeight: 700 }}>CALCULATED PAGES</div>
+              <div style={{ fontSize: "0.7rem", color: "#1E40AF", fontWeight: 700 }}>{tl("CALCULATED PAGES")}</div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#1D4ED8" }}>{calculatedTotalPages}</div>
             </div>
           </div>
 
           <div style={{ marginTop: "0.75rem", fontSize: "0.75rem", color: "#475569", display: "flex", flexDirection: "column", gap: "3px" }}>
             <div>
-              <strong>Target Scope:</strong> {filterScopeText}
+              <strong>{tl("Target Scope:")}</strong> {filterScopeText}
             </div>
             <div>
-              <strong>Design Template:</strong> {template?.name || "Active Institutional Template"} (Includes Custom Text & Protected QuantumAi Footer)
-            </div>
+              <strong>{tl("Design Template:")}</strong> {template?.name || tl("Active Institutional Template")}{' '}{tl("(Includes Custom Text & Protected QuantumAi Footer)")}</div>
             {vouchersPerPage > 1 && (
-              <div style={{ color: "#0284C7" }}>
-                ✓ Vouchers are automatically scaled proportionally to fit {vouchersPerPage} complete vouchers per page without cropping.
-              </div>
+              <div style={{ color: "#0284C7" }}>{tl("✓ Vouchers are automatically scaled proportionally to fit")}{' '}{vouchersPerPage}{' '}{tl("complete vouchers per page without cropping.")}</div>
             )}
           </div>
         </div>

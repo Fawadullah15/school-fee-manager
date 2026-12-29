@@ -21,8 +21,10 @@ import {
   getLicenseDiagnostics,
 } from "@/lib/api";
 import type { LicenseStatus, ActivationInfo, ValidationDiagnostics } from "@/types/licensing";
+import { useLanguage } from "@/lib/i18n-context";
 
 export function LicenseSettingsCard() {
+  const { tl , tlf } = useLanguage();
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
   const [infoData, setInfoData] = useState<ActivationInfo | null>(null);
   const [licenseKeyInput, setLicenseKeyInput] = useState("");
@@ -47,7 +49,7 @@ export function LicenseSettingsCard() {
       setLicenseStatus(status);
       setInfoData(info);
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to load licensing information.");
+      showAlert("error", err.message || tl("Failed to load licensing information."));
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +67,7 @@ export function LicenseSettingsCard() {
     e.preventDefault();
     const cleanKey = licenseKeyInput.trim().toUpperCase();
     if (!cleanKey || cleanKey.length < 4) {
-      showAlert("warning", "Please enter a valid activation key.");
+      showAlert("warning", tl("Please enter a valid activation key."));
       return;
     }
 
@@ -73,32 +75,32 @@ export function LicenseSettingsCard() {
     try {
       const res = await activateLicense(cleanKey);
       if (res.success) {
-        showAlert("success", res.message || "License activated successfully.");
+        showAlert("success", res.message || tl("License activated successfully."));
         setLicenseKeyInput("");
         setTestResult(null);
         await loadInfo();
       } else {
-        showAlert("error", res.message || "Invalid Activation Key.");
+        showAlert("error", res.message || tl("Invalid Activation Key."));
       }
     } catch (err: any) {
-      showAlert("error", err.message || "Activation request failed.");
+      showAlert("error", err.message || tl("Activation request failed."));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDeactivate = async () => {
-    if (!window.confirm("Are you sure you want to deactivate the license on this installation?")) return;
+    if (!window.confirm(tl("Are you sure you want to deactivate the license on this installation?"))) return;
     setIsSubmitting(true);
     try {
       const res = await deactivateLicense();
       if (res.success) {
-        showAlert("success", res.message || "License deactivated successfully.");
+        showAlert("success", res.message || tl("License deactivated successfully."));
         setTestResult(null);
         await loadInfo();
       }
     } catch (err: any) {
-      showAlert("error", err.message || "Could not deactivate license.");
+      showAlert("error", err.message || tl("Could not deactivate license."));
     } finally {
       setIsSubmitting(false);
     }
@@ -115,7 +117,7 @@ export function LicenseSettingsCard() {
         showAlert("warning", res.diagnostic_message);
       }
     } catch (err: any) {
-      showAlert("error", err.message || "Failed to run license validation diagnostics.");
+      showAlert("error", err.message || tl("Failed to run license validation diagnostics."));
     } finally {
       setIsTesting(false);
     }
@@ -134,8 +136,7 @@ export function LicenseSettingsCard() {
           fontSize: "0.875rem",
         }}
       >
-        Loading licensing details…
-      </div>
+        {tl("Loading licensing details…")} </div>
     );
   }
 
@@ -158,7 +159,7 @@ export function LicenseSettingsCard() {
           }}
         >
           {alert.type === "success" ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-          <span>{alert.message}</span>
+          <span>{tl(String(alert.message ?? ""))}</span>
         </div>
       )}
 
@@ -202,8 +203,7 @@ export function LicenseSettingsCard() {
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-                  Software License
-                </h2>
+                  {tl("Software License")} </h2>
                 <span
                   style={{
                     fontSize: "0.6875rem",
@@ -216,12 +216,11 @@ export function LicenseSettingsCard() {
                     textTransform: "uppercase",
                   }}
                 >
-                  {isActivated ? "● Licensed & Active" : (licenseStatus?.status || "UNACTIVATED")}
+                  {isActivated ? tl("● Licensed & Active") : (licenseStatus?.status || tl("UNACTIVATED"))}
                 </span>
               </div>
               <p style={{ fontSize: "0.78rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0 0" }}>
-                Cryptographic installation authorization and offline subscription status.
-              </p>
+                {tl("Cryptographic installation authorization and offline subscription status.")} </p>
             </div>
           </div>
 
@@ -233,8 +232,7 @@ export function LicenseSettingsCard() {
               onClick={handleRunDiagnostics}
               isLoading={isTesting}
             >
-              Run Integrity Diagnostics
-            </Button>
+              {tl("Run Integrity Diagnostics")} </Button>
             {isActivated && (
               <Button
                 variant="outline"
@@ -244,8 +242,7 @@ export function LicenseSettingsCard() {
                 disabled={isSubmitting}
                 style={{ color: "var(--color-error)", borderColor: "var(--color-error-border)" }}
               >
-                Deactivate
-              </Button>
+                {tl("Deactivate")} </Button>
             )}
           </div>
         </div>
@@ -269,13 +266,13 @@ export function LicenseSettingsCard() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.6875rem", fontWeight: 700, color: "var(--color-text-muted)", textTransform: "uppercase" }}>
               <Sparkles size={13} color="#2563EB" />
-              <span>License Plan / Type</span>
+              <span>{tl("License Plan / Type")}</span>
             </div>
             <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)", marginTop: "0.375rem" }}>
-              {licenseStatus?.plan || "Standard"}
+              {licenseStatus?.plan || tl("Standard")}
             </div>
             <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", margin: "0.25rem 0 0 0" }}>
-              {licenseStatus?.license_id ? `ID: ${licenseStatus.license_id}` : "Installation Authorization"}
+              {licenseStatus?.license_id ? tlf("ID: {0}", licenseStatus.license_id) : tl("Installation Authorization")}
             </p>
           </div>
 
@@ -289,15 +286,15 @@ export function LicenseSettingsCard() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.6875rem", fontWeight: 700, color: "var(--color-text-muted)", textTransform: "uppercase" }}>
               <Clock size={13} color="#0284C7" />
-              <span>Remaining Usage Time</span>
+              <span>{tl("Remaining Usage Time")}</span>
             </div>
             <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: isActivated ? "#166534" : "#991B1B", marginTop: "0.375rem" }}>
               {licenseStatus?.is_demo && licenseStatus?.formatted_remaining_time
                 ? licenseStatus.formatted_remaining_time
-                : (isActivated ? "Lifetime / Permanent" : "0 seconds")}
+                : (isActivated ? tl("Lifetime / Permanent") : tl("0 seconds"))}
             </div>
             <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", margin: "0.25rem 0 0 0" }}>
-              {licenseStatus?.is_demo ? "Active usage time tracking" : "Perpetual offline license"}
+              {licenseStatus?.is_demo ? tl("Active usage time tracking") : tl("Perpetual offline license")}
             </p>
           </div>
 
@@ -311,13 +308,13 @@ export function LicenseSettingsCard() {
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.375rem", fontSize: "0.6875rem", fontWeight: 700, color: "var(--color-text-muted)", textTransform: "uppercase" }}>
               <Calendar size={13} color="#16A34A" />
-              <span>Activated On / Key</span>
+              <span>{tl("Activated On / Key")}</span>
             </div>
             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)", marginTop: "0.375rem" }}>
-              {licenseStatus?.activated_at ? new Date(licenseStatus.activated_at).toLocaleDateString() : (isActivated ? "Active" : "Unactivated")}
+              {licenseStatus?.activated_at ? new Date(licenseStatus.activated_at).toLocaleDateString() : (isActivated ? tl("Active") : tl("Unactivated"))}
             </div>
             <p style={{ fontSize: "0.6875rem", color: "var(--color-text-muted)", margin: "0.25rem 0 0 0" }}>
-              {licenseStatus?.license_key_masked ? `Key: ${licenseStatus.license_key_masked}` : "No key registered"}
+              {licenseStatus?.license_key_masked ? tlf("Key: {0}", licenseStatus.license_key_masked) : tl("No key registered")}
             </p>
           </div>
         </div>
@@ -336,7 +333,7 @@ export function LicenseSettingsCard() {
               color: testResult.is_valid ? "#166534" : "#991B1B",
             }}
           >
-            <strong>Integrity Diagnostic Status:</strong> {testResult.diagnostic_message} (Signature: {testResult.signature_verified ? "Valid" : "Invalid"}, Expired: {testResult.is_expired ? "Yes" : "No"})
+            <strong>{tl("Integrity Diagnostic Status:")}</strong> {testResult.diagnostic_message}{' '}{tl("(Signature:")}{' '}{testResult.signature_verified ? tl("Valid") : tl("Invalid")}{tl(", Expired:")}{' '}{testResult.is_expired ? tl("Yes") : tl("No")})
           </div>
         )}
       </div>
@@ -352,11 +349,10 @@ export function LicenseSettingsCard() {
         }}
       >
         <h3 style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-text)", margin: "0 0 0.5rem 0" }}>
-          {isActivated ? "Renew or Upgrade License" : "Enter Activation Key"}
+          {isActivated ? tl("Renew or Upgrade License") : tl("Enter Activation Key")}
         </h3>
         <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0 0 1.25rem 0" }}>
-          Enter the cryptographic authorization key provided by your software administrator.
-        </p>
+          {tl("Enter the cryptographic authorization key provided by your software administrator.")} </p>
 
         <form onSubmit={handleActivate} style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
           <div style={{ flex: "1 1 280px" }}>
@@ -364,7 +360,7 @@ export function LicenseSettingsCard() {
               type="text"
               value={licenseKeyInput}
               onChange={handleKeyChange}
-              placeholder="XXXX-XXXX-XXXX-XXXX"
+              placeholder={tl("XXXX-XXXX-XXXX-XXXX")}
               maxLength={19}
               disabled={isSubmitting}
               style={{
@@ -389,7 +385,7 @@ export function LicenseSettingsCard() {
             isLoading={isSubmitting}
             disabled={licenseKeyInput.length !== 19 || isSubmitting}
           >
-            {isActivated ? "Apply New Key" : "Activate Software"}
+            {isActivated ? tl("Apply New Key") : tl("Activate Software")}
           </Button>
         </form>
       </div>

@@ -155,7 +155,8 @@ class CustomFieldValue(TenantMixin, _Timestamps, Base):
 class AdmissionApplication(TenantMixin, _Timestamps, Base):
     __tablename__ = "admission_applications"
     __table_args__ = (
-        UniqueConstraint("reference_code", name="uq_admission_reference"),
+        UniqueConstraint("school_id", "reference_code",
+                         name="uq_admission_school_reference"),
         Index("ix_admission_status", "school_id", "status"),
     )
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)

@@ -1,3 +1,4 @@
+from backend.app.core.money import D, ZERO
 from datetime import datetime, date, timedelta
 import calendar
 from typing import List, Optional, Dict, Any, Tuple
@@ -116,9 +117,9 @@ class ReportsService:
 
         payments = p_query.order_by(Payment.payment_date.asc(), Payment.id.asc()).all()
 
-        total_collected = sum(p.amount for p in payments)
+        total_collected = sum((D(p.amount) for p in payments), ZERO)
         total_payments_count = len(payments)
-        average_payment = (total_collected / total_payments_count) if total_payments_count > 0 else 0.0
+        average_payment = (total_collected / total_payments_count) if total_payments_count > 0 else ZERO
 
         # 2. Monthly Fees for Generation vs Collection comparison
         f_query = db.query(MonthlyFee).join(Student, MonthlyFee.student_id == Student.id)
@@ -126,7 +127,7 @@ class ReportsService:
             f_query = f_query.filter(MonthlyFee.class_name == class_name)
 
         fees = f_query.all()
-        total_fees_generated = sum(f.current_amount for f in fees)
+        total_fees_generated = sum((D(f.current_amount) for f in fees), ZERO)
         # Pool balance per student: total_due re-includes arrears, so
         # summing voucher remainders double-counts them.
         _by_student = {}
@@ -137,7 +138,7 @@ class ReportsService:
                 - float(f.paid_amount or 0.0))
         total_outstanding = sum(max(0.0, v) for v in _by_student.values())
         collection_rate_pct = (
-            (total_collected / total_fees_generated * 100) if total_fees_generated > 0 else 0.0
+            (float(total_collected) / float(total_fees_generated) * 100) if total_fees_generated > 0 else 0.0
         )
 
         # 3. Daily Collection Breakdown
@@ -145,9 +146,9 @@ class ReportsService:
         for p in payments:
             d_key = p.payment_date
             if d_key not in daily_map:
-                daily_map[d_key] = {"count": 0, "amount": 0.0}
+                daily_map[d_key] = {"count": 0, "amount": ZERO}
             daily_map[d_key]["count"] += 1
-            daily_map[d_key]["amount"] += p.amount
+            daily_map[d_key]["amount"] += D(p.amount)
 
         daily_items: List[DailyCollectionItem] = []
         for d_key in sorted(daily_map.keys()):
@@ -185,9 +186,9 @@ class ReportsService:
                 m = int(m_key[5:7]) if len(m_key) >= 7 else 1
 
             if m_key not in monthly_map:
-                monthly_map[m_key] = {"year": y, "month": m, "label": lbl, "count": 0, "amount": 0.0}
+                monthly_map[m_key] = {"year": y, "month": m, "label": lbl, "count": 0, "amount": ZERO}
             monthly_map[m_key]["count"] += 1
-            monthly_map[m_key]["amount"] += p.amount
+            monthly_map[m_key]["amount"] += D(p.amount)
 
         monthly_items: List[MonthlyCollectionItem] = []
         for m_key in sorted(monthly_map.keys()):
@@ -214,16 +215,16 @@ class ReportsService:
                 class_stats[c_name] = {
                     "students": 0,
                     "payments_count": 0,
-                    "generated": 0.0,
-                    "collected": 0.0,
-                    "outstanding": 0.0,
+                    "generated": ZERO,
+                    "collected": ZERO,
+                    "outstanding": ZERO,
                 }
             class_stats[c_name]["students"] += 1
 
         for f in fees:
             c_name = f.class_name or "Unassigned"
             if c_name in class_stats:
-                class_stats[c_name]["generated"] += f.current_amount
+                class_stats[c_name]["generated"] += D(f.current_amount)
         _cls_student = {}
         for f in fees:
             key = (f.class_name or "Unassigned", f.student_id)
@@ -233,19 +234,19 @@ class ReportsService:
                 - float(f.paid_amount or 0.0))
         for (c_name, _sid), bal in _cls_student.items():
             if c_name in class_stats:
-                class_stats[c_name]["outstanding"] += max(0.0, bal)
+                class_stats[c_name]["outstanding"] += D(max(0.0, bal))
 
         for p in payments:
             c_name = p.student.class_name if p.student else "Unassigned"
             if c_name in class_stats:
                 class_stats[c_name]["payments_count"] += 1
-                class_stats[c_name]["collected"] += p.amount
+                class_stats[c_name]["collected"] += D(p.amount)
 
         class_items: List[ClassCollectionItem] = []
         for c_name, st in sorted(class_stats.items(), key=lambda x: x[1]["collected"], reverse=True):
             if class_name and class_name != "All" and c_name != class_name:
                 continue
-            rate = (st["collected"] / st["generated"] * 100) if st["generated"] > 0 else 0.0
+            rate = (float(st["collected"]) / float(st["generated"]) * 100) if st["generated"] > 0 else 0.0
             class_items.append(
                 ClassCollectionItem(
                     class_name=c_name,
@@ -263,10 +264,10 @@ class ReportsService:
 
         # 6. Payment Method Breakdown (Cash, Bank, Easypaisa, Other)
         method_buckets: Dict[str, Dict[str, Any]] = {
-            "Cash": {"count": 0, "amount": 0.0},
-            "Bank": {"count": 0, "amount": 0.0},
-            "Easypaisa": {"count": 0, "amount": 0.0},
-            "Other": {"count": 0, "amount": 0.0},
+            "Cash": {"count": 0, "amount": ZERO},
+            "Bank": {"count": 0, "amount": ZERO},
+            "Easypaisa": {"count": 0, "amount": ZERO},
+            "Other": {"count": 0, "amount": ZERO},
         }
 
         for p in payments:
@@ -282,12 +283,12 @@ class ReportsService:
                 m_key = "Other"
 
             method_buckets[m_key]["count"] += 1
-            method_buckets[m_key]["amount"] += p.amount
+            method_buckets[m_key]["amount"] += D(p.amount)
 
         payment_methods_list: List[PaymentMethodSummaryItem] = []
         for m_name in ["Cash", "Bank", "Easypaisa", "Other"]:
             m_data = method_buckets[m_name]
-            pct = (m_data["amount"] / total_collected * 100) if total_collected > 0 else 0.0
+            pct = (float(m_data["amount"]) / float(total_collected) * 100) if total_collected > 0 else 0.0
             payment_methods_list.append(
                 PaymentMethodSummaryItem(
                     method=m_name,
@@ -301,9 +302,9 @@ class ReportsService:
 
         # 7. Fee Status Distribution
         status_map: Dict[str, Dict[str, Any]] = {
-            "Paid": {"count": 0, "total_due": 0.0, "paid": 0.0, "outstanding": 0.0},
-            "Partially Paid": {"count": 0, "total_due": 0.0, "paid": 0.0, "outstanding": 0.0},
-            "Unpaid": {"count": 0, "total_due": 0.0, "paid": 0.0, "outstanding": 0.0},
+            "Paid": {"count": 0, "total_due": ZERO, "paid": ZERO, "outstanding": ZERO},
+            "Partially Paid": {"count": 0, "total_due": ZERO, "paid": ZERO, "outstanding": ZERO},
+            "Unpaid": {"count": 0, "total_due": ZERO, "paid": ZERO, "outstanding": ZERO},
         }
 
         total_vouchers = len(fees)
@@ -313,13 +314,11 @@ class ReportsService:
             # Own charge only (current+late): total_due includes
             # arrears already counted on earlier vouchers.
             status_map[st]["total_due"] += (
-                float(f.current_amount or 0.0)
-                + float(getattr(f, "late_fee", 0.0) or 0.0))
-            status_map[st]["paid"] += f.paid_amount
+                D(f.current_amount) + D(getattr(f, "late_fee", None)))
+            status_map[st]["paid"] += D(f.paid_amount)
             status_map[st]["outstanding"] += max(
-                0.0, float(f.current_amount or 0.0)
-                + float(getattr(f, "late_fee", 0.0) or 0.0)
-                - float(f.paid_amount or 0.0))
+                ZERO, D(f.current_amount)
+                + D(getattr(f, "late_fee", None)) - D(f.paid_amount))
 
         fee_statuses_list: List[FeeStatusSummaryItem] = []
         for st in ["Paid", "Partially Paid", "Unpaid"]:
@@ -352,18 +351,18 @@ class ReportsService:
             if h_name not in head_map:
                 head_map[h_name] = {
                     "fee_type": item.fee_type,
-                    "billed": 0.0,
-                    "concessions": 0.0,
-                    "net_billed": 0.0,
+                    "billed": ZERO,
+                    "concessions": ZERO,
+                    "net_billed": ZERO,
                 }
-            head_map[h_name]["billed"] += item.amount
-            head_map[h_name]["concessions"] += item.concession_amount
-            head_map[h_name]["net_billed"] += item.final_amount
+            head_map[h_name]["billed"] += D(item.amount)
+            head_map[h_name]["concessions"] += D(item.concession_amount)
+            head_map[h_name]["net_billed"] += D(item.final_amount)
 
         fee_heads_list: List[FeeHeadDistributionItem] = []
         for h_name, h_data in sorted(head_map.items(), key=lambda x: x[1]["net_billed"], reverse=True):
             # Proportional collected estimation based on overall collection rate
-            est_col = h_data["net_billed"] * (collection_rate_pct / 100.0) if collection_rate_pct > 0 else 0.0
+            est_col = float(h_data["net_billed"]) * (collection_rate_pct / 100.0) if collection_rate_pct > 0 else 0.0
             fee_heads_list.append(
                 FeeHeadDistributionItem(
                     head_name=h_name,

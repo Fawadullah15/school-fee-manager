@@ -15,7 +15,7 @@ parent<->office first, paths not subdomains.
 from datetime import date, datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -56,6 +56,55 @@ office_chat_router = APIRouter()
 
 get_current_teacher = p7.get_current_teacher
 get_current_student = p7.get_current_student
+
+
+def _portal_logout(authorization, db):
+    """Sign out a portal session: denylist its token server-side."""
+    from backend.app.core.security import revoke_token
+    token = ""
+    if authorization:
+        token = authorization.split(" ", 1)[1] if authorization.startswith("Bearer ") else authorization
+    revoke_token(token, db=db)
+    return {"success": True, "message": "Logged out successfully."}
+
+
+@teacher_router.post("/logout")
+def teacher_logout(authorization: Optional[str] = Header(None),
+                   db: Session = Depends(get_db)):
+    return _portal_logout(authorization, db)
+
+
+@student_router.post("/logout")
+def student_logout(authorization: Optional[str] = Header(None),
+                   db: Session = Depends(get_db)):
+    return _portal_logout(authorization, db)
+
+
+@parent_router.post("/logout")
+def parent_logout(authorization: Optional[str] = Header(None),
+                  db: Session = Depends(get_db)):
+    return _portal_logout(authorization, db)
+
+
+@teacher_router.post("/change-pin")
+def teacher_change_pin(payload: p7.ChangePinRequest,
+                       account: TeacherAccount = Depends(get_current_teacher),
+                       db: Session = Depends(get_db)):
+    return p7.portal_change_pin(db, account, "teacher", payload)
+
+
+@student_router.post("/change-pin")
+def student_change_pin(payload: p7.ChangePinRequest,
+                       account: StudentAccount = Depends(get_current_student),
+                       db: Session = Depends(get_db)):
+    return p7.portal_change_pin(db, account, "student", payload)
+
+
+@parent_router.post("/change-pin")
+def parent_change_pin(payload: p7.ChangePinRequest,
+                      parent: ParentAccount = Depends(get_current_parent),
+                      db: Session = Depends(get_db)):
+    return p7.portal_change_pin(db, parent, "parent", payload)
 
 
 def _now():
@@ -427,6 +476,64 @@ def teacher_exam_subjects(exam_term_id: Optional[int] = None,
              "pass_marks": s.pass_marks}
             for s, t in q.order_by(ExamTerm.id.desc(), ExamSubject.name).all()
             if _teacher_subject_scope(db, account, s)]
+
+
+class TeacherExamSubjectIn(BaseModel):
+    term_name: str = Field(..., min_length=1, max_length=120)
+    class_name: str = Field(..., min_length=1, max_length=50)
+    section: Optional[str] = Field(None, max_length=20)
+    subject: str = Field(..., min_length=1, max_length=120)
+    total_marks: float = Field(100.0, gt=0)
+    pass_marks: float = Field(40.0, ge=0)
+
+
+@teacher_router.post("/exams/subjects", status_code=201)
+def teacher_create_exam_subject(
+        payload: TeacherExamSubjectIn,
+        account: TeacherAccount = Depends(get_current_teacher),
+        db: Session = Depends(get_db)):
+    """Create (or reuse) an exam term+subject for my own class, so a
+    teacher can enter marks without waiting for the office to set the
+    subject up first. Scope-checked exactly like marks entry."""
+    if payload.pass_marks > payload.total_marks:
+        raise HTTPException(422, "Pass marks cannot exceed total marks.")
+    probe = ExamSubject(school_id=account.school_id,
+                        class_name=payload.class_name.strip(),
+                        section=(payload.section or "").strip() or None,
+                        name=payload.subject.strip(),
+                        total_marks=payload.total_marks,
+                        pass_marks=payload.pass_marks)
+    if not _teacher_subject_scope(db, account, probe):
+        raise HTTPException(
+            403, "This subject/class is not assigned to you.")
+    term = (db.query(ExamTerm)
+            .filter(ExamTerm.school_id == account.school_id,
+                    ExamTerm.name == payload.term_name.strip()).first())
+    if term is None:
+        term = ExamTerm(school_id=account.school_id,
+                        name=payload.term_name.strip(), is_active=True)
+        db.add(term)
+        db.flush()
+    existing = (db.query(ExamSubject)
+                .filter(ExamSubject.school_id == account.school_id,
+                        ExamSubject.exam_term_id == term.id,
+                        ExamSubject.class_name == probe.class_name,
+                        ExamSubject.section == probe.section,
+                        ExamSubject.name == probe.name).first())
+    if existing is not None:
+        return {"id": existing.id, "exam_term_id": term.id,
+                "term_name": term.name, "class_name": existing.class_name,
+                "section": existing.section, "subject": existing.name,
+                "total_marks": existing.total_marks,
+                "pass_marks": existing.pass_marks, "created": False}
+    probe.exam_term_id = term.id
+    db.add(probe)
+    db.commit()
+    db.refresh(probe)
+    return {"id": probe.id, "exam_term_id": term.id, "term_name": term.name,
+            "class_name": probe.class_name, "section": probe.section,
+            "subject": probe.name, "total_marks": probe.total_marks,
+            "pass_marks": probe.pass_marks, "created": True}
 
 
 class TeacherMarkEntry(BaseModel):
@@ -803,6 +910,7 @@ def parent_me(parent: ParentAccount = Depends(get_current_parent),
               db: Session = Depends(get_db)):
     return {"id": parent.id, "name": parent.name, "phone": parent.phone,
             "school_id": parent.school_id,
+            "must_change_pin": bool(getattr(parent, "must_change_pin", False)),
             "children": parent_svc.children_for_parent(db, parent)}
 
 

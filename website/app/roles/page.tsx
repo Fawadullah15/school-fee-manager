@@ -308,6 +308,7 @@ function Picker({ items, value, onPick, placeholder, emptyText, noMatchText,
   emptyText: string; noMatchText: string; showingText: string;
   changeText: string; selectedText: string;
 }) {
+  const { tl, tlf } = useLanguage();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const matches = useMemo(() => {
@@ -321,7 +322,7 @@ function Picker({ items, value, onPick, placeholder, emptyText, noMatchText,
     return (
       <div className="flex items-center gap-2 flex-wrap border rounded-lg px-3 py-2 mt-1 bg-green-50">
         <span className="text-sm"><strong>{selectedText}:</strong>{" "}
-          {value.label}{value.sub ? <span className="text-gray-600"> · {value.sub}</span> : null}
+          {tl(String(value.label ?? ""))}{value.sub ? <span className="text-gray-600"> · {value.sub}</span> : null}
         </span>
         <button type="button" className="underline text-sm min-h-[44px] px-2"
           onClick={() => { onPick(null); setQ(""); setOpen(true); }}>
@@ -344,7 +345,7 @@ function Picker({ items, value, onPick, placeholder, emptyText, noMatchText,
             <button key={i.id} type="button"
               className="block w-full text-left px-3 py-2 min-h-[44px] border-b"
               onClick={() => { onPick(i); setOpen(false); }}>
-              <span className="font-medium">{i.label}</span>
+              <span className="font-medium">{tl(String(i.label ?? ""))}</span>
               {i.sub ? <span className="text-sm text-gray-600"> · {i.sub}</span> : null}
             </button>
           ))}
@@ -380,7 +381,7 @@ async function copyText(text: string): Promise<boolean> {
 
 export default function RolesPage() {
   const { success, error } = useToast();
-  const { language } = useLanguage();
+  const { language , tl} = useLanguage();
   const t = language === "ur" ? ur : en;
   const [catalog, setCatalog] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
@@ -690,7 +691,7 @@ export default function RolesPage() {
         title={t.title}
         description={t.desc}
         icon={<ShieldCheck size={24} color="#fff" />}
-        accentColor="#7C3AED" accentBg="#F5F3FF" tag="Access Control"
+        accentColor="#7C3AED" accentBg="#F5F3FF" tag={tl("Access Control")}
         adminOnly={true}
       >
        <div style={language === "ur" ? { lineHeight: 2 } : undefined}>
@@ -712,7 +713,7 @@ export default function RolesPage() {
             [t.navBulk, "#bulk"], [t.navRoles, "#roles"],
             [t.navStaff, "#staff-users"], [t.navMore, "#report"]]
             .map(([label, href]) => (
-              <a key={href} href={href} className={chipCls}>{label}</a>))}
+              <a key={href} href={href} className={chipCls}>{tl(String(label ?? ""))}</a>))}
         </nav>
 
         {loading && <p className="text-sm mb-6" role="status">{t.loading}</p>}
@@ -745,7 +746,7 @@ export default function RolesPage() {
                     ? { background: "#111318", color: "#fff", borderColor: "#111318" }
                     : { background: "#fff" }}
                   onClick={() => { setKind(k); setPicked(null); }}>
-                  {label}</button>
+                  {tl(String(label ?? ""))}</button>
               ))}
           </div>
           <p className="text-sm text-gray-600 mb-4">{kindHint}</p>
@@ -811,7 +812,7 @@ export default function RolesPage() {
                 onClick={() => {
                   const classes = Array.from(new Set(students.map(
                     (x) => x.class_name).filter(Boolean))).sort();
-                  const cls = classes.includes("Grade 3") ? "Grade 3" : classes[0];
+                  const cls = classes.includes("Grade 3") ? tl("Grade 3") : classes[0];
                   if (!cls) return;
                   run(async () => {
                     for (const subject of ["Maths", "English", "Urdu"]) {
@@ -824,7 +825,7 @@ export default function RolesPage() {
                       } catch { /* already assigned */ }
                     }
                   }, t.classAssigned);
-                }}>{t.quickDemo} (Grade 3-A)</button>
+                }}>{t.quickDemo}{' '}{tl("(Grade 3-A)")}</button>
             </p>))}
           {!loading && assignments.length === 0 && (
             <p className="text-sm text-gray-600 mb-3">{t.noAssignments}</p>)}
@@ -859,7 +860,7 @@ export default function RolesPage() {
                   { ...tassign, class_name: e.target.value })}>
                 <option value="">{t.pickClass}</option>
                 {Array.from(new Set(students.map((x) => x.class_name).filter(Boolean)))
-                  .sort().map((c) => <option key={c} value={c}>{c}</option>)}
+                  .sort().map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
               </select></label>
             <label className="text-sm">{t.sectionWord}
               <select className={inputCls} value={tassign.section}
@@ -867,11 +868,11 @@ export default function RolesPage() {
                   { ...tassign, section: e.target.value })}>
                 <option value="">{t.allSections}</option>
                 {["A", "B", "C", "D"].map((x) =>
-                  <option key={x} value={x}>{x}</option>)}
+                  <option key={x} value={x}>{tl(String(x ?? ""))}</option>)}
               </select></label>
             <label className="text-sm">{t.subjectWord}
               <input className={inputCls} list="sfm-subjects" value={tassign.subject}
-                placeholder="Maths / English / Urdu…"
+                placeholder={tl("Maths / English / Urdu…")}
                 onChange={(e) => setTassign(
                   { ...tassign, subject: e.target.value })} /></label>
             <label className="text-sm flex gap-2 items-center min-h-[44px]">
@@ -973,13 +974,13 @@ export default function RolesPage() {
               <select className={inputCls} value={bulkClass}
                 onChange={(e) => { setBulkClass(e.target.value); setBulkSection(""); }}>
                 <option value="">{t.pickClass}</option>
-                {classNames.map((c) => <option key={c} value={c}>{c}</option>)}
+                {classNames.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
               </select></label>
             <label className="text-sm">{t.bulkSection}
               <select className={inputCls} value={bulkSection}
                 onChange={(e) => setBulkSection(e.target.value)}>
                 <option value="">{t.allSections}</option>
-                {sectionNames.map((s) => <option key={s} value={s}>{s}</option>)}
+                {sectionNames.map((s) => <option key={s} value={s}>{tl(String(s ?? ""))}</option>)}
               </select></label>
           </div>
           <div className="mt-3 space-y-2">
@@ -1128,14 +1129,14 @@ export default function RolesPage() {
             <div className="grid md:grid-cols-2 gap-3 my-3">
               {permGroups.map((g) => (
                 <fieldset key={g.mod} className="border rounded-xl p-3">
-                  <legend className="text-sm font-semibold px-1">{g.label}</legend>
+                  <legend className="text-sm font-semibold px-1">{tl(String(g.label ?? ""))}</legend>
                   {g.perms.map((p) => (
                     <label key={p.key}
                       className="text-sm flex gap-2 items-center min-h-[44px]" style={{ width: "100%" }}>
                       <input type="checkbox"
                         checked={roleForm.permissions.includes(p.key)}
                         onChange={() => togglePerm(p.key)} />
-                      <span>{p.label}
+                      <span>{tl(String(p.label ?? ""))}
                         {(p.key.endsWith(".view") || p.key.endsWith(".manage")) && (
                           <span className="text-gray-400"> · {
                             p.key.endsWith(".view") ? t.viewWord : t.manageWord}
@@ -1211,7 +1212,7 @@ export default function RolesPage() {
                   className="py-3 flex flex-wrap items-center gap-2">
                   <div className="flex-1 min-w-[200px]">
                     <span className="font-medium">{u.name}</span>{" "}
-                    <span className={chipCls}>{u.role}</span>{" "}
+                    <span className={chipCls}>{tl(String(u.role ?? ""))}</span>{" "}
                     <span className={`text-sm font-medium ${
                       u.is_active === false ? "text-red-700" : "text-emerald-700"}`}>
                       {u.is_active === false ? t.disabled : t.active}</span>
@@ -1245,7 +1246,7 @@ export default function RolesPage() {
                   <th className="py-1 px-2">{t.who}</th>
                   <th className="py-1 px-2">{t.username}</th>
                   <th className="py-1 px-2">{t.result}</th>
-                  <th className="py-1">IP</th>
+                  <th className="py-1">{tl("IP")}</th>
                 </tr></thead>
                 <tbody>
                   {attempts.slice(0, 30).map((a) => (
@@ -1307,7 +1308,7 @@ export default function RolesPage() {
               </select></label>
             <label className="text-sm">{t.ipOrNetwork}
               <input className={inputCls} value={ipForm.cidr} dir="ltr"
-                placeholder="203.0.113.5 or 203.0.113.0/24"
+                placeholder={tl("203.0.113.5 or 203.0.113.0/24")}
                 onChange={(e) => setIpForm(
                   { ...ipForm, cidr: e.target.value })} /></label>
             <label className="text-sm">{t.noteWord}

@@ -14,6 +14,7 @@ import {
 import type { BackupRecord } from "@/types/backup";
 import { Button } from "@/components/ui/Button";
 import { formatLocalDateTime12Hour } from "@/lib/formatters";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface BackupHistoryTableProps {
   records: BackupRecord[];
@@ -38,6 +39,7 @@ export function BackupHistoryTable({
   searchQuery,
   onSearchChange,
 }: BackupHistoryTableProps) {
+  const { tl } = useLanguage();
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const handleCopyChecksum = (id: number, checksum: string) => {
@@ -89,7 +91,7 @@ export function BackupHistoryTable({
           }} />
           <input
             type="text"
-            placeholder="Search by filename or hash…"
+            placeholder={tl("Search by filename or hash…")}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             style={{
@@ -124,9 +126,9 @@ export function BackupHistoryTable({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Storage Targets</option>
-            <option value="Local">Local Storage Only</option>
-            <option value="Google Drive">Google Drive Only</option>
+            <option value="All">{tl("All Storage Targets")}</option>
+            <option value="Local">{tl("Local Storage Only")}</option>
+            <option value="Google Drive">{tl("Google Drive Only")}</option>
           </select>
 
           <select
@@ -143,9 +145,9 @@ export function BackupHistoryTable({
               cursor: "pointer",
             }}
           >
-            <option value="All">All Verification Statuses</option>
-            <option value="Successful">Successful Verification</option>
-            <option value="Failed">Failed Verification</option>
+            <option value="All">{tl("All Verification Statuses")}</option>
+            <option value="Successful">{tl("Successful Verification")}</option>
+            <option value="Failed">{tl("Failed Verification")}</option>
           </select>
         </div>
       </div>
@@ -171,7 +173,7 @@ export function BackupHistoryTable({
                   whiteSpace: "nowrap",
                   textAlign: idx === 6 ? "right" : "left",
                 }}>
-                  {h}
+                  {tl(String(h ?? ""))}
                 </th>
               ))}
             </tr>
@@ -180,14 +182,12 @@ export function BackupHistoryTable({
             {isLoading ? (
               <tr>
                 <td colSpan={7} style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-                  Loading backup logs & history…
-                </td>
+                  {tl("Loading backup logs & history…")} </td>
               </tr>
             ) : filteredRecords.length === 0 ? (
               <tr>
                 <td colSpan={7} style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
-                  No backup snapshots match the current filters.
-                </td>
+                  {tl("No backup snapshots match the current filters.")} </td>
               </tr>
             ) : (
               filteredRecords.map((rec, rIdx) => {
@@ -250,8 +250,7 @@ export function BackupHistoryTable({
                             padding: "1px 5px",
                             borderRadius: "var(--radius-xs)",
                           }}>
-                            Pre-Restore Snapshot
-                          </span>
+                            {tl("Pre-Restore Snapshot")} </span>
                         )}
                       </div>
                       {rec.error_message && (
@@ -271,7 +270,7 @@ export function BackupHistoryTable({
                       {rec.checksum_sha256 ? (
                         <button
                           onClick={() => handleCopyChecksum(rec.id, rec.checksum_sha256!)}
-                          title="Click to copy full SHA-256 hash"
+                          title={tl("Click to copy full SHA-256 hash")}
                           style={{
                             display: "inline-flex",
                             alignItems: "center",
@@ -329,8 +328,7 @@ export function BackupHistoryTable({
                           fontSize: "0.75rem",
                         }}
                       >
-                        Restore
-                      </Button>
+                        {tl("Restore")} </Button>
                     </td>
                   </tr>
                 );

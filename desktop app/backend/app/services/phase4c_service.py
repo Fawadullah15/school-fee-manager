@@ -5,6 +5,7 @@ school-scoped automatically; explicit school checks on FK targets
 (student/route/vehicle/staff) rely on the same filtering (cross-school
 ids simply do not resolve -> 404).
 """
+from backend.app.core.money import D, ZERO, q2
 import html
 from datetime import date
 from fastapi import HTTPException
@@ -163,15 +164,15 @@ def create_payroll_run(db, p, user):
     run = PayrollRun(payroll_year=p.payroll_year, payroll_month=p.payroll_month,
                      created_by=getattr(user, "id", None))
     db.add(run); db.flush()
-    total = 0.0
+    total = ZERO
     for s in staff:
         net = s.net_salary
         if net < 0:
             raise HTTPException(400, f"Deductions exceed salary for {s.name}; fix the staff record before payroll.")
         db.add(Payslip(payroll_run_id=run.id, staff_id=s.id, basic_salary=s.basic_salary,
                        allowances=s.allowances, deductions=s.deductions, net_pay=net))
-        total += net
-    run.total_amount = round(total, 2)
+        total += D(net)
+    run.total_amount = q2(total)
     db.commit(); db.refresh(run); return _run_resp(run)
 
 def update_payslip(db, pid, p):
@@ -180,19 +181,19 @@ def update_payslip(db, pid, p):
         raise HTTPException(400, "Payroll is finalized and cannot be changed.")
     for k, val in p.model_dump(exclude_unset=True).items():
         if val is not None: setattr(slip, k, val)
-    slip.net_pay = round(slip.basic_salary + slip.allowances + slip.bonus - slip.deductions, 2)
+    slip.net_pay = q2(D(slip.basic_salary) + D(slip.allowances) + D(slip.bonus) - D(slip.deductions))
     if slip.net_pay < 0:
         db.rollback()
         raise HTTPException(400, "Deductions cannot exceed basic salary + allowances + bonus.")
     if slip.run:
-        slip.run.total_amount = round(sum(x.net_pay for x in slip.run.payslips), 2)
+        slip.run.total_amount = q2(sum((D(x.net_pay) for x in slip.run.payslips), ZERO))
     db.commit(); db.refresh(slip); return _payslip_resp(slip)
 
 def finalize_payroll_run(db, rid, user):
     run = _get(db, PayrollRun, rid, "Payroll run")
     if run.status == "Finalized":
         raise HTTPException(400, "Payroll is already finalized.")
-    run.total_amount = round(sum(x.net_pay for x in run.payslips), 2)
+    run.total_amount = q2(sum((D(x.net_pay) for x in run.payslips), ZERO))
     # Expense integration: one Salaries & Staff expense for the run total.
     cat = db.query(ExpenseCategory).filter(ExpenseCategory.name == "Salaries & Staff").first()
     if not cat:
@@ -210,23 +211,27 @@ def finalize_payroll_run(db, rid, user):
     for slip in run.payslips: slip.is_paid = True
     db.commit(); db.refresh(run); return _run_resp(run)
 
-def payslip_print_html(db, pid):
+def payslip_print_html(db, pid, lang="en"):
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
+    L = lambda t: pdf_i18n.translate_label(t, lang)
     slip = _get(db, Payslip, pid, "Payslip")
     run = slip.run
     period = date(run.payroll_year, run.payroll_month, 1).strftime("%B %Y") if run else ""
     e = html.escape
+    amt_align = "left" if lang == "ur" else "right"
     rows = "".join(
-        f"<tr><td>{label}</td><td style='text-align:right'>Rs {val:,.0f}</td></tr>"
+        f"<tr><td>{L(label)}</td><td style='text-align:{amt_align}'>Rs {val:,.0f}</td></tr>"
         for label, val in [("Basic Salary", slip.basic_salary), ("Allowances", slip.allowances),
                            ("Bonus", slip.bonus), ("Deductions", -slip.deductions)])
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payslip</title>
-<style>body{{font-family:Arial,sans-serif;margin:40px}}table{{width:100%;border-collapse:collapse}}
+    return f"""<!DOCTYPE html><html {pdf_i18n.html_attrs(lang)}><head><meta charset="utf-8"><title>{L('Payslip')}</title>
+<style>body{{font-family:{pdf_i18n.html_font_family(lang)};margin:40px}}table{{width:100%;border-collapse:collapse}}
 td{{padding:8px;border-bottom:1px solid #ddd}}@media print{{button{{display:none}}}}</style></head>
-<body><h2>Salary Payslip — {e(period)}</h2>
+<body><h2>{L('Salary Payslip')} — {e(period)}</h2>
 <p><b>{e(slip.staff.name if slip.staff else '')}</b> ({e(slip.staff.designation if slip.staff else '')})</p>
-<table>{rows}<tr><td><b>Net Pay</b></td><td style='text-align:right'><b>Rs {slip.net_pay:,.0f}</b></td></tr></table>
-<p>Payment method: {e(slip.payment_method)} · {'Paid' if slip.is_paid else 'Unpaid'}</p>
-<button onclick="window.print()">Print</button></body></html>"""
+<table>{rows}<tr><td><b>{L('Net Pay')}</b></td><td style='text-align:{amt_align}'><b>Rs {slip.net_pay:,.0f}</b></td></tr></table>
+<p>{L('Payment method')}: {e(L(slip.payment_method or ''))} · {L('Paid' if slip.is_paid else 'Unpaid')}</p>
+<button onclick="window.print()">{L('Print')}</button></body></html>"""
 
 # ── Timetable ──
 def list_timetable(db, class_name=None, section=None):
@@ -269,22 +274,25 @@ def delete_timetable_entry(db, eid):
     entry = _get(db, TimetableEntry, eid, "Timetable entry")
     db.delete(entry); db.commit(); return True
 
-def timetable_print_html(db, class_name, section="A"):
+def timetable_print_html(db, class_name, section="A", lang="en"):
+    from backend.app.services import pdf_i18n
+    lang = pdf_i18n.normalize_lang(lang)
+    L = lambda t: pdf_i18n.translate_label(t, lang)
     entries = list_timetable(db, class_name, section)
     periods = sorted({e.period_number for e in entries}) or list(range(1, 9))
     by_slot = {(e.day_of_week, e.period_number): e for e in entries}
     e_ = html.escape
-    head = "".join(f"<th>{d}</th>" for d in DAYS)
+    head = "".join(f"<th>{L(d)}</th>" for d in DAYS)
     rows = ""
     for period in periods:
         cells = ""
         for day in DAYS:
             entry = by_slot.get((day, period))
-            cells += f"<td>{e_(entry.subject)}<br><small>{e_(entry.teacher_name or '')}</small></td>" if entry else "<td></td>"
+            cells += f"<td dir='auto'>{e_(entry.subject)}<br><small>{e_(entry.teacher_name or '')}</small></td>" if entry else "<td></td>"
         rows += f"<tr><td><b>{period}</b></td>{cells}</tr>"
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Timetable</title>
-<style>body{{font-family:Arial,sans-serif;margin:30px}}table{{width:100%;border-collapse:collapse}}
+    return f"""<!DOCTYPE html><html {pdf_i18n.html_attrs(lang)}><head><meta charset="utf-8"><title>{L('Timetable')}</title>
+<style>body{{font-family:{pdf_i18n.html_font_family(lang)};margin:30px}}table{{width:100%;border-collapse:collapse}}
 th,td{{border:1px solid #ccc;padding:8px;text-align:center}}@media print{{button{{display:none}}}}</style></head>
-<body><h2>Timetable — {e_(class_name)} ({e_(section)})</h2>
-<table><tr><th>Period</th>{head}</tr>{rows}</table>
-<button onclick="window.print()">Print</button></body></html>"""
+<body><h2>{L('Timetable')} — {e_(class_name)} ({e_(section)})</h2>
+<table><tr><th>{L('Period')}</th>{head}</tr>{rows}</table>
+<button onclick="window.print()">{L('Print')}</button></body></html>"""

@@ -1,4 +1,6 @@
+"use client";
 import React from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 import { Loader2 } from "lucide-react";
 
 export interface LoadingStateProps {
@@ -12,6 +14,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   className = "",
   style,
 }) => {
+  const { language } = useLanguage();
   return (
     <div
       className={`loading-state ${className}`.trim()}
@@ -31,7 +34,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
         color="var(--color-primary)"
         style={{ marginBottom: "0.75rem" }}
       />
-      <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>{message}</p>
+      <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)" }}>{translateLabel(message, language)}</p>
     </div>
   );
 };

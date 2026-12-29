@@ -22,7 +22,7 @@ def test_voucher_pdf_generation():
     try:
         # 1. Create a test student
         student = Student(
-            student_id="ST-VCH-001",
+            student_id=f"ST-VCH-{__import__('uuid').uuid4().hex[:8]}",
             first_name="Bilal",
             last_name="Tariq",
             father_name="Tariq Mahmood",
@@ -47,13 +47,14 @@ def test_voucher_pdf_generation():
             current_amount=4500.0,
             previous_arrears=0.0,
             total_due=4500.0,
-            status="Unpaid",
+            paid_amount=2000.0,
+            status="Partially Paid",
         )
         db.add(fee)
         db.commit()
 
         payment = Payment(
-            receipt_number="RCT-VCH-001",
+            receipt_number=f"RCT-VCH-{__import__('uuid').uuid4().hex[:8]}",
             student_id=student.id,
             amount=2000.0,
             payment_date="2026-08-15",
@@ -97,7 +98,7 @@ def test_api_generate_and_download_voucher():
     try:
         # 1. Create a test student
         student = Student(
-            student_id="ST-API-VCH",
+            student_id=f"ST-API-{__import__('uuid').uuid4().hex[:8]}",
             first_name="Zain",
             last_name="Ali",
             father_name="Ali Hassan",

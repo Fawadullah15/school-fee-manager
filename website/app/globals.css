@@ -10,6 +10,10 @@
   --color-ink-hover: #26272c;
   --color-primary: #101114;
   --color-primary-hover: #26272c;
+  /* Contrast-safe text on the primary colour (computed by
+     ThemeProvider from the school primary; white on default black) */
+  --color-on-primary: #ffffff;
+  --color-on-sidebar-active: #101114;
   --color-secondary: #eef0f3;
   --color-accent: #7fb3f7;
 
@@ -146,10 +150,10 @@ input, select, textarea { font-family: inherit; font-size: 0.9rem; }
 }
 .skip-link {
   position: absolute; top: -48px; inset-inline-start: 1rem; z-index: 200;
-  background: var(--color-ink); color: #fff; padding: 0.65rem 1.1rem;
+  background: var(--color-ink); color: var(--color-on-primary); padding: 0.65rem 1.1rem;
   border-radius: var(--radius-full); font-weight: 600; transition: top 0.15s ease;
 }
-.skip-link:focus-visible { top: 0.75rem; color: #fff; }
+.skip-link:focus-visible { top: 0.75rem; color: var(--color-on-primary); }
 
 /* ---------- Cards ---------- */
 .card {
@@ -180,7 +184,7 @@ input, select, textarea { font-family: inherit; font-size: 0.9rem; }
   white-space: nowrap; transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background-color: var(--color-ink); color: #fff; }
+.btn-primary { background-color: var(--color-ink); color: var(--color-on-primary); }
 .btn-primary:hover:not(:disabled) { background-color: var(--color-ink-hover); }
 .btn-secondary { background-color: var(--color-surface); color: var(--color-text); }
 .btn-secondary:hover:not(:disabled) { background-color: #e2e5ea; }
@@ -208,7 +212,7 @@ input, select, textarea { font-family: inherit; font-size: 0.9rem; }
   background: transparent; white-space: nowrap; transition: all 0.15s ease;
 }
 .pill-tab:hover { color: var(--color-text); }
-.pill-tab.active, .pill-tab[aria-selected="true"] { background: var(--color-ink); color: #fff; }
+.pill-tab.active, .pill-tab[aria-selected="true"] { background: var(--color-ink); color: var(--color-on-primary); }
 
 /* ---------- Badges, icon badges, stats ---------- */
 .badge {
@@ -319,7 +323,7 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid var(--color-border
 }
 .sidebar-logo {
   width: 48px; height: 48px; border-radius: var(--radius-full); flex-shrink: 0;
-  background: #fff; color: var(--color-ink);
+  background: #fff; color: var(--color-text);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .sidebar-logo img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
@@ -343,7 +347,7 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid var(--color-border
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 .sidebar-link:hover { background: var(--color-sidebar-hover); color: #fff; }
-.sidebar-link.active { background: #fff; color: var(--color-ink); }
+.sidebar-link.active { background: var(--color-sidebar-active); color: var(--color-on-sidebar-active); }
 .sidebar-link .sidebar-link-label {
   max-width: 100%; overflow: hidden; display: -webkit-box;
   -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
@@ -372,7 +376,7 @@ input[type="color"]::-webkit-color-swatch { border: 1px solid var(--color-border
 .navbar-icon-btn {
   display: none; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: var(--radius-full);
-  background: var(--color-ink); color: #fff; flex-shrink: 0;
+  background: var(--color-ink); color: var(--color-on-primary); flex-shrink: 0;
 }
 .navbar-date { font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 500; white-space: nowrap; }
 .navbar-user {
@@ -419,7 +423,7 @@ html[dir="rtl"] .navbar-user { padding: 0.3rem 0.35rem 0.3rem 0.4rem; }
 .auth-hero { text-align: center; padding-bottom: 0.4rem; }
 .auth-hero-badge {
   width: 58px; height: 58px; margin: 0 auto 0.8rem; border-radius: var(--radius-full);
-  background: var(--color-ink); color: #fff;
+  background: var(--color-ink); color: var(--color-on-primary);
   display: flex; align-items: center; justify-content: center;
 }
 .empty-state-card {
@@ -437,12 +441,83 @@ html[dir="rtl"] .navbar-user { padding: 0.3rem 0.35rem 0.3rem 0.4rem; }
 .skeleton-pulse { animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
 
 /* ---------- Urdu RTL ---------- */
+/* Noto Nastaliq Urdu via next/font/google (app/layout.tsx):
+   fetched at build time, self-hosted in the static output as the
+   --font-nastaliq CSS variable (arabic subset only, no preload, so
+   English pages download nothing). System Nastaliq/Naskh remain
+   fallbacks if the font is ever unavailable. */
 html[dir="rtl"] body, html[dir="rtl"] button, html[dir="rtl"] input,
 html[dir="rtl"] select, html[dir="rtl"] textarea {
-  font-family: "Noto Nastaliq Urdu", var(--font-family);
+  font-family: var(--font-nastaliq), "Noto Nastaliq Urdu",
+    "Noto Naskh Arabic",
+    "Geeza Pro", var(--font-family);
 }
 html[dir="rtl"] body { line-height: 1.9; }
 html[dir="rtl"] .sidebar-link { font-size: 0.72rem; }
+/* Phase 3: letter-spacing disconnects Nastaliq letter joins and
+   uppercase is meaningless for Urdu script. Reset both wherever the
+   design system (or inline heading styles) applies them. !important
+   is required to beat inline style letterSpacing on headings/tags. */
+html[dir="rtl"] :is(h1, h2, h3, h4, h5, h6, button, a, label, th, td, legend,
+  p, span, div, li, small, strong,
+  .btn, .badge, .pill-tab, .sidebar-group-head, .sidebar-nav-label,
+  .navbar-title, .stat-label, .field-label, .data-table thead th) {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+/* Nastaliq needs a taller line box; keep pill buttons from clipping
+   ascenders/descenders while preserving the design. */
+html[dir="rtl"] :is(button, .btn, .pill-tab, .badge) { line-height: 1.7; }
+html[dir="rtl"] :is(h1, h2, h3) { line-height: 1.6; }
+
+/* Phase 4: print documents follow the language setting. In Urdu
+   the receipt/voucher/result/certificate/ID-card print areas use
+   the self-hosted Nastaliq, RTL flow and a taller line box so
+   ascenders/descenders are not clipped on paper. Amounts, dates
+   and names keep Latin digits / original spelling; numeric cells
+   stay readable via unicode-bidi plaintext. */
+html[dir="rtl"] :is(.a4-receipt-document, .thermal-receipt-document,
+  #printable-receipt-section, #printable-voucher-section,
+  #printable-dues-section, #printable-reports-section,
+  #printable-financial-history-section, .print-document) {
+  direction: rtl;
+  font-family: var(--font-nastaliq), "Noto Nastaliq Urdu",
+    "Noto Naskh Arabic",
+    "Geeza Pro", var(--font-family) !important;
+  line-height: 1.9;
+}
+html[dir="rtl"] :is(.a4-receipt-document, .thermal-receipt-document,
+  .print-document) :is(table, th, td) { direction: rtl; }
+/* Nastaliq glyphs are much taller than the Latin line box the print
+   templates' inline styles assume: labels clipped in header boxes,
+   the table header row and summary boxes. Give every line in an
+   Urdu print document a full Nastaliq line box and extra cell
+   padding (inline paddings need !important to yield). English
+   print layout is untouched. */
+html[dir="rtl"] :is(.a4-receipt-document, .thermal-receipt-document,
+  .print-document) :is(div, span, p, h1, h2, h3, th, td, strong, small) {
+  line-height: 2.25;
+}
+html[dir="rtl"] :is(.a4-receipt-document, .print-document) :is(th, td) {
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
+}
+/* Role greeting hero (teacher/student/parent): the Nastaliq
+   greeting overlapped its subtitle at Latin line-height. */
+html[dir="rtl"] .role-hero h1 { line-height: 2.45; margin-bottom: 0.8rem; }
+html[dir="rtl"] .role-hero p { line-height: 2.2; }
+html[dir="rtl"] .role-login-hero h1 { line-height: 2.45; margin-bottom: 0.8rem; }
+html[dir="rtl"] .role-login-hero p { line-height: 2.2; }
+@media print {
+  html[dir="rtl"] body {
+    direction: rtl;
+    font-family: var(--font-nastaliq), "Noto Nastaliq Urdu",
+    "Noto Naskh Arabic",
+      "Geeza Pro", var(--font-family);
+    line-height: 1.9;
+  }
+  html[dir="rtl"] :is(th, td) { text-align: start; }
+}
 
 /* ---------- Tablet / mobile: drawer + no overflow ---------- */
 @media (max-width: 1240px) {
@@ -719,7 +794,7 @@ html[dir="rtl"] .sidebar-group-head { line-height: 2; }
 .text-green-700, .text-emerald-700 { color: var(--color-success); }
 .text-blue-600, .text-blue-700 { color: var(--color-info); }
 .bg-white { background-color: #fff; }
-.bg-black { background-color: var(--color-ink); color: #fff; }
+.bg-black { background-color: var(--color-ink); color: var(--color-on-primary); }
 .bg-slate-100 { background-color: var(--color-surface); }
 .bg-amber-50 { background-color: #fffbeb; }
 .bg-red-50 { background-color: #fef2f2; }
@@ -1018,7 +1093,7 @@ a.border.rounded.bg-white:hover, button.border.rounded.bg-white:hover {
 /* Native checkboxes/radios were unstyled browser defaults */
 input[type="checkbox"], input[type="radio"] {
   width: 20px; height: 20px; min-height: 20px; flex-shrink: 0;
-  accent-color: #111827; cursor: pointer; vertical-align: middle;
+  accent-color: var(--color-ink); cursor: pointer; vertical-align: middle;
 }
 label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 32px; cursor: pointer;
@@ -1030,7 +1105,7 @@ input[type="file"] {
   font-size: .875rem; color: var(--color-text-secondary); cursor: pointer;
 }
 input[type="file"]::file-selector-button {
-  background: #111827; color: #fff; border: none; border-radius: 999px;
+  background: var(--color-ink); color: var(--color-on-primary); border: none; border-radius: 999px;
   padding: .5rem 1.1rem; margin-inline-end: .9rem; font-weight: 600; cursor: pointer; min-height: 40px;
 }
 /* Settings hero icon: callers pass white icons; pastel badge needs ink */
@@ -1046,7 +1121,7 @@ input[type="file"]::file-selector-button {
   .content-area .max-w-5xl { max-width: 80rem; }
 }
 /* Keyboard focus is always visible */
-:focus-visible { outline: 2px solid #111827; outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 4px; }
 @media (max-width: 767px) {
   /* Toolbar rows (search + class filter + Add) stack instead of overlapping */
   .content-area .flex.items-center.gap-3, .content-area .flex.items-center.gap-2 { flex-wrap: wrap; }
@@ -1072,7 +1147,7 @@ input[type="file"]::file-selector-button {
 .role-brand-mark {
   width: 44px; height: 44px; border-radius: var(--radius-full); flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--color-ink); color: #fff; font-weight: 800; font-size: 1.05rem;
+  background: var(--color-ink); color: var(--color-on-primary); font-weight: 800; font-size: 1.05rem;
 }
 .role-brand-name { font-weight: 800; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .role-brand-sub { font-size: .75rem; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1092,13 +1167,13 @@ input[type="file"]::file-selector-button {
   font-weight: 600; font-size: .92rem; color: var(--color-text-secondary);
 }
 .role-nav-item:hover { background: var(--color-surface-soft); color: var(--color-text); }
-.role-nav-item.active { background: var(--color-ink); color: #fff; }
+.role-nav-item.active { background: var(--color-ink); color: var(--color-on-primary); }
 .role-nav-badge {
   margin-inline-start: auto; min-width: 24px; height: 24px; padding: 0 .4rem;
   border-radius: var(--radius-full); background: var(--pastel-pink-bg); color: var(--pastel-pink-text);
   display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800;
 }
-.role-nav-item.active .role-nav-badge { background: #fff; color: var(--color-ink); }
+.role-nav-item.active .role-nav-badge { background: #fff; color: var(--color-text); }
 @media (min-width: 1024px) {
   .role-nav {
     display: flex; flex-direction: column; gap: .25rem; width: 248px; flex-shrink: 0;
@@ -1121,7 +1196,7 @@ input[type="file"]::file-selector-button {
   font-size: .68rem; font-weight: 700; color: var(--color-text-secondary); position: relative;
   padding: .3rem .1rem; text-align: center; line-height: 1.15;
 }
-.role-bottom-item.active { background: var(--color-ink); color: #fff; }
+.role-bottom-item.active { background: var(--color-ink); color: var(--color-on-primary); }
 .role-bottom-badge {
   position: absolute; top: 4px; inset-inline-end: calc(50% - 22px);
   min-width: 20px; height: 20px; padding: 0 .3rem; border-radius: var(--radius-full);
@@ -1196,7 +1271,7 @@ textarea.role-input { min-height: 88px; resize: vertical; }
 .role-alert--ok { background: var(--pastel-green-bg); color: var(--pastel-green-text); }
 .role-alert--info { background: var(--pastel-blue-bg); color: var(--pastel-blue-text); }
 .role-demo-banner {
-  background: var(--color-ink); color: #fff; text-align: center; font-weight: 700;
+  background: var(--color-ink); color: var(--color-on-primary); text-align: center; font-weight: 700;
   padding: .5rem 1rem; font-size: .85rem;
 }
 .role-login-wrap { min-height: 100vh; display: flex; flex-direction: column; background: var(--color-bg); }
@@ -1222,12 +1297,12 @@ textarea.role-input { min-height: 88px; resize: vertical; }
   background: #fff; border: 1.5px solid var(--color-border); font-weight: 700; text-align: start;
 }
 .role-child-btn small { display: block; font-weight: 600; color: var(--color-text-secondary); font-size: .72rem; }
-.role-child-btn.active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
+.role-child-btn.active { background: var(--color-ink); color: var(--color-on-primary); border-color: var(--color-ink); }
 .role-child-btn.active small { color: #c9ccd3; }
 .role-chat { display: flex; flex-direction: column; gap: .6rem; max-height: 52vh; overflow-y: auto; padding: .25rem; }
 .role-bubble { max-width: 82%; padding: .7rem .95rem; border-radius: 20px; line-height: 1.5; overflow-wrap: anywhere; }
 .role-bubble--them { background: var(--color-surface-soft); border-end-start-radius: 6px; align-self: flex-start; }
-.role-bubble--me { background: var(--color-ink); color: #fff; border-end-end-radius: 6px; align-self: flex-end; }
+.role-bubble--me { background: var(--color-ink); color: var(--color-on-primary); border-end-end-radius: 6px; align-self: flex-end; }
 .role-bubble-time { font-size: .68rem; opacity: .65; margin-top: .25rem; }
 .role-chat-compose { display: flex; gap: .6rem; margin-top: .9rem; align-items: flex-end; }
 .role-chat-compose .role-input { margin-top: 0; }
@@ -1260,7 +1335,7 @@ textarea.role-input { min-height: 88px; resize: vertical; }
 .role-shell main.role-main button.role-att-btn.sel-absent:not(.btn) { background: var(--pastel-pink); color: var(--color-ink); }
 .role-shell main.role-main button.role-att-btn.sel-leave:not(.btn) { background: var(--pastel-amber); color: var(--color-ink); }
 .role-shell main.role-main button.role-child-btn.active:not(.btn) {
-  background: var(--color-ink); color: #fff; border-color: var(--color-ink);
+  background: var(--color-ink); color: var(--color-on-primary); border-color: var(--color-ink);
   justify-content: flex-start; text-align: start;
 }
 .role-shell main.role-main button.role-child-btn:not(.btn) { justify-content: flex-start; }
@@ -1373,4 +1448,144 @@ textarea.role-input { min-height: 88px; resize: vertical; }
   .data-table { min-width: 520px; font-size: 0.78rem; }
   .data-table thead th { padding: 0.55rem 0.6rem; }
   .data-table tbody td { padding: 0.6rem; }
+}
+
+/* Finalization 2026-12-28: selected states, missing utilities, contrast */
+.content-area button.bg-blue-600, .content-area button.bg-blue-700,
+.content-area button.bg-black, .content-area button.bg-emerald-600,
+.content-area button.bg-rose-600 {
+  background: var(--color-ink, #111827); color: var(--color-on-primary); border-color: var(--color-ink, #111827);
+}
+.bg-blue-700 { background: #1d4ed8; } .border-blue-700 { border-color: #1d4ed8; }
+.bg-gray-100 { background: #f3f4f6; } .bg-emerald-50 { background: #ecfdf5; }
+.text-slate-400 { color: #64748b; } .px-4 { padding-left: 1rem; padding-right: 1rem; }
+.mb-1 { margin-bottom: .25rem; } .text-base { font-size: 1rem; }
+.items-start { align-items: flex-start; } .inline-block { display: inline-block; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relative { position: relative; } .absolute { position: absolute; }
+.z-20 { z-index: 20; } .max-h-64 { max-height: 16rem; }
+.overflow-auto { overflow: auto; } .overflow-y-auto { overflow-y: auto; }
+.shadow-lg { box-shadow: 0 18px 40px rgba(15,23,42,.16); }
+.hover\:bg-gray-50:hover { background: #f9fafb; }
+[dir="rtl"] .rtl-flip { transform: scaleX(-1); }
+@keyframes sfm-spin { to { transform: rotate(360deg); } }
+.spin, .sfm-spinner { animation: sfm-spin .8s linear infinite; }
+:root { --color-primary-light: #eef2ff; --color-bg-subtle: #f8fafc; --color-text-muted: #5b6472; }
+.badge-success { color: #065f46; } .badge-warning { color: #92400e; }
+.badge-error { color: #991b1b; } .badge-info { color: #1e40af; }
+
+/* ---------- Voucher designer: phone layout ----------
+   Desktop keeps the three-column workspace. On phone/tablet the
+   panels stack (preview first, then elements, then inspector),
+   the fixed viewport height is released so the page scrolls, and
+   every toolbar control gets a 44px touch target. */
+@media (max-width: 1023px) {
+  .voucher-designer { height: auto !important; }
+  .voucher-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    flex: none !important;
+  }
+  .voucher-panel-canvas { order: -1; max-height: 70vh; padding: 1rem !important; }
+  .voucher-panel-left, .voucher-panel-right { max-height: none; }
+  .voucher-panel-left > div:last-child,
+  .voucher-panel-right > div:last-child { overflow-y: visible !important; }
+  .voucher-toolbar { padding: 0.9rem 1rem !important; }
+  .voucher-toolbar button, .voucher-toolbar select,
+  .voucher-panel-right button, .voucher-panel-left button {
+    min-height: 44px;
+    /* Phase 3: icon-only toolbar/inspector buttons were 23-35px
+       wide; every control is a real 44px touch target on phone. */
+    min-width: 44px;
+  }
+  .voucher-toolbar .btn { flex: 1 1 auto; }
+  /* Sticky mini-inspector: select-edit loop stays on screen while
+     the canvas/library/inspector scroll beneath it. */
+  .voucher-mini-inspector {
+    position: sticky;
+    bottom: 0.5rem;
+    z-index: 60;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+  }
+  .voucher-mini-label {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--color-text);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .voucher-mini-group { display: flex; gap: 0.35rem; }
+  .voucher-mini-inspector button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 0 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-soft);
+    color: var(--color-text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+/* Mini-inspector is phone/tablet only; desktop keeps the full
+   inspector column unchanged. */
+@media (min-width: 1024px) {
+  .voucher-mini-inspector { display: none !important; }
+}
+@media (max-width: 430px) {
+  .voucher-panel-canvas { padding: 0.75rem !important; }
+  .voucher-toolbar h2 { font-size: 0.98rem !important; }
+}
+
+/* ---------- Student picker dropdown (portalled, fixed) ---------- */
+.student-picker-menu {
+  position: fixed; z-index: 300; overflow-y: auto;
+  background: var(--color-card); color: var(--color-text);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg); padding: 0.35rem;
+}
+.student-picker-option {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%;
+  min-height: 48px; padding: 0.55rem 0.8rem; border-radius: var(--radius-sm);
+  text-align: start; font-size: 0.875rem; cursor: pointer;
+}
+.student-picker-option[aria-selected="true"],
+.student-picker-option:hover { background: var(--color-surface); }
+
+/* ---------- Notification bell skeleton ---------- */
+.notif-skeleton-row {
+  display: flex; gap: 12px; align-items: center; padding: 11px 10px;
+}
+.notif-skeleton-dot {
+  width: 38px; height: 38px; border-radius: 999px; flex-shrink: 0;
+  background: var(--color-surface);
+}
+.notif-skeleton-line {
+  height: 12px; border-radius: 999px; background: var(--color-surface);
+}
+
+/* ---------- Shared premium page helpers (payroll/timetable/transport) ---------- */
+.page-stack { display: flex; flex-direction: column; gap: 1.25rem; }
+.form-grid {
+  display: grid; gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: end;
+}
+.field-label {
+  display: block; font-size: 0.8rem; font-weight: 700;
+  color: var(--color-text-secondary); margin-bottom: 0.35rem;
 }

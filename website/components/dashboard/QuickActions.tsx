@@ -17,7 +17,7 @@ import {
 
 export const QuickActions: React.FC = () => {
   const { canCollectPayment, canManageStudents, isViewer } = useAuth();
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
 
   return (
     <Card>
@@ -28,7 +28,7 @@ export const QuickActions: React.FC = () => {
             <span>{t("quickActions")}</span>
           </div>
         }
-        subtitle="Frequently performed school administration tasks"
+        subtitle={tl("Frequently performed school administration tasks")}
       />
       <CardBody>
         <div style={{ display: "grid", gridTemplateColumns: isViewer ? "repeat(2, 1fr)" : "repeat(2, 1fr)", gap: "0.75rem" }}>
@@ -55,7 +55,7 @@ export const QuickActions: React.FC = () => {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
                 <CreditCard size={16} />
-                <strong style={{ fontSize: "0.85rem" }}>+ Collect Fee</strong>
+                <strong style={{ fontSize: "0.85rem" }}>{tl("+ Collect Fee")}</strong>
               </div>
               <span style={{ fontSize: "0.7rem", opacity: 0.85 }}>{t("recordStudentPayment")}</span>
             </Link>
@@ -84,7 +84,7 @@ export const QuickActions: React.FC = () => {
             >
               <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
                 <UserPlus size={16} />
-                <strong style={{ fontSize: "0.85rem" }}>+ Add Student</strong>
+                <strong style={{ fontSize: "0.85rem" }}>{tl("+ Add Student")}</strong>
               </div>
               <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{t("enrollNewStudent")}</span>
             </Link>

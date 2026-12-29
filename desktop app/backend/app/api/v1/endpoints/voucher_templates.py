@@ -151,6 +151,7 @@ def preview_custom_voucher_pdf(
         db=db,
         template_id=payload.template_id,
         template_override=payload.template_override,
+        lang=payload.lang,
     )
     return CustomVoucherPDFResponse(**res)
 
@@ -173,6 +174,7 @@ def generate_real_custom_voucher_pdf(
         class_name=payload.class_name,
         section=payload.section,
         billing_month=payload.billing_month,
+        lang=payload.lang,
     )
     return CustomVoucherPDFResponse(**res)
 

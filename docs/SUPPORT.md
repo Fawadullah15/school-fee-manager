@@ -39,6 +39,11 @@ stopped" at the start of your message and phone/WhatsApp instead of email
 if a number is listed above. Meanwhile, keep a paper record of collections
 (student, amount, method, time) so they can be entered later.
 
+## Online hosting, backup and exit
+
+See `docs/ONLINE_SAAS_RUNBOOK.md` for provisioning, who pays,
+custom domain, backup honesty and data export on exit.
+
 ## Data safety basics for schools
 
 - Keep Admin accounts few; give Cashier/Viewer roles for daily work.

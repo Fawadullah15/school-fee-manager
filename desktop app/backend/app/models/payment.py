@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 from sqlalchemy import (
     Column,
     Integer,
@@ -9,6 +10,7 @@ from sqlalchemy import (
     Boolean,
     ForeignKey,
     Index,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base, TenantMixin
@@ -19,10 +21,14 @@ class Payment(TenantMixin, Base):
     SQLAlchemy model representing a payment transaction collected from a student/guardian.
     """
     __tablename__ = "payments"
-    __table_args__ = (Index("ix_payments_student_date", "student_id", "payment_date"),)
+    __table_args__ = (
+        Index("ix_payments_student_date", "student_id", "payment_date"),
+        UniqueConstraint("school_id", "receipt_number",
+                         name="uq_payments_school_receipt"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    receipt_number = Column(String(50), unique=True, index=True, nullable=False)  # e.g. "PAY-2026-00001"
+    receipt_number = Column(String(50), index=True, nullable=False)  # e.g. "PAY-2026-00001"
     student_id = Column(
         Integer,
         ForeignKey("students.id", ondelete="RESTRICT"),
@@ -30,7 +36,7 @@ class Payment(TenantMixin, Base):
         index=True,
     )
     payment_date = Column(String(20), nullable=False, index=True)  # ISO Date YYYY-MM-DD
-    amount = Column(Float, nullable=False)                         # Total amount collected in PKR (> 0)
+    amount = Column(Money, nullable=False)                         # Total amount collected in PKR (> 0)
     
     # Method: 'Cash', 'Bank Transfer', 'Online Transfer', 'Cheque', 'Other'
     payment_method = Column(String(30), default="Cash", nullable=False, index=True)
@@ -87,7 +93,7 @@ class PaymentAllocation(TenantMixin, Base):
         nullable=False,
         index=True,
     )
-    allocated_amount = Column(Float, nullable=False)  # Amount allocated to this voucher (> 0)
+    allocated_amount = Column(Money, nullable=False)  # Amount allocated to this voucher (> 0)
 
     created_at = Column(
         DateTime,

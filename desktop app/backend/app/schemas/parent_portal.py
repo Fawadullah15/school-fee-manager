@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 class ParentAccountCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=150)
     phone: str = Field(..., min_length=7, max_length=30)
-    # Optional admin-chosen PIN (4-8 digits); generated when omitted.
-    pin: Optional[str] = Field(None, min_length=4, max_length=8)
+    # Optional admin-chosen PIN (6-12 digits); generated when omitted.
+    pin: Optional[str] = Field(None, min_length=6, max_length=12)
     student_ids: List[int] = Field(default_factory=list)
     # Also link every student in this school whose guardian_phone matches.
     auto_link_by_phone: bool = True
@@ -50,9 +50,10 @@ class ParentAccountResponse(BaseModel):
 
 class ParentLoginRequest(BaseModel):
     phone: str = Field(..., min_length=7, max_length=30)
-    pin: str = Field(..., min_length=4, max_length=8)
+    pin: str = Field(..., min_length=4, max_length=12)  # existing 4-digit PINs still sign in
     # Needed only when the same phone+PIN exists in more than one school.
     school_slug: Optional[str] = Field(None, max_length=80)
+    school_code: Optional[str] = Field(None, max_length=80)
 
 
 class ParentLoginResponse(BaseModel):
@@ -61,6 +62,7 @@ class ParentLoginResponse(BaseModel):
     parent_name: str
     school_id: int
     school_name: str
+    must_change_pin: bool = False
 
 
 class ParentFeeRecord(BaseModel):

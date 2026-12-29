@@ -1,4 +1,6 @@
+"use client";
 import React, { forwardRef } from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -31,7 +33,8 @@ export const normalizeNumericInput = (val: string): string => {
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, helperText, error, leftIcon, rightIcon, className = "", style, id, type, value, onChange, onFocus, onBlur, ...props }, ref) => {
+  ({ label, helperText, error, leftIcon, rightIcon, className = "", style, id, type, value, onChange, onFocus, onBlur, placeholder, ...props }, ref) => {
+    const { language } = useLanguage();
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
     const isNumeric = type === "number" || props.inputMode === "numeric" || props.inputMode === "decimal";
 
@@ -95,7 +98,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               color: "var(--color-text)",
             }}
           >
-            {label}
+            {translateLabel(label, language)}
           </label>
         )}
         <div style={{ position: "relative", display: "flex", alignItems: "center", width: "100%" }}>
@@ -136,6 +139,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               transition: "border-color 0.15s ease, box-shadow 0.15s ease",
               ...style,
             }}
+            placeholder={placeholder ? translateLabel(placeholder, language) : placeholder}
             {...props}
           />
           {rightIcon && (
@@ -152,9 +156,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <p style={{ fontSize: "0.75rem", color: "var(--color-error)", marginTop: "2px" }}>{error}</p>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-error)", marginTop: "2px" }}>{translateLabel(error, language)}</p>
         ) : helperText ? (
-          <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>{helperText}</p>
+          <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>{translateLabel(helperText, language)}</p>
         ) : null}
       </div>
     );

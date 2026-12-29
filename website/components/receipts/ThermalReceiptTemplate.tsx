@@ -1,7 +1,9 @@
 "use client";
+import { useLanguage } from "@/lib/i18n-context";
 
 import React from "react";
 import { PaymentReceiptData } from "@/types/payment";
+import { formatPrintDate } from "@/lib/formatters";
 
 export interface ThermalReceiptTemplateProps {
   receipt: PaymentReceiptData;
@@ -12,13 +14,15 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
   receipt,
   paperWidth = "80mm",
 }) => {
+  const { tl, tlf, dir, language } = useLanguage();
   const is58mm = paperWidth === "58mm";
   const containerWidth = is58mm ? "210px" : "280px";
   const fontSize = is58mm ? "10px" : "12px";
 
   return (
     <div
-      className="thermal-receipt-document"
+      dir={dir}
+      className="thermal-receipt-document print-document"
       style={{
         width: containerWidth,
         margin: "0 auto",
@@ -42,8 +46,7 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
           </div>
         )}
         {receipt.school_phone && (
-          <div style={{ fontSize: is58mm ? "9px" : "10px" }}>
-            Tel: {receipt.school_phone}
+          <div style={{ fontSize: is58mm ? "9px" : "10px" }}>{tl("Tel:")}{' '}<bdi dir="ltr">{receipt.school_phone}</bdi>
           </div>
         )}
       </div>
@@ -53,16 +56,14 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
       <div style={{ borderTop: "1px dashed #000", margin: "6px 0" }} />
 
       {/* Title & Receipt Meta */}
-      <div style={{ textAlign: "center", fontWeight: "bold", textTransform: "uppercase", marginBottom: "4px" }}>
-        PAYMENT RECEIPT
-      </div>
+      <div style={{ textAlign: "center", fontWeight: "bold", textTransform: "uppercase", marginBottom: "4px" }}>{tl("PAYMENT RECEIPT")}</div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span>Receipt:</span>
+        <span>{tl("Receipt:")}</span>
         <span style={{ fontWeight: "bold" }}>{receipt.receipt_number}</span>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span>Date:</span>
-        <span>{receipt.payment_date}</span>
+        <span>{tl("Date:")}</span>
+        <span><bdi>{formatPrintDate(receipt.payment_date, language)}</bdi></span>
       </div>
 
       {/* Divider */}
@@ -70,12 +71,11 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
 
       {/* Student Info */}
       <div style={{ marginBottom: "4px" }}>
-        <div>
-          Student: <strong>{receipt.student_name}</strong>
+        <div>{tl("Student:")}{' '}<strong>{receipt.student_name}</strong>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <span>Adm No: {receipt.student_id_code}</span>
-          <span>Class: {receipt.class_name} {receipt.section && receipt.section !== "—" ? `(${receipt.section})` : ""}</span>
+          <span>{tl("Adm No:")}{' '}{receipt.student_id_code}</span>
+          <span>{tl("Class:")}{' '}{receipt.class_name} {receipt.section && receipt.section !== "—" ? `(${receipt.section})` : ""}</span>
         </div>
       </div>
 
@@ -88,15 +88,15 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
           <div key={idx} style={{ marginBottom: "4px" }}>
             <div style={{ fontWeight: "bold" }}>{a.billing_period}</div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Total Due:</span>
+              <span>{tl("Total Due:")}</span>
               <span>{a.formatted_total_due}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Paid:</span>
+              <span>{tl("Paid:")}</span>
               <span>{a.formatted_allocated_amount}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Voucher Bal:</span>
+              <span>{tl("Voucher Bal:")}</span>
               <span>{a.formatted_voucher_remaining_balance}</span>
             </div>
           </div>
@@ -109,25 +109,25 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
       {/* Totals */}
       {receipt.previous_balance !== undefined && (
         <div style={{ display: "flex", justifyContent: "space-between" }}>
-          <span>Prev Balance:</span>
-          <span>{receipt.formatted_previous_balance || "Rs. 0"}</span>
+          <span>{tl("Prev Balance:")}</span>
+          <span>{receipt.formatted_previous_balance || tl("Rs. 0")}</span>
         </div>
       )}
       <div style={{ fontSize: is58mm ? "11px" : "13px", fontWeight: "bold", display: "flex", justifyContent: "space-between", marginTop: "2px" }}>
-        <span>AMOUNT PAID:</span>
+        <span>{tl("AMOUNT PAID:")}</span>
         <span>{receipt.formatted_amount_paid}</span>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2px" }}>
-        <span>Remaining Bal:</span>
+        <span>{tl("Remaining Bal:")}</span>
         <span style={{ fontWeight: "bold" }}>{receipt.formatted_total_outstanding_remaining}</span>
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2px" }}>
-        <span>Mode:</span>
-        <span>{receipt.payment_method || "Cash"}</span>
+        <span>{tl("Mode:")}</span>
+        <span>{receipt.payment_method || tl("Cash")}</span>
       </div>
       {receipt.reference_number && (
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2px" }}>
-          <span>Slip Ref:</span>
+          <span>{tl("Slip Ref:")}</span>
           <span>{receipt.reference_number}</span>
         </div>
       )}
@@ -143,13 +143,11 @@ export const ThermalReceiptTemplate: React.FC<ThermalReceiptTemplateProps> = ({
       {/* Signature */}
       <div style={{ textAlign: "center", marginTop: "12px" }}>
         <div style={{ borderTop: "1px dotted #000", width: "70%", margin: "0 auto 3px auto" }} />
-        <div style={{ fontSize: is58mm ? "8px" : "9px" }}>Cashier Signature</div>
+        <div style={{ fontSize: is58mm ? "8px" : "9px" }}>{tl("Cashier Signature")}</div>
       </div>
 
       {/* Protected QuantumAi Company Footer */}
-      <div style={{ textAlign: "center", borderTop: "1px dashed #000", marginTop: "8px", paddingTop: "4px", fontSize: is58mm ? "7px" : "8px", fontWeight: "bold" }}>
-        Powered by QuantumAi | +92 314 1976210
-      </div>
+      <div style={{ textAlign: "center", borderTop: "1px dashed #000", marginTop: "8px", paddingTop: "4px", fontSize: is58mm ? "7px" : "8px", fontWeight: "bold" }}>{tl("Powered by QuantumAi | +92 314 1976210")}</div>
     </div>
   );
 };

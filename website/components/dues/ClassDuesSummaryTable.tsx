@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Layers, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ClassDuesSummaryTableProps {
   classes: ClassDuesSummaryItem[];
@@ -19,6 +20,7 @@ export const ClassDuesSummaryTable: React.FC<ClassDuesSummaryTableProps> = ({
   overallOutstanding,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   if (isLoading) {
     return (
       <div
@@ -50,8 +52,8 @@ export const ClassDuesSummaryTable: React.FC<ClassDuesSummaryTableProps> = ({
       >
         <EmptyState
           icon={<Layers size={36} color="var(--color-primary)" />}
-          title="No Class Dues Recorded"
-          description="No classes currently have active student fee records or all student accounts are fully paid."
+          title={tl("No Class Dues Recorded")}
+          description={tl("No classes currently have active student fee records or all student accounts are fully paid.")}
         />
       </div>
     );
@@ -85,28 +87,26 @@ export const ClassDuesSummaryTable: React.FC<ClassDuesSummaryTableProps> = ({
       >
         <div>
           <h2 style={{ fontSize: "1rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-            Class-wise Dues & Collection Performance
-          </h2>
+            {tl("Class-wise Dues & Collection Performance")} </h2>
           <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px", margin: 0 }}>
-            Aggregated institutional charges, collections, and dues distribution across classes
-          </p>
+            {tl("Aggregated institutional charges, collections, and dues distribution across classes")} </p>
         </div>
         <div style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
-          Total Classes: <strong>{classes.length}</strong>
+          {tl("Total Classes:")} <strong>{classes.length}</strong>
         </div>
       </div>
 
       <Table>
         <Thead>
           <Tr>
-            <Th>Class Name</Th>
-            <Th style={{ textAlign: "center" }}>Total Students</Th>
-            <Th style={{ textAlign: "center" }}>Students With Dues</Th>
-            <Th style={{ textAlign: "right" }}>Total Billed</Th>
-            <Th style={{ textAlign: "right" }}>Total Paid</Th>
-            <Th style={{ textAlign: "right" }}>Current (Not Overdue)</Th>
-            <Th style={{ textAlign: "right" }}>Overdue Amount</Th>
-            <Th style={{ textAlign: "right" }}>Total Outstanding</Th>
+            <Th>{tl("Class Name")}</Th>
+            <Th style={{ textAlign: "center" }}>{tl("Total Students")}</Th>
+            <Th style={{ textAlign: "center" }}>{tl("Students With Dues")}</Th>
+            <Th style={{ textAlign: "right" }}>{tl("Total Billed")}</Th>
+            <Th style={{ textAlign: "right" }}>{tl("Total Paid")}</Th>
+            <Th style={{ textAlign: "right" }}>{tl("Current (Not Overdue)")}</Th>
+            <Th style={{ textAlign: "right" }}>{tl("Overdue Amount")}</Th>
+            <Th style={{ textAlign: "right" }}>{tl("Total Outstanding")}</Th>
           </Tr>
         </Thead>
         <Tbody>
@@ -150,14 +150,12 @@ export const ClassDuesSummaryTable: React.FC<ClassDuesSummaryTableProps> = ({
 
           {/* Reconciled Totals Footer */}
           <Tr style={{ backgroundColor: "#F8FAFC", fontWeight: 700, borderTop: "2px solid var(--color-border)" }}>
-            <Td style={{ fontWeight: 800 }}>Institutional Total</Td>
+            <Td style={{ fontWeight: 800 }}>{tl("Institutional Total")}</Td>
             <Td style={{ textAlign: "center" }}>{totalStudents}</Td>
             <Td style={{ textAlign: "center" }}>{totalStudentsWithDues}</Td>
-            <Td style={{ textAlign: "right" }}>
-              Rs. {totalBilled.toLocaleString("en-PK")}
+            <Td style={{ textAlign: "right" }}>{tl("Rs.")}{' '}{totalBilled.toLocaleString("en-PK")}
             </Td>
-            <Td style={{ textAlign: "right", color: "#16A34A" }}>
-              Rs. {totalPaid.toLocaleString("en-PK")}
+            <Td style={{ textAlign: "right", color: "#16A34A" }}>{tl("Rs.")}{' '}{totalPaid.toLocaleString("en-PK")}
             </Td>
             <Td style={{ textAlign: "right" }}>—</Td>
             <Td style={{ textAlign: "right" }}>—</Td>

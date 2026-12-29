@@ -172,6 +172,7 @@ def create_account(db: Session, admin, payload) -> ParentAccountResponse:
         name=payload.name.strip(),
         phone=phone,
         pin_hash=hash_pin(pin),
+        must_change_pin=True,
         is_active=True,
     )
     db.add(parent)
@@ -212,6 +213,7 @@ def reset_pin(db: Session, account_id: int) -> ParentAccountResponse:
     parent = _get_account_or_404(db, account_id)
     pin = _generate_pin()
     parent.pin_hash = hash_pin(pin)
+    parent.must_change_pin = True
     parent.failed_attempts = 0
     parent.locked_until = None
     db.commit()
@@ -233,10 +235,11 @@ def parent_login(db: Session, payload) -> dict:
     candidates = (
         db.query(ParentAccount).filter(ParentAccount.phone == phone).all()
     )
-    if payload.school_slug:
+    slug = payload.school_slug or getattr(payload, 'school_code', None)
+    if slug:
         school = (
             db.query(School)
-            .filter(School.slug == payload.school_slug.strip().lower())
+            .filter(School.slug == slug.strip().lower())
             .first()
         )
         candidates = [
@@ -320,6 +323,7 @@ def parent_login(db: Session, payload) -> dict:
         "parent_name": parent.name,
         "school_id": parent.school_id,
         "school_name": school.name if school else "School",
+        "must_change_pin": bool(getattr(parent, "must_change_pin", False)),
     }
 
 

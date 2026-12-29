@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Expense } from "@/types/expense";
 import { formatDate, sanitizeText } from "@/lib/formatters";
 import { Receipt, Calendar, CreditCard, User, Tag, Edit2 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ExpenseDetailModalProps {
   expense: Expense | null;
@@ -23,6 +24,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
   onEdit,
   canManage,
 }) => {
+  const { tl } = useLanguage();
   if (!expense) return null;
 
   return (
@@ -32,7 +34,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Receipt size={18} color="var(--color-primary)" />
-          <span>Expense Details #{expense.id}</span>
+          <span>{tl("Expense Details #")}{expense.id}</span>
         </div>
       }
       maxWidth="540px"
@@ -58,14 +60,14 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
               <Badge variant="neutral">{sanitizeText(expense.category_name)}</Badge>
               {expense.academic_year_name && (
                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                  Session: <strong>{expense.academic_year_name}</strong>
+                  {tl("Session:")} <strong>{expense.academic_year_name}</strong>
                 </span>
               )}
             </div>
           </div>
 
           <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>Expense Amount</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("Expense Amount")}</div>
             <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#DC2626" }}>
               {expense.formatted_amount}
             </div>
@@ -82,22 +84,22 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
           }}
         >
           <div style={{ padding: "0.75rem 0.85rem", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
-            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>Date:</span>
+            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>{tl("Date:")}</span>
             <strong style={{ color: "var(--color-text)" }}>{formatDate(expense.expense_date)}</strong>
           </div>
 
           <div style={{ padding: "0.75rem 0.85rem", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
-            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>Payment Method:</span>
+            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>{tl("Payment Method:")}</span>
             <strong style={{ color: "var(--color-text)" }}>{sanitizeText(expense.payment_method)}</strong>
           </div>
 
           <div style={{ padding: "0.75rem 0.85rem", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
-            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>Vendor / Payee:</span>
+            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>{tl("Vendor / Payee:")}</span>
             <strong style={{ color: "var(--color-text)" }}>{sanitizeText(expense.vendor) || "—"}</strong>
           </div>
 
           <div style={{ padding: "0.75rem 0.85rem", backgroundColor: "#FFFFFF", borderRadius: "var(--radius-sm)", border: "1px solid var(--color-border)" }}>
-            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>Ref / Invoice #:</span>
+            <span style={{ color: "var(--color-text-muted)", display: "block", marginBottom: "2px" }}>{tl("Ref / Invoice #:")}</span>
             <strong style={{ color: "var(--color-text)", fontFamily: "monospace" }}>
               {sanitizeText(expense.reference_number) || "—"}
             </strong>
@@ -115,8 +117,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
             }}
           >
             <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text-secondary)", display: "block", marginBottom: "0.25rem" }}>
-              Notes / Description:
-            </span>
+              {tl("Notes / Description:")} </span>
             <p style={{ margin: 0, fontSize: "0.8125rem", color: "var(--color-text)", whiteSpace: "pre-wrap" }}>
               {sanitizeText(expense.description)}
             </p>
@@ -126,7 +127,7 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: "0.5rem" }}>
           <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-            {expense.created_by_name && <span>Recorded by: {expense.created_by_name} • </span>}
+            {expense.created_by_name && <span>{tl("Recorded by:")} {expense.created_by_name} • </span>}
             {expense.created_at && <span>{formatDate(expense.created_at.split("T")[0])}</span>}
           </div>
 
@@ -141,12 +142,10 @@ export const ExpenseDetailModal: React.FC<ExpenseDetailModalProps> = ({
                   onEdit(expense);
                 }}
               >
-                Edit
-              </Button>
+                {tl("Edit")} </Button>
             )}
             <Button variant="outline" size="sm" onClick={onClose}>
-              Close
-            </Button>
+              {tl("Close")} </Button>
           </div>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
 } from "@/types/fee_structure";
 import { formatCurrency } from "@/lib/formatters";
 import { AlertCircle, Tag, Calculator } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface ConcessionModalProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
   preselectedStudentId,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   const [formData, setFormData] = useState<StudentConcessionFormData>(DEFAULT_CONCESSION);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -83,13 +85,13 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
-    if (!formData.student_id) newErrors.student_id = "Please select a student.";
-    if (!formData.fee_head_id) newErrors.fee_head_id = "Please select a fee head.";
-    if (Number(formData.value) <= 0) newErrors.value = "Concession value must be greater than zero.";
+    if (!formData.student_id) newErrors.student_id = tl("Please select a student.");
+    if (!formData.fee_head_id) newErrors.fee_head_id = tl("Please select a fee head.");
+    if (Number(formData.value) <= 0) newErrors.value = tl("Concession value must be greater than zero.");
     if (formData.concession_type === "Percentage" && Number(formData.value) > 100) {
-      newErrors.value = "Percentage discount cannot exceed 100%.";
+      newErrors.value = tl("Percentage discount cannot exceed 100%.");
     }
-    if (!formData.effective_from) newErrors.effective_from = "Effective start date is required.";
+    if (!formData.effective_from) newErrors.effective_from = tl("Effective start date is required.");
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -109,7 +111,7 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
       });
       onClose();
     } catch (err: any) {
-      setServerError(err?.message || "Failed to grant student concession.");
+      setServerError(err?.message || tl("Failed to grant student concession."));
     }
   };
 
@@ -123,21 +125,19 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
       title={
         <div>
           <div style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            {isEditing ? "Edit Concession Rule" : "Grant Student Fee Concession"}
+            {isEditing ? tl("Edit Concession Rule") : tl("Grant Student Fee Concession")}
           </div>
           <div style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--color-text-secondary)", marginTop: "2px" }}>
-            Attach a customized scholarship, sibling discount, or financial relief rule.
-          </div>
+            {tl("Attach a customized scholarship, sibling discount, or financial relief rule.")} </div>
         </div>
       }
       maxWidth="560px"
       footer={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.75rem", width: "100%" }}>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button variant="primary" onClick={handleSubmit} isLoading={isLoading}>
-            {isEditing ? "Save Changes" : "Grant Concession"}
+            {isEditing ? tl("Save Changes") : tl("Grant Concession")}
           </Button>
         </div>
       }
@@ -165,7 +165,7 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
 
         {/* Student Selector */}
         <Select
-          label="Select Student"
+          label={tl("Select Student")}
           value={String(formData.student_id)}
           onChange={(e) => handleChange("student_id", Number(e.target.value))}
           options={students.map((s) => ({
@@ -178,12 +178,12 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
 
         {/* Fee Head Selector */}
         <Select
-          label="Applicable Fee Head"
+          label={tl("Applicable Fee Head")}
           value={String(formData.fee_head_id)}
           onChange={(e) => handleChange("fee_head_id", Number(e.target.value))}
           options={feeHeads.map((h) => ({
             value: String(h.id),
-            label: `${h.name} (${h.fee_type}) - Standard ${h.formatted_default_amount}`,
+            label: tlf("{0} ({1}) - Standard {2}", h.name, h.fee_type, h.formatted_default_amount),
           }))}
           error={errors.fee_head_id}
           required
@@ -192,17 +192,17 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
         {/* Concession Type & Value */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
           <Select
-            label="Concession Type"
+            label={tl("Concession Type")}
             value={formData.concession_type}
             onChange={(e) => handleChange("concession_type", e.target.value as ConcessionType)}
             options={[
-              { value: "Percentage", label: "Percentage (%)" },
-              { value: "Fixed Amount", label: "Fixed Amount (PKR)" },
+              { value: "Percentage", label: tl("Percentage (%)") },
+              { value: "Fixed Amount", label: tl("Fixed Amount (PKR)") },
             ]}
           />
 
           <Input
-            label={formData.concession_type === "Percentage" ? "Discount Percentage (%)" : "Discount Amount (PKR)"}
+            label={formData.concession_type === "Percentage" ? tl("Discount Percentage (%)") : tl("Discount Amount (PKR)")}
             type="number"
             min={1}
             max={formData.concession_type === "Percentage" ? 100 : undefined}
@@ -217,7 +217,7 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
         {/* Dates */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
           <Input
-            label="Effective From"
+            label={tl("Effective From")}
             type="date"
             value={formData.effective_from}
             onChange={(e) => handleChange("effective_from", e.target.value)}
@@ -226,18 +226,18 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
           />
 
           <Input
-            label="Effective To (Optional)"
+            label={tl("Effective To (Optional)")}
             type="date"
             value={formData.effective_to || ""}
             onChange={(e) => handleChange("effective_to", e.target.value)}
-            helperText="Leave blank for ongoing concession"
+            helperText={tl("Leave blank for ongoing concession")}
           />
         </div>
 
         {/* Reason */}
         <Input
-          label="Reason / Justification"
-          placeholder="e.g. Sibling concession approved by principal"
+          label={tl("Reason / Justification")}
+          placeholder={tl("e.g. Sibling concession approved by principal")}
           value={formData.reason || ""}
           onChange={(e) => handleChange("reason", e.target.value)}
         />
@@ -258,9 +258,9 @@ export const ConcessionModal: React.FC<ConcessionModalProps> = ({
         >
           <Tag size={15} color="var(--color-primary)" />
           <span>
-            <strong>Concession Preview:</strong> Student {selectedStudent?.full_name || "selected student"} will receive a{" "}
-            <strong>{formData.concession_type === "Percentage" ? `${formData.value}%` : formatCurrency(formData.value)}</strong> discount on{" "}
-            {selectedHead?.name || "the selected fee head"}.
+            <strong>{tl("Concession Preview:")}</strong>  {tl("Student")} {selectedStudent?.full_name || tl("selected student")}{' '}{tl("will receive a")}{" "}
+            <strong>{formData.concession_type === "Percentage" ? `${formData.value}%` : formatCurrency(formData.value)}</strong>{' '}{tl("discount on")}{" "}
+            {selectedHead?.name || tl("the selected fee head")}.
           </span>
         </div>
 

@@ -36,6 +36,7 @@ from backend.app.schemas.payment import (
     BulkReceiptsRequest,
     BulkReceiptPDFResponse,
 )
+from backend.app.services import pdf_i18n
 from backend.app.services.payment_service import payment_service
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,7 @@ class ReceiptPDFService:
                 template=template,
                 student_records=receipt_records,
                 output_path=file_path,
+                lang=getattr(request, "lang", "en"),
             )
 
             download_url = f"/api/v1/payments/bulk-receipts/download-pdf/{file_id}"
@@ -246,6 +248,11 @@ class ReceiptPDFService:
             alignment=1,
         )
 
+        lang = getattr(request, "lang", "en")
+
+        def P(text, style):
+            return pdf_i18n.paragraph(text, style, lang)
+
         story = []
 
         for idx, rec in enumerate(bulk_data.receipts):
@@ -276,13 +283,13 @@ class ReceiptPDFService:
             if rec.school_email:
                 contact_parts.append(f"Email: {rec.school_email}")
             if contact_parts:
-                school_info_paras.append(Paragraph(" • ".join(contact_parts), school_sub_style))
+                school_info_paras.append(P(" • ".join(contact_parts), school_sub_style))
 
             right_header_paras = [
-                Paragraph("<b>PAYMENT RECEIPT</b>", ParagraphStyle("HdrBadge", fontName="Helvetica-Bold", fontSize=11, leading=13, alignment=2, textColor=colors.HexColor("#0F172A"))),
+                P("PAYMENT RECEIPT", ParagraphStyle("HdrBadge", fontName="Helvetica-Bold", fontSize=11, leading=13, alignment=2, textColor=colors.HexColor("#0F172A"))),
                 Spacer(1, 4),
-                Paragraph(f"Receipt #: <b>{rec.receipt_number}</b>", ParagraphStyle("RcptNum", fontName="Helvetica", fontSize=9, leading=12, alignment=2, textColor=colors.HexColor("#0F172A"))),
-                Paragraph(f"Date: <b>{rec.payment_date}</b>", ParagraphStyle("RcptDt", fontName="Helvetica", fontSize=8, leading=11, alignment=2, textColor=colors.HexColor("#64748B"))),
+                P(f"Receipt #: {rec.receipt_number}", ParagraphStyle("RcptNum", fontName="Helvetica", fontSize=9, leading=12, alignment=2, textColor=colors.HexColor("#0F172A"))),
+                P(f"Date: {rec.payment_date}", ParagraphStyle("RcptDt", fontName="Helvetica", fontSize=8, leading=11, alignment=2, textColor=colors.HexColor("#64748B"))),
             ]
 
             if logo_elem:
@@ -310,20 +317,20 @@ class ReceiptPDFService:
 
             meta_data = [
                 [
-                    Paragraph("STUDENT INFORMATION", meta_label_style),
-                    Paragraph("PAYMENT DETAILS", meta_label_style),
+                    P("STUDENT INFORMATION", meta_label_style),
+                    P("PAYMENT DETAILS", meta_label_style),
                 ],
                 [
-                    Paragraph(f"Student: <b>{rec.student_name}</b>", meta_val_style),
-                    Paragraph(f"Payment Mode: <b>{rec.payment_method}</b>", meta_val_style),
+                    P(f"Student: {rec.student_name}", meta_val_style),
+                    P(f"Payment Mode: {rec.payment_method}", meta_val_style),
                 ],
                 [
-                    Paragraph(f"Roll / ID: <b>{rec.student_id_code}</b> • Class: <b>{class_sec_str}</b>", meta_val_style),
-                    Paragraph(f"Ref / Slip #: <b>{rec.reference_number or '—'}</b>", meta_val_style),
+                    P(f"Roll / ID: {rec.student_id_code} • Class: {class_sec_str}", meta_val_style),
+                    P(f"Ref / Slip #: {rec.reference_number or '—'}", meta_val_style),
                 ],
                 [
-                    Paragraph(f"Father's Name: {rec.father_name}", meta_val_style),
-                    Paragraph(f"Contact: {rec.guardian_phone}", meta_val_style),
+                    P(f"Father's Name: {rec.father_name}", meta_val_style),
+                    P(f"Contact: {rec.guardian_phone}", meta_val_style),
                 ],
             ]
             meta_table = Table(meta_data, colWidths=[270, 250])
@@ -341,12 +348,12 @@ class ReceiptPDFService:
 
             # 3. Itemized Voucher Allocations Table
             alloc_header = [
-                Paragraph("Fee Period", table_header_style),
-                Paragraph("Current Fee", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
-                Paragraph("Prior Arrears", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
-                Paragraph("Total Due", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
-                Paragraph("Amount Paid", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
-                Paragraph("Remaining Bal", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
+                P("Fee Period", table_header_style),
+                P("Current Fee", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
+                P("Prior Arrears", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
+                P("Total Due", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
+                P("Amount Paid", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
+                P("Remaining Bal", ParagraphStyle("ThR", parent=table_header_style, alignment=2)),
             ]
             alloc_rows = [alloc_header]
 
@@ -376,9 +383,9 @@ class ReceiptPDFService:
             # 4. Financial Summary Card
             summary_data = [
                 [
-                    Paragraph("<b>PREVIOUS BALANCE</b>", meta_label_style),
-                    Paragraph("<b>TOTAL AMOUNT RECEIVED</b>", ParagraphStyle("RcptPaidLbl", parent=meta_label_style, alignment=1)),
-                    Paragraph("<b>REMAINING BALANCE</b>", ParagraphStyle("RcptRemLbl", parent=meta_label_style, alignment=2)),
+                    P("PREVIOUS BALANCE", meta_label_style),
+                    P("TOTAL AMOUNT RECEIVED", ParagraphStyle("RcptPaidLbl", parent=meta_label_style, alignment=1)),
+                    P("REMAINING BALANCE", ParagraphStyle("RcptRemLbl", parent=meta_label_style, alignment=2)),
                 ],
                 [
                     Paragraph(f"<font size=12><b>{rec.formatted_previous_balance}</b></font>", ParagraphStyle("PrevAmt", fontName="Helvetica-Bold", fontSize=12, leading=14, textColor=colors.HexColor("#0F172A"))),
@@ -401,8 +408,10 @@ class ReceiptPDFService:
             # 5. Signatures and Notice
             sig_data = [
                 [
-                    Paragraph(f"<b>Notice:</b> {rec.receipt_footer}", footer_notice_style),
-                    Paragraph("__________________________<br/><b>Authorized Signature</b><br/><font size=7 color='#64748B'>Accounts Department</font>", ParagraphStyle("SigBlk", fontName="Helvetica", fontSize=8, leading=11, alignment=1)),
+                    P(f"Notice: {rec.receipt_footer}", footer_notice_style),
+                    [Paragraph("__________________________", ParagraphStyle("SigLine", fontName="Helvetica", fontSize=8, leading=11, alignment=1)),
+                     P("Authorized Signature", ParagraphStyle("SigBlk", fontName="Helvetica", fontSize=8, leading=11, alignment=1)),
+                     P("Accounts Department", ParagraphStyle("SigDept", fontName="Helvetica", fontSize=7, leading=10, alignment=1, textColor=colors.HexColor("#64748B")))],
                 ]
             ]
             sig_table = Table(sig_data, colWidths=[330, 190])

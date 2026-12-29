@@ -9,9 +9,12 @@ class SchoolClass(TenantMixin, Base):
     Model representing a school class/grade (e.g. Nursery, Grade-1, Class 8, O-Levels).
     """
     __tablename__ = "school_classes"
+    # Per-school unique: a second school may also have "Grade 1".
+    __table_args__ = (UniqueConstraint(
+        "school_id", "name", name="uq_school_classes_school_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    name = Column(String(100), unique=True, index=True, nullable=False)
+    name = Column(String(100), index=True, nullable=False)
     description = Column(String(255), nullable=True)
     display_order = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
@@ -76,9 +79,11 @@ class AcademicYear(TenantMixin, Base):
     Only one academic year should be flagged as is_current=True at a given time.
     """
     __tablename__ = "academic_years"
+    __table_args__ = (UniqueConstraint(
+        "school_id", "name", name="uq_academic_years_school_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    name = Column(String(50), unique=True, index=True, nullable=False)
+    name = Column(String(50), index=True, nullable=False)
     start_date = Column(Date, nullable=True)
     end_date = Column(Date, nullable=True)
     is_current = Column(Boolean, default=False, nullable=False, index=True)

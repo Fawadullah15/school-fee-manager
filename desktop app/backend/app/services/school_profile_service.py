@@ -22,11 +22,14 @@ SECURITY_KEY = "security_settings"
 
 def _profile_key(db):
     """Per-school profile/branding key; legacy row = default school."""
-    from backend.app.db.tenancy import active_tenant
-    tenant = active_tenant(db)
-    if tenant is None or int(tenant) == 1:
-        return PROFILE_KEY
-    return f"{PROFILE_KEY}:{int(tenant)}"
+    from backend.app.db.tenancy import scoped_setting_key
+    return scoped_setting_key(db, PROFILE_KEY)
+
+
+def _security_key(db):
+    """Per-school security policy key; legacy row = default school."""
+    from backend.app.db.tenancy import scoped_setting_key
+    return scoped_setting_key(db, SECURITY_KEY)
 
 
 class SchoolProfileService:
@@ -216,10 +219,10 @@ class SchoolProfileService:
     # ==========================================
     @staticmethod
     def get_security_settings(db: Session) -> SecuritySettings:
-        setting = db.query(SystemSetting).filter(SystemSetting.key == SECURITY_KEY).first()
+        setting = db.query(SystemSetting).filter(SystemSetting.key == _security_key(db)).first()
         if not setting or not setting.value:
             default_sec = SecuritySettings()
-            SchoolProfileService._save_setting(db, SECURITY_KEY, default_sec.model_dump())
+            SchoolProfileService._save_setting(db, _security_key(db), default_sec.model_dump())
             return default_sec
 
         try:
@@ -242,7 +245,7 @@ class SchoolProfileService:
             if v is not None:
                 updated_dict[k] = v
 
-        SchoolProfileService._save_setting(db, SECURITY_KEY, updated_dict)
+        SchoolProfileService._save_setting(db, _security_key(db), updated_dict)
 
         audit_service.log_event(
             db=db,

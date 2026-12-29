@@ -26,6 +26,7 @@ import {
   Tag,
   CreditCard,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface FeeCollectionDashboardRef {
   refresh: () => Promise<void>;
@@ -62,6 +63,7 @@ const YEARS = [
 
 export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeCollectionDashboardProps>(
   (props, ref) => {
+  const { tl , tlf } = useLanguage();
     const currentDate = new Date();
     const [selectedYear, setSelectedYear] = useState<number>(2026);
     const [selectedMonth, setSelectedMonth] = useState<number>(currentDate.getMonth() + 1);
@@ -108,8 +110,8 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
         });
         setMetrics(res);
       } catch (err: any) {
-        console.error("Failed to load fee collection metrics:", err);
-        setError(err?.message || "Unable to load fee collection dashboard.");
+        console.error(tl("Failed to load fee collection metrics:"), err);
+        setError(err?.message || tl("Unable to load fee collection dashboard."));
       } finally {
         setIsLoading(false);
       }
@@ -166,10 +168,9 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
             </div>
             <div>
               <h2 style={{ fontSize: "1.15rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-                Fee Collection Dashboard
-              </h2>
+                {tl("Fee Collection Dashboard")} </h2>
               <p style={{ fontSize: "0.8rem", color: "var(--color-text-secondary)", margin: 0 }}>
-                Live financial position, collection rate, and student payment status for <strong>{metrics?.billing_period || "Current Month"}</strong>.
+                {tl("Live financial position, collection rate, and student payment status for")} <strong>{metrics?.billing_period || tl("Current Month")}</strong>.
               </p>
             </div>
           </div>
@@ -200,7 +201,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
                 options={[
-                  { value: "All", label: "All Classes" },
+                  { value: "All", label: tl("All Classes") },
                   ...classList.map((c) => ({ value: c, label: c })),
                 ]}
               />
@@ -213,8 +214,8 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                   value={selectedSection}
                   onChange={(e) => setSelectedSection(e.target.value)}
                   options={[
-                    { value: "All", label: "All Sec" },
-                    ...sectionList.map((s) => ({ value: s, label: `Sec ${s}` })),
+                    { value: "All", label: tl("All Sec") },
+                    ...sectionList.map((s) => ({ value: s, label: tlf("Sec {0}", s) })),
                   ]}
                 />
               </div>
@@ -227,10 +228,9 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
               icon={<RefreshCw size={14} className={isLoading ? "spin" : ""} />}
               onClick={fetchMetrics}
               disabled={isLoading}
-              title="Refresh Dashboard"
+              title={tl("Refresh Dashboard")}
             >
-              Refresh
-            </Button>
+              {tl("Refresh")} </Button>
           </div>
         </div>
 
@@ -255,10 +255,9 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
               fontSize: "0.85rem",
             }}
           >
-            <span>{error}</span>
+            <span>{tl(String(error ?? ""))}</span>
             <Button variant="secondary" size="sm" onClick={fetchMetrics}>
-              Retry
-            </Button>
+              {tl("Retry")} </Button>
           </div>
         ) : metrics ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -275,8 +274,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                   marginBottom: "0.5rem",
                 }}
               >
-                Financial Summary
-              </div>
+                {tl("Financial Summary")} </div>
 
               <div
                 style={{
@@ -300,16 +298,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                      EXPECTED FEES
-                    </span>
+                      {tl("EXPECTED FEES")} </span>
                     <ArrowUpRight size={13} color="var(--color-text-secondary)" />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#1E293B", marginTop: "0.2rem" }}>
                     {metrics.formatted_expected_fees}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "0.1rem" }}>
-                    {metrics.total_vouchers} vouchers billed
-                  </div>
+                    {metrics.total_vouchers}  {tl("vouchers billed")} </div>
                 </div>
 
                 {/* 2. Collected */}
@@ -327,16 +323,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#166534" }}>
-                      COLLECTED
-                    </span>
+                      {tl("COLLECTED")} </span>
                     <ArrowUpRight size={13} color="#166534" />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#15803D", marginTop: "0.2rem" }}>
                     {metrics.formatted_collected}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#166534", marginTop: "0.1rem" }}>
-                    Received this month
-                  </div>
+                    {tl("Received this month")} </div>
                 </div>
 
                 {/* 3. Remaining */}
@@ -354,16 +348,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: metrics.remaining > 0 ? "#991B1B" : "var(--color-text-secondary)" }}>
-                      REMAINING
-                    </span>
+                      {tl("REMAINING")} </span>
                     <ArrowUpRight size={13} color={metrics.remaining > 0 ? "#991B1B" : "var(--color-text-secondary)"} />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: metrics.remaining > 0 ? "#DC2626" : "#1E293B", marginTop: "0.2rem" }}>
                     {metrics.formatted_remaining}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: metrics.remaining > 0 ? "#991B1B" : "var(--color-text-secondary)", marginTop: "0.1rem" }}>
-                    Outstanding balance
-                  </div>
+                    {tl("Outstanding balance")} </div>
                 </div>
 
                 {/* 4. Penalties */}
@@ -381,16 +373,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#92400E" }}>
-                      PENALTIES
-                    </span>
+                      {tl("PENALTIES")} </span>
                     <ArrowUpRight size={13} color="#92400E" />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#D97706", marginTop: "0.2rem" }}>
                     {metrics.formatted_penalties}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#92400E", marginTop: "0.1rem" }}>
-                    Late fees charged
-                  </div>
+                    {tl("Late fees charged")} </div>
                 </div>
 
                 {/* 5. Concessions */}
@@ -408,16 +398,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#166534" }}>
-                      CONCESSIONS
-                    </span>
+                      {tl("CONCESSIONS")} </span>
                     <ArrowUpRight size={13} color="#166534" />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#16A34A", marginTop: "0.2rem" }}>
                     {metrics.formatted_concessions}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#166534", marginTop: "0.1rem" }}>
-                    Discounts applied
-                  </div>
+                    {tl("Discounts applied")} </div>
                 </div>
 
                 {/* 6. Expenses */}
@@ -435,16 +423,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#9D174D" }}>
-                      EXPENSES
-                    </span>
+                      {tl("EXPENSES")} </span>
                     <ArrowUpRight size={13} color="#9D174D" />
                   </div>
                   <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#DB2777", marginTop: "0.2rem" }}>
                     {metrics.formatted_expenses}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#9D174D", marginTop: "0.1rem" }}>
-                    Operational costs
-                  </div>
+                    {tl("Operational costs")} </div>
                 </div>
 
                 {/* 7. Net Revenue */}
@@ -458,8 +444,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: metrics.net_revenue >= 0 ? "#1E40AF" : "#991B1B" }}>
-                      NET REVENUE
-                    </span>
+                      {tl("NET REVENUE")} </span>
                     {metrics.net_revenue >= 0 ? (
                       <TrendingUp size={14} color="#1D4ED8" />
                     ) : (
@@ -470,8 +455,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                     {metrics.formatted_net_revenue}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: metrics.net_revenue >= 0 ? "#1E40AF" : "#991B1B", marginTop: "0.1rem" }}>
-                    Collected − Expenses
-                  </div>
+                    {tl("Collected − Expenses")} </div>
                 </div>
               </div>
             </div>
@@ -488,8 +472,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                   marginBottom: "0.5rem",
                 }}
               >
-                Student Payment Status
-              </div>
+                {tl("Student Payment Status")} </div>
 
               <div
                 style={{
@@ -513,16 +496,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "var(--color-text-secondary)" }}>
-                      TOTAL STUDENTS
-                    </span>
+                      {tl("TOTAL STUDENTS")} </span>
                     <Users size={14} color="var(--color-text-secondary)" />
                   </div>
                   <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "var(--color-text)", marginTop: "0.2rem" }}>
                     {metrics.total_students}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "0.1rem" }}>
-                    {metrics.total_vouchers} vouchers generated
-                  </div>
+                    {metrics.total_vouchers}  {tl("vouchers generated")} </div>
                 </div>
 
                 {/* Paid */}
@@ -540,8 +521,7 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#166534" }}>
-                      PAID
-                    </span>
+                      {tl("PAID")} </span>
                     <CheckCircle2 size={14} color="#166534" />
                   </div>
                   <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#15803D", marginTop: "0.2rem" }}>
@@ -549,8 +529,8 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#166534", marginTop: "0.1rem" }}>
                     {metrics.total_vouchers > 0
-                      ? `${Math.round((metrics.paid_students / metrics.total_vouchers) * 100)}% completed`
-                      : "0% completed"}
+                      ? tlf("{0}% completed", Math.round((metrics.paid_students / metrics.total_vouchers) * 100))
+                      : tl("0% completed")}
                   </div>
                 </div>
 
@@ -569,16 +549,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: "#92400E" }}>
-                      PARTIALLY PAID
-                    </span>
+                      {tl("PARTIALLY PAID")} </span>
                     <Clock size={14} color="#92400E" />
                   </div>
                   <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#D97706", marginTop: "0.2rem" }}>
                     {metrics.partially_paid_students}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: "#92400E", marginTop: "0.1rem" }}>
-                    Partial balances pending
-                  </div>
+                    {tl("Partial balances pending")} </div>
                 </div>
 
                 {/* Unpaid */}
@@ -596,16 +574,14 @@ export const FeeCollectionDashboard = forwardRef<FeeCollectionDashboardRef, FeeC
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ fontSize: "0.72rem", fontWeight: 600, color: metrics.unpaid_students > 0 ? "#991B1B" : "var(--color-text-secondary)" }}>
-                      UNPAID
-                    </span>
+                      {tl("UNPAID")} </span>
                     <AlertTriangle size={14} color={metrics.unpaid_students > 0 ? "#991B1B" : "var(--color-text-secondary)"} />
                   </div>
                   <div style={{ fontSize: "1.3rem", fontWeight: 800, color: metrics.unpaid_students > 0 ? "#DC2626" : "var(--color-text)", marginTop: "0.2rem" }}>
                     {metrics.unpaid_students}
                   </div>
                   <div style={{ fontSize: "0.7rem", color: metrics.unpaid_students > 0 ? "#991B1B" : "var(--color-text-secondary)", marginTop: "0.1rem" }}>
-                    Zero payment recorded
-                  </div>
+                    {tl("Zero payment recorded")} </div>
                 </div>
               </div>
             </div>

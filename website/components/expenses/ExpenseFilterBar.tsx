@@ -5,6 +5,7 @@ import { Search, RotateCcw, Calendar, Filter } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ExpenseCategory } from "@/types/expense";
 import { AcademicYear } from "@/types/academic";
+import { useLanguage } from "@/lib/i18n-context";
 
 export type DatePreset = "all" | "today" | "this_month" | "last_month" | "this_year" | "custom";
 
@@ -47,6 +48,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
   academicYears,
   onReset,
 }) => {
+  const { tl } = useLanguage();
   const isFiltered =
     Boolean(search) ||
     categoryId !== "all" ||
@@ -92,7 +94,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
           />
           <input
             type="text"
-            placeholder="Search title, vendor, ref #..."
+            placeholder={tl("Search title, vendor, ref #...")}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             style={{
@@ -122,7 +124,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
               color: "var(--color-text)",
             }}
           >
-            <option value="all">All Categories</option>
+            <option value="all">{tl("All Categories")}</option>
             {categories.map((c) => (
               <option key={c.id} value={String(c.id)}>
                 {c.name}
@@ -146,12 +148,12 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
               color: "var(--color-text)",
             }}
           >
-            <option value="All">All Payment Methods</option>
-            <option value="Cash">Cash</option>
-            <option value="Bank Transfer">Bank Transfer</option>
-            <option value="Cheque">Cheque</option>
-            <option value="Online">Online</option>
-            <option value="Other">Other</option>
+            <option value="All">{tl("All Payment Methods")}</option>
+            <option value="Cash">{tl("Cash")}</option>
+            <option value="Bank Transfer">{tl("Bank Transfer")}</option>
+            <option value="Cheque">{tl("Cheque")}</option>
+            <option value="Online">{tl("Online")}</option>
+            <option value="Other">{tl("Other")}</option>
           </select>
         </div>
 
@@ -170,10 +172,10 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
               color: "var(--color-text)",
             }}
           >
-            <option value="all">All Academic Years</option>
+            <option value="all">{tl("All Academic Years")}</option>
             {academicYears.map((y) => (
               <option key={y.id} value={String(y.id)}>
-                {y.name} {y.is_current ? "(Current Session)" : ""}
+                {y.name} {y.is_current ? tl("(Current Session)") : ""}
               </option>
             ))}
           </select>
@@ -195,14 +197,13 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
         {/* Date Presets Buttons */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text-secondary)", marginRight: "0.25rem" }}>
-            Period:
-          </span>
+            {tl("Period:")} </span>
           {[
-            { key: "this_month", label: "This Month" },
-            { key: "last_month", label: "Last Month" },
-            { key: "this_year", label: "This Year" },
-            { key: "all", label: "All Time" },
-            { key: "custom", label: "Custom Range" },
+            { key: "this_month", label: tl("This Month") },
+            { key: "last_month", label: tl("Last Month") },
+            { key: "this_year", label: tl("This Year") },
+            { key: "all", label: tl("All Time") },
+            { key: "custom", label: tl("Custom Range") },
           ].map((item) => {
             const isActive = datePreset === item.key;
             return (
@@ -223,7 +224,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
                   transition: "all 0.15s ease",
                 }}
               >
-                {item.label}
+                {tl(item.label)}
               </button>
             );
           })}
@@ -232,7 +233,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
         {/* Custom Date Range Inputs (when Custom Range selected) */}
         {datePreset === "custom" && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>From:</span>
+            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("From:")}</span>
             <input
               type="date"
               value={customStartDate}
@@ -246,7 +247,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
                 color: "var(--color-text)",
               }}
             />
-            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>To:</span>
+            <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("To:")}</span>
             <input
               type="date"
               value={customEndDate}
@@ -272,8 +273,7 @@ export const ExpenseFilterBar: React.FC<ExpenseFilterBarProps> = ({
             onClick={onReset}
             style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}
           >
-            Reset Filters
-          </Button>
+            {tl("Reset Filters")} </Button>
         )}
       </div>
     </div>

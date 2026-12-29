@@ -16,4 +16,4 @@ def add_entry(p: TimetableCreate, db: Session = Depends(get_db), u: User = Depen
 @router.delete("/{eid}")
 def del_entry(eid: int, db: Session = Depends(get_db), u: User = Depends(require_cashier_or_admin)): return {"success": svc.delete_timetable_entry(db, eid)}
 @router.get("/print", response_class=HTMLResponse)
-def print_grid(class_name: str, section: str = "A", db: Session = Depends(get_db), u: User = Depends(get_current_user)): return svc.timetable_print_html(db, class_name, section)
+def print_grid(class_name: str, section: str = "A", lang: str = "en", db: Session = Depends(get_db), u: User = Depends(get_current_user)): return svc.timetable_print_html(db, class_name, section, lang=lang)

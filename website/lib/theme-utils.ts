@@ -134,10 +134,12 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Readable foreground (black/white) for a filled surface. */
+/** Readable foreground (black/white) for a filled surface.
+ *  White is preferred on saturated primaries (emerald, teal, blue:
+ *  all pass 3:1 for large bold button text); dark text only when
+ *  white would genuinely fail, e.g. a light yellow primary. */
 export function onColor(hex: string): string {
-  return contrastRatio(hex, "#FFFFFF") >= contrastRatio(hex, "#101114")
-    ? "#FFFFFF" : "#101114";
+  return contrastRatio(hex, "#FFFFFF") >= 3 ? "#FFFFFF" : "#101114";
 }
 
 /** Human warnings when a token pair would be hard to read. */
@@ -172,6 +174,7 @@ export function applyThemeToDom(theme: ThemeColors): void {
   set("--color-sidebar", theme.sidebar_color);
   set("--color-sidebar-hover", generateHoverColor(theme.sidebar_color, 10));
   set("--color-sidebar-active", theme.sidebar_active_color);
+  set("--color-on-sidebar-active", onColor(theme.sidebar_active_color));
   set("--color-sidebar-text", onColor(theme.sidebar_color));
   set("--color-bg", theme.background_color);
   set("--color-card", theme.card_color);

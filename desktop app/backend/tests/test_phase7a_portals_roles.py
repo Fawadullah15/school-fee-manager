@@ -142,6 +142,20 @@ def _login(client, kind, username, pin):
     return client.post(f"{P}/{kind}/login", json={"username": username, "pin": pin})
 
 
+def _login_changed(client, kind, username, pin):
+    """Issued PINs force a first-login change (Phase 2): do it for real
+    and return the fresh token."""
+    r = _login(client, kind, username, pin)
+    assert r.status_code == 200, r.text
+    assert r.json()["must_change_pin"] is True
+    r = client.post(f"{P}/{kind}/change-pin",
+                    headers=_th(r.json()["access_token"]),
+                    json={"current_pin": pin, "new_pin": "112233",
+                          "confirm_pin": "112233"})
+    assert r.status_code == 200, r.text
+    return r.json()["access_token"]
+
+
 def test_teacher_credential_scope_homework_attendance(client, world, db):
     cred = _gen(client, world, "staff", world["teacher_id"])
     assert cred["pin"] and cred["login_path"] == "/teacher"
@@ -156,10 +170,9 @@ def test_teacher_credential_scope_homework_attendance(client, world, db):
                     json={"kind": "staff", "target_id": world["teacher_id"]})
     assert r.status_code == 403
 
-    r = _login(client, "teacher", cred["username"], cred["pin"])
-    assert r.status_code == 200, r.text
-    th = _th(r.json()["access_token"])
-    world["teacher_token"] = r.json()["access_token"]
+    world["teacher_token"] = _login_changed(
+        client, "teacher", cred["username"], cred["pin"])
+    th = _th(world["teacher_token"])
     classes = client.get(f"{P}/teacher/classes", headers=th).json()
     assert [(c["class_name"], c["section"]) for c in classes] == [("Class 5", "A")]
     assert classes[0]["student_count"] >= 2 and "timetable" in classes[0]["sources"]
@@ -213,15 +226,14 @@ def test_teacher_credential_scope_homework_attendance(client, world, db):
         "class_name": "Class 9", "section": "A", "subject": "Math",
         "description": "Nope", "homework_date": "2026-12-21"})
     assert r.status_code == 403
-    world["teacher_cred"] = cred
+    world["teacher_cred"] = {**cred, "pin": "112233"}  # changed at first login
 
 
 def test_student_portal_own_data_only(client, world):
     cred = _gen(client, world, "student", world["student_id"])
-    r = _login(client, "student", cred["username"], cred["pin"])
-    assert r.status_code == 200, r.text
-    sh = _th(r.json()["access_token"])
-    world["student_token"] = r.json()["access_token"]
+    world["student_token"] = _login_changed(
+        client, "student", cred["username"], cred["pin"])
+    sh = _th(world["student_token"])
     me = client.get(f"{P}/student/me", headers=sh).json()
     assert me["student_id"] == world["student_id"] and me["fee_balance"] == 3000
     fees = client.get(f"{P}/student/fees", headers=sh).json()

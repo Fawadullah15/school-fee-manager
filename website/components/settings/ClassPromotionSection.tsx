@@ -30,8 +30,10 @@ import {
   RotateCcw,
   Check,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export function ClassPromotionSection() {
+  const { tl , tlf } = useLanguage();
   const { canManageStudents } = useAuth();
   const { success, warning, error, info } = useToast();
 
@@ -87,7 +89,7 @@ export function ClassPromotionSection() {
         setTargetYearId(nextYear.id);
       }
     } catch (err: any) {
-      console.error("Failed to load school academic metadata:", err);
+      console.error(tl("Failed to load school academic metadata:"), err);
     } finally {
       setIsLoadingMetadata(false);
     }
@@ -120,7 +122,7 @@ export function ClassPromotionSection() {
         const eligible = list.filter((s) => !s.is_already_promoted).map((s) => s.id);
         setSelectedStudentIds(eligible.length > 0 ? eligible : list.map((s) => s.id));
       } catch (err: any) {
-        console.error("Failed to fetch students for class enrollment:", err);
+        console.error(tl("Failed to fetch students for class enrollment:"), err);
         setStudents([]);
         setSelectedStudentIds([]);
       } finally {
@@ -177,7 +179,7 @@ export function ClassPromotionSection() {
   const handleCreateYear = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newYearName.trim()) {
-      warning("Session Name Required", "Please enter an Academic Year name (e.g. 2026-27).");
+      warning(tl("Session Name Required"), tl("Please enter an Academic Year name (e.g. 2026-27)."));
       return;
     }
     setIsSubmittingYear(true);
@@ -187,7 +189,7 @@ export function ClassPromotionSection() {
         description: newYearDescription.trim() || undefined,
         is_current: newYearIsCurrent,
       });
-      success("Academic Year Created", `Academic Year '${created.name}' has been created.`);
+      success(tl("Academic Year Created"), tlf("Academic Year '{0}' has been created.", created.name));
       setIsAddYearModalOpen(false);
       setNewYearName("");
       setNewYearDescription("");
@@ -197,7 +199,7 @@ export function ClassPromotionSection() {
       setAcademicYears(refreshedYears);
       setTargetYearId(created.id);
     } catch (err: any) {
-      error("Failed to Create Year", err.message || "Could not save Academic Year.");
+      error(tl("Failed to Create Year"), err.message || tl("Could not save Academic Year."));
     } finally {
       setIsSubmittingYear(false);
     }
@@ -206,11 +208,11 @@ export function ClassPromotionSection() {
   const handleSetCurrentYear = async (yearId: number) => {
     try {
       const updated = await setCurrentAcademicYear(yearId);
-      success("Current Session Updated", `'${updated.name}' is now the active academic session.`);
+      success(tl("Current Session Updated"), tlf("'{0}' is now the active academic session.", updated.name));
       const refreshedYears = await getAcademicYears();
       setAcademicYears(refreshedYears);
     } catch (err: any) {
-      error("Update Failed", err.message || "Could not update active session.");
+      error(tl("Update Failed"), err.message || tl("Could not update active session."));
     }
   };
 
@@ -232,19 +234,19 @@ export function ClassPromotionSection() {
 
   const handleOpenConfirm = () => {
     if (!sourceClass) {
-      warning("Select Source Class", "Please select the current source class.");
+      warning(tl("Select Source Class"), tl("Please select the current source class."));
       return;
     }
     if (!targetClass) {
-      warning("Select Destination Class", "Please select the destination class to promote students to.");
+      warning(tl("Select Destination Class"), tl("Please select the destination class to promote students to."));
       return;
     }
     if (isSameSessionAndClass && promotionAction !== "repeat") {
-      warning("Invalid Destination", "Source and destination class cannot be identical within the same academic year.");
+      warning(tl("Invalid Destination"), tl("Source and destination class cannot be identical within the same academic year."));
       return;
     }
     if (selectedStudentIds.length === 0) {
-      warning("No Students Selected", "Please select at least one student to promote.");
+      warning(tl("No Students Selected"), tl("Please select at least one student to promote."));
       return;
     }
     setIsConfirmOpen(true);
@@ -264,11 +266,11 @@ export function ClassPromotionSection() {
         action: promotionAction,
       });
 
-      success("Promotion Complete", res.message || `Promoted ${res.promoted_count} students.`);
+      success(tl("Promotion Complete"), res.message || tlf("Promoted {0} students.", res.promoted_count));
       setIsConfirmOpen(false);
       await loadSourceStudents(sourceClass, sourceSection, sourceYearId, targetYearId);
     } catch (err: any) {
-      error("Promotion Failed", err.message || "Failed to process promotion.");
+      error(tl("Promotion Failed"), err.message || tl("Failed to process promotion."));
     } finally {
       setIsPromoting(false);
     }
@@ -322,12 +324,10 @@ export function ClassPromotionSection() {
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <GraduationCap size={18} color="var(--color-primary)" />
             <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0, color: "var(--color-text)" }}>
-              Academic Years & Class Promotion
-            </h3>
+              {tl("Academic Years & Class Promotion")} </h3>
           </div>
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", marginBottom: 0 }}>
-            Manage academic sessions and student enrollment history. All historical vouchers, payments, dues, and sibling relationships remain permanently intact.
-          </p>
+            {tl("Manage academic sessions and student enrollment history. All historical vouchers, payments, dues, and sibling relationships remain permanently intact.")} </p>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -345,7 +345,7 @@ export function ClassPromotionSection() {
                 fontWeight: 700,
               }}
             >
-              <CheckCircle2 size={13} /> Active Session: {currentActiveYear.name}
+              <CheckCircle2 size={13} />  {tl("Active Session:")} {currentActiveYear.name}
             </span>
           )}
 
@@ -355,8 +355,7 @@ export function ClassPromotionSection() {
             icon={<Plus size={14} />}
             onClick={() => setIsAddYearModalOpen(true)}
           >
-            New Academic Year
-          </Button>
+            {tl("New Academic Year")} </Button>
         </div>
       </div>
 
@@ -379,13 +378,13 @@ export function ClassPromotionSection() {
           {/* 1. Source Session & Class */}
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-              1. Current / Source Session & Class <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("1. Current / Source Session & Class")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               {/* Year select */}
               <div>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>Academic Year</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>{tl("Academic Year")}</span>
                 <select
                   value={sourceYearId || ""}
                   onChange={(e) => handleSourceYearChange(Number(e.target.value))}
@@ -402,7 +401,7 @@ export function ClassPromotionSection() {
                 >
                   {academicYears.map((y) => (
                     <option key={y.id} value={y.id}>
-                      {y.name} {y.is_current ? "(Current Active Session)" : ""}
+                      {y.name} {y.is_current ? tl("(Current Active Session)") : ""}
                     </option>
                   ))}
                 </select>
@@ -410,7 +409,7 @@ export function ClassPromotionSection() {
 
               {/* Class & Section select */}
               <div>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>Class & Section</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>{tl("Class & Section")}</span>
                 <div style={{ display: "grid", gridTemplateColumns: sourceSections.length > 0 ? "1.5fr 1fr" : "1fr", gap: "0.5rem" }}>
                   <select
                     value={sourceClass}
@@ -426,7 +425,7 @@ export function ClassPromotionSection() {
                       fontWeight: 600,
                     }}
                   >
-                    <option value="">-- Select Class --</option>
+                    <option value="">{tl("-- Select Class --")}</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name}
@@ -448,10 +447,10 @@ export function ClassPromotionSection() {
                         color: "var(--color-text)",
                       }}
                     >
-                      <option value="">All Sections</option>
+                      <option value="">{tl("All Sections")}</option>
                       {sourceSections.map((s) => (
                         <option key={s.id} value={s.name}>
-                          Sec: {s.name}
+                          {tl("Sec:")} {s.name}
                         </option>
                       ))}
                     </select>
@@ -503,8 +502,7 @@ export function ClassPromotionSection() {
                   cursor: "pointer",
                 }}
               >
-                Promote
-              </button>
+                {tl("Promote")} </button>
               <button
                 type="button"
                 onClick={() => setPromotionAction("repeat")}
@@ -520,21 +518,20 @@ export function ClassPromotionSection() {
                   cursor: "pointer",
                 }}
               >
-                Repeat
-              </button>
+                {tl("Repeat")} </button>
             </div>
           </div>
 
           {/* 2. Target Destination Session & Class */}
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, textTransform: "uppercase", color: "var(--color-text)", marginBottom: "0.5rem" }}>
-              2. Promote To Destination <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("2. Promote To Destination")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               {/* Year select */}
               <div>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>Academic Year</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>{tl("Academic Year")}</span>
                 <select
                   value={targetYearId || ""}
                   onChange={(e) => handleTargetYearChange(Number(e.target.value))}
@@ -551,7 +548,7 @@ export function ClassPromotionSection() {
                 >
                   {academicYears.map((y) => (
                     <option key={y.id} value={y.id}>
-                      {y.name} {y.is_current ? "(Current Active Session)" : ""}
+                      {y.name} {y.is_current ? tl("(Current Active Session)") : ""}
                     </option>
                   ))}
                 </select>
@@ -559,7 +556,7 @@ export function ClassPromotionSection() {
 
               {/* Class & Section select */}
               <div>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>Class & Section</span>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "2px", display: "block" }}>{tl("Class & Section")}</span>
                 <div style={{ display: "grid", gridTemplateColumns: targetSections.length > 0 ? "1.5fr 1fr" : "1fr", gap: "0.5rem" }}>
                   <select
                     value={targetClass}
@@ -575,7 +572,7 @@ export function ClassPromotionSection() {
                       fontWeight: 600,
                     }}
                   >
-                    <option value="">-- Select Destination Class --</option>
+                    <option value="">{tl("-- Select Destination Class --")}</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name}
@@ -597,10 +594,10 @@ export function ClassPromotionSection() {
                         color: "var(--color-text)",
                       }}
                     >
-                      <option value="">None / General</option>
+                      <option value="">{tl("None / General")}</option>
                       {targetSections.map((s) => (
                         <option key={s.id} value={s.name}>
-                          Sec: {s.name}
+                          {tl("Sec:")} {s.name}
                         </option>
                       ))}
                     </select>
@@ -627,7 +624,7 @@ export function ClassPromotionSection() {
             }}
           >
             <AlertCircle size={15} />
-            <span>Destination session and class cannot be identical to source unless action is set to 'Repeat'.</span>
+            <span>{tl("Destination session and class cannot be identical to source unless action is set to 'Repeat'.")}</span>
           </div>
         )}
 
@@ -643,11 +640,9 @@ export function ClassPromotionSection() {
           >
             <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--color-text)" }}>
               {sourceClass ? (
-                <span>
-                  Students enrolled in <strong>{sourceDisplayName}</strong> ({students.length} Total)
-                </span>
+                <span>{tl("Students enrolled in")}{' '}<strong>{sourceDisplayName}</strong> ({students.length}{' '}{tl("Total)")}</span>
               ) : (
-                <span style={{ color: "var(--color-text-secondary)" }}>Select a source class to view enrolled students</span>
+                <span style={{ color: "var(--color-text-secondary)" }}>{tl("Select a source class to view enrolled students")}</span>
               )}
             </div>
 
@@ -659,7 +654,7 @@ export function ClassPromotionSection() {
                 onClick={handleToggleSelectAll}
                 style={{ fontSize: "0.75rem", color: "var(--color-primary)", fontWeight: 600 }}
               >
-                {selectedStudentIds.length === students.length ? "Deselect All" : "Select All"}
+                {selectedStudentIds.length === students.length ? tl("Deselect All") : tl("Select All")}
               </Button>
             )}
           </div>
@@ -676,8 +671,7 @@ export function ClassPromotionSection() {
                 fontSize: "0.875rem",
               }}
             >
-              Please select a current class above to load enrolled students.
-            </div>
+              {tl("Please select a current class above to load enrolled students.")} </div>
           ) : isLoadingStudents ? (
             <div
               style={{
@@ -689,8 +683,7 @@ export function ClassPromotionSection() {
                 color: "var(--color-text-secondary)",
                 fontSize: "0.875rem",
               }}
-            >
-              Loading students in {sourceDisplayName}...
+            >{tl("Loading students in")}{' '}{sourceDisplayName}...
             </div>
           ) : students.length === 0 ? (
             <div
@@ -703,12 +696,10 @@ export function ClassPromotionSection() {
                 color: "var(--color-text-secondary)",
               }}
             >
-              <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--color-text)" }}>
-                No active students currently enrolled in {sourceDisplayName}
+              <div style={{ fontWeight: 600, fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("No active students currently enrolled in")}{' '}{sourceDisplayName}
               </div>
               <p style={{ fontSize: "0.8125rem", marginTop: "0.25rem", marginBottom: 0 }}>
-                Enroll students or choose another source class to promote.
-              </p>
+                {tl("Enroll students or choose another source class to promote.")} </p>
             </div>
           ) : (
             <div
@@ -768,7 +759,7 @@ export function ClassPromotionSection() {
                             </span>
                           </div>
                           <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                            Current: <strong>{sanitizeText(s.class_name)}{s.section ? `-${sanitizeText(s.section)}` : ""}</strong> • Father: {sanitizeText(s.father_name) || "—"} • Phone: {sanitizeText(s.guardian_phone) || "—"}
+                            {tl("Current:")} <strong>{sanitizeText(s.class_name)}{s.section ? `-${sanitizeText(s.section)}` : ""}</strong>  {tl("• Father:")} {sanitizeText(s.father_name) || "—"}  {tl("• Phone:")} {sanitizeText(s.guardian_phone) || "—"}
                           </div>
                         </div>
                       </div>
@@ -787,9 +778,9 @@ export function ClassPromotionSection() {
                               fontSize: "0.75rem",
                               fontWeight: 700,
                             }}
-                            title={`Already enrolled in ${s.target_enrollment_class}`}
+                            title={tlf("Already enrolled in {0}", s.target_enrollment_class)}
                           >
-                            <Check size={12} /> In {targetYearObj?.name || "Target"}: {s.target_enrollment_class}
+                            <Check size={12} />{' '}{tl("In")}{' '}{targetYearObj?.name || tl("Target")}: {s.target_enrollment_class}
                           </span>
                         ) : isSelected ? (
                           <span
@@ -805,7 +796,7 @@ export function ClassPromotionSection() {
                               fontWeight: 700,
                             }}
                           >
-                            <CheckCircle2 size={12} /> {promotionAction === "repeat" ? "Will Repeat" : "Will Promote"}
+                            <CheckCircle2 size={12} /> {promotionAction === "repeat" ? tl("Will Repeat") : tl("Will Promote")}
                           </span>
                         ) : (
                           <span
@@ -818,7 +809,7 @@ export function ClassPromotionSection() {
                               fontWeight: 500,
                             }}
                           >
-                            Keep in {sourceDisplayName}
+                            {tl("Keep in")} {sourceDisplayName}
                           </span>
                         )}
                       </div>
@@ -844,11 +835,10 @@ export function ClassPromotionSection() {
         >
           <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
             {isPromotionValid ? (
-              <span>
-                Ready to {promotionAction === "repeat" ? "repeat" : "promote"} <strong>{selectedStudentIds.length}</strong> student{selectedStudentIds.length === 1 ? "" : "s"} from <strong>{sourceDisplayName}</strong> into <strong>{targetDisplayName}</strong>.
+              <span>{tl("Ready to")}{' '}{promotionAction === "repeat" ? tl("repeat") : tl("promote")} <strong>{selectedStudentIds.length}</strong>  {tl("student")}{selectedStudentIds.length === 1 ? "" : "s"}  {tl("from")} <strong>{sourceDisplayName}</strong>{' '}{tl("into")}{' '}<strong>{targetDisplayName}</strong>.
               </span>
             ) : (
-              <span>Select source session/class, destination session/class, and at least one student.</span>
+              <span>{tl("Select source session/class, destination session/class, and at least one student.")}</span>
             )}
           </div>
 
@@ -860,7 +850,7 @@ export function ClassPromotionSection() {
             isLoading={isPromoting}
             onClick={handleOpenConfirm}
           >
-            {promotionAction === "repeat" ? "Process Repeat" : "Promote Selected Students"} ({selectedStudentIds.length})
+            {promotionAction === "repeat" ? tl("Process Repeat") : tl("Promote Selected Students")} ({selectedStudentIds.length})
           </Button>
         </div>
       </div>
@@ -870,10 +860,10 @@ export function ClassPromotionSection() {
         isOpen={isConfirmOpen}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={handleExecutePromotion}
-        title={`Confirm Academic ${promotionAction === "repeat" ? "Repetition" : "Promotion"}`}
-        message={`Are you sure you want to ${promotionAction === "repeat" ? "record class repetition for" : "promote"} ${selectedStudentIds.length} student(s) from '${sourceDisplayName}' to '${targetDisplayName}'? A new academic year enrollment record will be created for each student. All historical fee vouchers, payments, dues, and sibling relationships remain permanently intact.`}
-        confirmLabel={`Yes, ${promotionAction === "repeat" ? "Repeat" : "Promote"} ${selectedStudentIds.length} Student(s)`}
-        cancelLabel="Cancel"
+        title={tlf("Confirm Academic {0}", promotionAction === "repeat" ? "Repetition" : "Promotion")}
+        message={tlf("Are you sure you want to {0} {1} student(s) from '{2}' to '{3}'? A new academic year enrollment record will be created for each student. All historical fee vouchers, payments, dues, and sibling relationships remain permanently intact.", promotionAction === "repeat" ? "record class repetition for" : "promote", selectedStudentIds.length, sourceDisplayName, targetDisplayName)}
+        confirmLabel={tlf("Yes, {0} {1} Student(s)", promotionAction === "repeat" ? "Repeat" : "Promote", selectedStudentIds.length)}
+        cancelLabel={tl("Cancel")}
         variant="primary"
         isLoading={isPromoting}
       />
@@ -885,18 +875,18 @@ export function ClassPromotionSection() {
         title={
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Calendar size={18} color="var(--color-primary)" />
-            <span>Create New Academic Year</span>
+            <span>{tl("Create New Academic Year")}</span>
           </div>
         }
       >
         <form onSubmit={handleCreateYear} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.25rem" }}>
-              Academic Year Name <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("Academic Year Name")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             <Input
               type="text"
-              placeholder="e.g. 2026-27 or 2027-28"
+              placeholder={tl("e.g. 2026-27 or 2027-28")}
               value={newYearName}
               onChange={(e) => setNewYearName(e.target.value)}
               required
@@ -905,11 +895,10 @@ export function ClassPromotionSection() {
 
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.25rem" }}>
-              Description / Notes (Optional)
-            </label>
+              {tl("Description / Notes (Optional)")} </label>
             <Input
               type="text"
-              placeholder="e.g. Academic Session 2026-2027"
+              placeholder={tl("e.g. Academic Session 2026-2027")}
               value={newYearDescription}
               onChange={(e) => setNewYearDescription(e.target.value)}
             />
@@ -924,8 +913,7 @@ export function ClassPromotionSection() {
               style={{ cursor: "pointer", width: "16px", height: "16px" }}
             />
             <label htmlFor="setAsCurrentYearCheck" style={{ fontSize: "0.8125rem", color: "var(--color-text)", cursor: "pointer" }}>
-              Set as the Current Active Academic Year immediately
-            </label>
+              {tl("Set as the Current Active Academic Year immediately")} </label>
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
@@ -935,16 +923,14 @@ export function ClassPromotionSection() {
               size="sm"
               onClick={() => setIsAddYearModalOpen(false)}
             >
-              Cancel
-            </Button>
+              {tl("Cancel")} </Button>
             <Button
               type="submit"
               variant="primary"
               size="sm"
               isLoading={isSubmittingYear}
             >
-              Create Academic Year
-            </Button>
+              {tl("Create Academic Year")} </Button>
           </div>
         </form>
       </Modal>

@@ -10,6 +10,8 @@ class HealthResponse(BaseModel):
     version: str = Field(..., description="Application semantic version")
     build_id: Optional[str] = Field(None, description="Unique production package build identifier")
     database_connected: bool = Field(..., description="Database connection health check status")
+    migrations_ok: bool = Field(True, description="False when the startup Alembic migration failed; status is then degraded")
+    migration_error: Optional[str] = Field(None, description="Generic migration failure note (detail stays in server logs)")
     timestamp: datetime = Field(..., description="Current server UTC timestamp")
     environment: str = Field(..., description="Operating environment (development, production)")
 

@@ -58,6 +58,29 @@ def public_school_page(slug: str, db: Session = Depends(get_db)):
     return svc.public_school_page(db, slug)
 
 
+@public_router.get("/schools/{slug}/branding",
+                   summary="Public school branding for chooser/login theme")
+def public_school_branding(slug: str, db: Session = Depends(get_db)):
+    """Name, logo and theme only, for an active school named by slug.
+
+    Lets the role chooser/login show the school's own theme on a first
+    visit (Phase 2). No student, fee or contact data is exposed; an
+    unknown or inactive slug 404s the same way.
+    """
+    from backend.app.models.school import School
+    school = db.query(School).filter(School.slug == slug).first()
+    if school is None or not school.is_active:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail="School not found.")
+    return {
+        "school": {"name": school.name, "slug": school.slug,
+                   "logo_url": school.logo_url,
+                   "primary_color": school.primary_color},
+        "theme": svc.get_theme(db, school.id),
+    }
+
+
 @public_router.post("/schools/{slug}/admissions", status_code=status.HTTP_201_CREATED,
                     summary="Submit an online admission application")
 def public_submit_admission(slug: str, payload: AdmissionPublicSubmit,
@@ -70,8 +93,26 @@ def public_submit_admission(slug: str, payload: AdmissionPublicSubmit,
 # --- Customization: theme / report layout / modules / custom fields -------
 
 @customization_router.get("/theme", response_model=ThemeResponse)
-def get_theme(user: User = Depends(get_current_active_user),
-              db: Session = Depends(get_db)):
+def get_theme(request: Request, db: Session = Depends(get_db)):
+    """School theme for every shell (Phase 2).
+
+    Staff tokens resolve through the normal staff dependency (tenant
+    context included). Teacher/student/parent portal tokens may read
+    only their own school's theme, taken from the signed school_id
+    claim, so portals follow the school theme end to end. Writes
+    still require a school Administrator (PUT below).
+    """
+    from backend.app.core.auth_deps import get_current_user as _staff
+    from backend.app.core.security import decode_access_token
+    auth = request.headers.get("authorization", "")
+    token = auth[7:] if auth.lower().startswith("bearer ") else ""
+    payload = decode_access_token(token) if token else None
+    if payload and payload.get("typ") in ("teacher", "student", "parent"):
+        sid = payload.get("school_id")
+        if sid:
+            return svc.get_theme(db, int(sid))
+    user = _staff(request=request, token=token or None,
+                  x_school_id=request.headers.get("x-school-id"), db=db)
     return svc.get_theme(db, _sid(db, user))
 
 
@@ -253,10 +294,11 @@ def convert_admission(admission_id: int, payload: AdmissionConvert,
 
 @admissions_router.get("/{admission_id}/letter.pdf",
                        summary="Admission offer letter PDF (approved only)")
-def admission_letter(admission_id: int,
+def admission_letter(admission_id: int, lang: str = "en",
                      user: User = Depends(get_current_active_user),
                      db: Session = Depends(get_db)):
-    pdf = svc.admission_letter_pdf(db, _sid(db, user), admission_id)
+    pdf = svc.admission_letter_pdf(db, _sid(db, user), admission_id,
+                                   lang=lang)
     return Response(content=pdf, media_type="application/pdf", headers={
         "Content-Disposition":
             f'inline; filename="admission-letter-{admission_id}.pdf"'})

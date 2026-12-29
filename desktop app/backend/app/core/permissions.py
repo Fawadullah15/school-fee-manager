@@ -274,6 +274,7 @@ _EXEMPT_EXACT = {
     "/api/v1/school-profile",      # GET shell branding (write checked below)
     "/api/v1/settings/theme",
     "/api/v1/settings/receipt",
+    "/api/v1/settings/support-contact",  # GET: help contact for every role
 }
 
 
@@ -331,8 +332,10 @@ def required_permission(method: str, path: str) -> Optional[str]:
         # Read-like POSTs handled above; exports are GETs needing reports.
         return f"{module}.view"
     # Read-like POST endpoints (preview/search/run/report generation)
-    if any(seg in path for seg in ("/preview", "/calculate-fit",
-                                   "/prepare-reminder", "/check")):
+    if any(path.endswith(seg) or (seg + "/") in path for seg in
+           ("/preview", "/calculate-fit", "/prepare-reminder", "/check",
+            "/generate-pdf", "/preview-pdf")) or \
+            path == "/api/v1/vouchers/generate":
         return f"{module}.view" if module != "fees" else "fees.view"
     if path.startswith("/api/v1/report-builder/run") or \
             path.startswith("/api/v1/report-builder/export") or \

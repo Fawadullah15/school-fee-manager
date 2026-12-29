@@ -8,7 +8,7 @@
  */
 import React, { useState } from "react";
 import { GraduationCap, Languages, LogOut, MoreHorizontal, X } from "lucide-react";
-import { useLanguage } from "@/lib/i18n-context";
+import { useLanguage, languageToggleLabel } from "@/lib/i18n-context";
 import { roleT } from "@/lib/role-i18n";
 
 export type RoleTab = {
@@ -39,7 +39,7 @@ export function RoleShell({
   demo?: boolean;
   children: React.ReactNode;
 }) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language, toggleLanguage , tl, tlf } = useLanguage();
   const t = roleT(language);
   const [moreOpen, setMoreOpen] = useState(false);
   const primary = tabs.slice(0, 4);
@@ -61,7 +61,7 @@ export function RoleShell({
             <GraduationCap size={22} />
           </span>
           <div style={{ minWidth: 0 }}>
-            <div className="role-brand-name">{schoolName || "School Fee Manager"}</div>
+            <div className="role-brand-name">{schoolName || tl("School Fee Manager")}</div>
             <div className="role-brand-sub">
               {roleLabel}
               {userName ? ` · ${userName}` : ""}
@@ -73,10 +73,10 @@ export function RoleShell({
             type="button"
             className="role-icon-btn"
             onClick={toggleLanguage}
-            aria-label={language === "ur" ? "Switch to English" : "اردو میں دیکھیں"}
+            aria-label={language === "ur" ? tl("Switch to English") : "Switch to Urdu"}
           >
             <Languages size={18} aria-hidden="true" />
-            {language === "ur" ? "English" : "اردو"}
+            {languageToggleLabel(language)}
           </button>
           <button type="button" className="role-icon-btn" onClick={onSignOut} aria-label={t("signOut")}>
             <LogOut size={18} aria-hidden="true" />
@@ -96,7 +96,7 @@ export function RoleShell({
               onClick={() => pick(tab.id)}
             >
               <tab.icon size={20} aria-hidden="true" />
-              {tab.label}
+              {tl(String(tab.label ?? ""))}
               {!!tab.badge && <span className="role-nav-badge">{tab.badge}</span>}
             </button>
           ))}
@@ -116,7 +116,7 @@ export function RoleShell({
             onClick={() => pick(tab.id)}
           >
             <tab.icon size={22} aria-hidden="true" />
-            {tab.label}
+            {tl(String(tab.label ?? ""))}
             {!!tab.badge && <span className="role-bottom-badge">{tab.badge}</span>}
           </button>
         ))}
@@ -150,7 +150,7 @@ export function RoleShell({
                 onClick={() => pick(tab.id)}
               >
                 <tab.icon size={20} aria-hidden="true" />
-                {tab.label}
+                {tl(String(tab.label ?? ""))}
                 {!!tab.badge && <span className="role-nav-badge">{tab.badge}</span>}
               </button>
             ))}
@@ -237,13 +237,14 @@ export function RoleStat({
   label: string;
   onClick?: () => void;
 }) {
+  const { tl, tlf } = useLanguage();
   const inner = (
     <>
       <span className={`icon-badge icon-badge--${tone}`}>
         <Icon size={20} aria-hidden="true" />
       </span>
       <div className="role-stat-value">{value}</div>
-      <div className="role-stat-label">{label}</div>
+      <div className="role-stat-label">{tl(String(label ?? ""))}</div>
     </>
   );
   return onClick ? (
@@ -256,7 +257,7 @@ export function RoleStat({
 }
 
 export function StatusChip({ status }: { status?: string | null }) {
-  const { language } = useLanguage();
+  const { language , tl, tlf } = useLanguage();
   const t = roleT(language);
   const s = (status || "").toLowerCase();
   const map: Record<string, { cls: string; label: string }> = {
@@ -276,7 +277,7 @@ export function StatusChip({ status }: { status?: string | null }) {
     late: { cls: "amber", label: t("late") },
   };
   const hit = map[s] || { cls: "grey", label: status || "—" };
-  return <span className={`role-chip role-chip--${hit.cls}`}>{hit.label}</span>;
+  return <span className={`role-chip role-chip--${hit.cls}`}>{tl(String(hit.label ?? ""))}</span>;
 }
 
 export function RoleLogin({
@@ -300,7 +301,7 @@ export function RoleLogin({
   onSubmit: (e: React.FormEvent) => void;
   children: React.ReactNode;
 }) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language, toggleLanguage , tl, tlf } = useLanguage();
   const t = roleT(language);
   return (
     <div className="role-login-wrap">
@@ -310,7 +311,7 @@ export function RoleLogin({
             <GraduationCap size={22} />
           </span>
           <div>
-            <div className="role-brand-name">School Fee Manager</div>
+            <div className="role-brand-name">{tl("School Fee Manager")}</div>
             <div className="role-brand-sub">{roleLabel}</div>
           </div>
         </div>
@@ -318,10 +319,10 @@ export function RoleLogin({
           type="button"
           className="role-icon-btn"
           onClick={toggleLanguage}
-          aria-label={language === "ur" ? "Switch to English" : "اردو میں دیکھیں"}
+          aria-label={language === "ur" ? tl("Switch to English") : "Switch to Urdu"}
         >
           <Languages size={18} aria-hidden="true" />
-          {language === "ur" ? "English" : "اردو"}
+          {languageToggleLabel(language)}
         </button>
       </header>
       <main className="role-login-main" id="main-content">
@@ -335,7 +336,7 @@ export function RoleLogin({
                 <span className="icon-badge icon-badge--green" style={{ width: 32, height: 32 }}>
                   ✓
                 </span>
-                {f}
+                {tl(String(f ?? ""))}
               </li>
             ))}
           </ul>
@@ -344,7 +345,7 @@ export function RoleLogin({
           <h2 style={{ marginBottom: "1rem" }}>{t("signIn")}</h2>
           {error && (
             <div className="role-alert role-alert--error" role="alert" style={{ marginBottom: "1rem" }}>
-              {error}
+              {tl(String(error ?? ""))}
             </div>
           )}
           {children}

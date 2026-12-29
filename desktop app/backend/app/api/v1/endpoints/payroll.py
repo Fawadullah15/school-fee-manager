@@ -26,4 +26,4 @@ def finalize(rid: int, db: Session = Depends(get_db), u: User = Depends(require_
 @router.put("/payslips/{pid}", response_model=PayslipResponse)
 def edit_payslip(pid: int, p: PayslipUpdate, db: Session = Depends(get_db), u: User = Depends(require_admin)): return svc.update_payslip(db, pid, p)
 @router.get("/payslips/{pid}/print", response_class=HTMLResponse)
-def print_payslip(pid: int, db: Session = Depends(get_db), u: User = Depends(require_cashier_or_admin)): return svc.payslip_print_html(db, pid)
+def print_payslip(pid: int, lang: str = "en", db: Session = Depends(get_db), u: User = Depends(require_cashier_or_admin)): return svc.payslip_print_html(db, pid, lang=lang)

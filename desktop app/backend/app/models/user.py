@@ -5,6 +5,7 @@ from sqlalchemy import (
     String,
     Boolean,
     DateTime,
+    UniqueConstraint,
 )
 from backend.app.db.session import Base, TenantMixin
 
@@ -15,10 +16,17 @@ class User(TenantMixin, Base):
     Supports 3-tier Role-Based Access Control (Administrator, Cashier, Viewer) and PIN authentication.
     """
     __tablename__ = "users"
+    __table_args__ = (
+        # Usernames are unique per school, not platform-wide: a second
+        # school may reuse "admin"/"cashier" (migration 020). Login
+        # disambiguates by PIN match + optional school code.
+        UniqueConstraint("school_id", "username",
+                         name="uq_users_school_username"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     name = Column(String(100), nullable=False)
-    username = Column(String(50), unique=True, nullable=False, index=True)
+    username = Column(String(50), nullable=False, index=True)
     pin_hash = Column(String(255), nullable=False)
     
     # Role: 'Administrator', 'Cashier', 'Viewer'
@@ -48,6 +56,29 @@ class User(TenantMixin, Base):
     # Phase 3: platform super-admin (manages schools). Default False;
     # first claim via POST /schools/bootstrap-super-admin.
     is_super_admin = Column(Boolean, default=False, server_default='0', nullable=False)
+    # Phase 2: set when an admin issues/resets this PIN; the user must
+    # choose their own PIN at first sign-in. Existing users default
+    # False and are never locked out by the upgrade.
+    must_change_pin = Column(Boolean, default=False, server_default='0', nullable=False)
 
     def __repr__(self):
         return f"<User id={self.id} username='{self.username}' role='{self.role}' active={self.is_active}>"
+
+
+class RevokedToken(Base):
+    """Logout denylist: one row per signed-out session token (by jti hash).
+
+    Tokens are stateless HMAC; without this, logout only cleared the
+    browser copy and a copied bearer token stayed valid until expiry.
+    Rows are pruned once the token would have expired anyway.
+    """
+    __tablename__ = "revoked_tokens"
+
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    jti_hash = Column(String(64), unique=True, nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=True)
+    created_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )

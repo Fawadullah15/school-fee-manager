@@ -3,9 +3,10 @@ report builder, backup scheduling, public API keys, help centre.
 
 All tables tenant-scoped (TenantMixin -> school_id); endpoints also filter
 explicitly by active school. Dates are YYYY-MM-DD strings (Phase 4-6 style).
-Money is Float PKR, consistent with the rest of the system.
+Money is Numeric(12,2) PKR (Decimal), consistent with the rest of the system.
 """
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 
 from sqlalchemy import (Boolean, Column, DateTime, Float, ForeignKey, Index,
                         Integer, String, Text)
@@ -36,7 +37,7 @@ class ChartAccount(TenantMixin, _Ts, Base):
                        nullable=True, index=True)
     # Signed balance on the account's normal side (debit-normal for
     # asset/expense, credit-normal for liability/equity/income).
-    opening_balance = Column(Float, nullable=False, default=0.0)
+    opening_balance = Column(Money, nullable=False, default=0)
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
 
@@ -49,7 +50,7 @@ class JournalEntry(TenantMixin, _Ts, Base):
     reference = Column(String(100), nullable=True, index=True)
     description = Column(String(300), nullable=False)
     status = Column(String(20), nullable=False, default="posted", index=True)  # posted|void
-    total_amount = Column(Float, nullable=False, default=0.0)  # = total debits = total credits
+    total_amount = Column(Money, nullable=False, default=0)  # = total debits = total credits
     created_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
@@ -62,8 +63,8 @@ class JournalLine(TenantMixin, Base):
                       nullable=False, index=True)
     account_id = Column(Integer, ForeignKey("chart_accounts.id", ondelete="RESTRICT"),
                         nullable=False, index=True)
-    debit = Column(Float, nullable=False, default=0.0)
-    credit = Column(Float, nullable=False, default=0.0)
+    debit = Column(Money, nullable=False, default=0)
+    credit = Column(Money, nullable=False, default=0)
     memo = Column(String(300), nullable=True)
     created_at = Column(DateTime, default=_now, nullable=False)
 
@@ -149,8 +150,8 @@ class StoreProduct(TenantMixin, _Ts, Base):
     name = Column(String(200), nullable=False, index=True)  # books, uniform, stationery...
     sku = Column(String(64), nullable=True, index=True)
     category = Column(String(100), nullable=True, index=True)
-    price = Column(Float, nullable=False, default=0.0)       # sale price PKR
-    cost_price = Column(Float, nullable=False, default=0.0)
+    price = Column(Money, nullable=False, default=0)       # sale price PKR
+    cost_price = Column(Money, nullable=False, default=0)
     stock_quantity = Column(Integer, nullable=False, default=0)
     # Optional link to Phase 6 inventory: POS sale then also decrements the
     # inventory item and writes a 'sell' movement.
@@ -170,9 +171,9 @@ class StoreSale(TenantMixin, Base):
     payment_method = Column(String(20), nullable=False, default="cash", index=True)
     # cash|easypaisa|jazzcash|bank  (recorded only; no gateway charge)
     payment_reference = Column(String(100), nullable=True)  # Easypaisa txn id etc.
-    total_amount = Column(Float, nullable=False, default=0.0)
-    amount_paid = Column(Float, nullable=False, default=0.0)
-    change_given = Column(Float, nullable=False, default=0.0)
+    total_amount = Column(Money, nullable=False, default=0)
+    amount_paid = Column(Money, nullable=False, default=0)
+    change_given = Column(Money, nullable=False, default=0)
     notes = Column(Text, nullable=True)
     created_by_user_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=_now, nullable=False)
@@ -187,8 +188,8 @@ class StoreSaleItem(TenantMixin, Base):
                         nullable=False, index=True)
     product_name = Column(String(200), nullable=False)  # snapshot
     quantity = Column(Integer, nullable=False)
-    unit_price = Column(Float, nullable=False, default=0.0)
-    line_total = Column(Float, nullable=False, default=0.0)
+    unit_price = Column(Money, nullable=False, default=0)
+    line_total = Column(Money, nullable=False, default=0)
     created_at = Column(DateTime, default=_now, nullable=False)
 
 
@@ -212,7 +213,7 @@ class HostelRoom(TenantMixin, _Ts, Base):
                      nullable=False, index=True)
     room_number = Column(String(30), nullable=False)
     capacity = Column(Integer, nullable=False, default=4)  # beds
-    monthly_fee = Column(Float, nullable=False, default=0.0)
+    monthly_fee = Column(Money, nullable=False, default=0)
     is_active = Column(Boolean, default=True, nullable=False)
 
 
@@ -229,7 +230,7 @@ class HostelAllocation(TenantMixin, _Ts, Base):
     bed_number = Column(String(20), nullable=True)
     allocation_date = Column(String(20), nullable=False)
     checkout_date = Column(String(20), nullable=True)
-    monthly_fee = Column(Float, nullable=False, default=0.0)
+    monthly_fee = Column(Money, nullable=False, default=0)
     status = Column(String(20), nullable=False, default="active", index=True)  # active|checked_out
     notes = Column(Text, nullable=True)
 

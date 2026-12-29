@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 from sqlalchemy import (
     Column,
     Integer,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     Boolean,
     ForeignKey,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 from backend.app.db.session import Base, TenantMixin
@@ -19,15 +21,17 @@ class FeeHead(TenantMixin, Base):
     Admission Fee, Exam Fee, Transport, Computer Fee, Lab Charges).
     """
     __tablename__ = "fee_heads"
+    __table_args__ = (UniqueConstraint(
+        "school_id", "name", name="uq_fee_heads_school_name"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    name = Column(String(100), unique=True, index=True, nullable=False)
+    name = Column(String(100), index=True, nullable=False)
     description = Column(Text, nullable=True)
     
     # Fee Type: 'Recurring' (monthly), 'One-Time' (admission/reg), 'Optional' (transport/activity)
     fee_type = Column(String(30), default="Recurring", nullable=False, index=True)
     
-    default_amount = Column(Float, default=0.0, nullable=False)
+    default_amount = Column(Money, default=0, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     
     created_at = Column(
@@ -123,7 +127,7 @@ class FeeStructureItem(TenantMixin, Base):
         nullable=False,
         index=True,
     )
-    amount = Column(Float, default=0.0, nullable=False)
+    amount = Column(Money, default=0, nullable=False)
 
     created_at = Column(
         DateTime,

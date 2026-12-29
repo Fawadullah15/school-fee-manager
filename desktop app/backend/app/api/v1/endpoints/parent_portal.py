@@ -51,6 +51,7 @@ def parent_me(parent: ParentAccount = Depends(get_current_parent)):
         "name": parent.name,
         "phone": parent.phone,
         "school_id": parent.school_id,
+        "must_change_pin": bool(getattr(parent, "must_change_pin", False)),
     }
 
 

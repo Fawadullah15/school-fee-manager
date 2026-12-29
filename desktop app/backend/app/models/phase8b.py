@@ -4,9 +4,10 @@ bank challan settings, reminder schedule rules/logs.
 
 All tenant-scoped (TenantMixin -> school_id); endpoints also filter
 explicitly by active school. Dates are YYYY-MM-DD strings (Phase 4-7 style).
-Money is Float PKR. No existing table is altered.
+Money is Numeric(12,2) PKR (Decimal). No existing table is altered.
 """
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 
 from sqlalchemy import (Boolean, Column, DateTime, Float, ForeignKey, Index,
                         Integer, String, Text, UniqueConstraint)
@@ -197,7 +198,7 @@ class JobLetter(TenantMixin, _Ts, Base):
     letter_type = Column(String(30), nullable=False, default="appointment")
     # appointment|offer|experience|confirmation
     joining_date = Column(String(20), nullable=True)
-    salary = Column(Float, nullable=True)          # monthly PKR, optional
+    salary = Column(Money, nullable=True)          # monthly PKR, optional
     probation_months = Column(Integer, nullable=True)
     issue_date = Column(String(20), nullable=False)
     reference_number = Column(String(60), nullable=True, index=True)
@@ -255,7 +256,7 @@ class ReminderRule(TenantMixin, _Ts, Base):
     offset_days = Column(Integer, nullable=False, default=3)
     channel = Column(String(20), nullable=False, default="whatsapp")
     send_time = Column(String(10), nullable=True)    # HH:MM, advisory
-    min_balance = Column(Float, nullable=False, default=1.0)
+    min_balance = Column(Money, nullable=False, default=1)
     message_template = Column(Text, nullable=True)   # {student_name} etc.
     is_active = Column(Boolean, default=True, nullable=False, index=True)
 

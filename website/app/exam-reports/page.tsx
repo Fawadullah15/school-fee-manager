@@ -15,6 +15,7 @@ import {
   createSeatPlan, deleteSeatPlan, getExamAttendance, getMeritList,
   getSeatPlans, getTabulation, markExamAttendance,
 } from "@/lib/phase6b-api";
+import { useLanguage } from "@/lib/i18n-context";
 
 const inputCls = "block mt-1 border rounded px-3 py-2 min-h-[44px]";
 const TABS = [
@@ -26,6 +27,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 export default function ExamReportsPage() {
+  const { tl , tlf } = useLanguage();
   const { success, error } = useToast();
   const today = new Date().toISOString().slice(0, 10);
   const [tab, setTab] = useState<TabKey>("seat");
@@ -60,11 +62,11 @@ export default function ExamReportsPage() {
     getAvailableClasses().then((c) => {
       setClasses(c);
       if (c.length) setClassName(c[0]);
-    }).catch(() => error("Could not load classes"));
+    }).catch(() => error(tl("Could not load classes")));
     getExamTerms().then((t) => {
       setTerms(t);
       if (t.length) setTermId(t[0].id);
-    }).catch(() => error("Could not load exam terms"));
+    }).catch(() => error(tl("Could not load exam terms")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,7 +97,7 @@ export default function ExamReportsPage() {
       });
     if (!rooms.length || rooms.some(
       (r) => !r.name || !(r.rows > 0) || !(r.seats_per_row > 0))) {
-      error("Rooms format: one room per line — Room name, rows, seats per row");
+      error(tl("Rooms format: one room per line — Room name, rows, seats per row"));
       return;
     }
     setBusy(true);
@@ -108,27 +110,27 @@ export default function ExamReportsPage() {
         rooms,
       });
       setPlan(created);
-      success(`Seat plan ready for ${created.total_students} student(s)`);
+      success(tlf("Seat plan ready for {0} student(s)", created.total_students));
       loadPlans();
     } catch (err: any) {
-      error(err?.message || "Could not generate seat plan");
+      error(err?.message || tl("Could not generate seat plan"));
     }
     setBusy(false);
   };
 
   const removePlan = async (id: number) => {
-    if (!window.confirm("Delete this seat plan?")) return;
+    if (!window.confirm(tl("Delete this seat plan?"))) return;
     try {
       await deleteSeatPlan(id);
       if (plan?.id === id) setPlan(null);
       loadPlans();
-      success("Seat plan deleted");
-    } catch { error("Could not delete seat plan"); }
+      success(tl("Seat plan deleted"));
+    } catch { error(tl("Could not delete seat plan")); }
   };
 
   const loadExamRoster = async () => {
     if (termId == null || subjectId == null) {
-      error("Choose an exam term and subject first (Exams page)");
+      error(tl("Choose an exam term and subject first (Exams page)"));
       return;
     }
     setBusy(true);
@@ -142,11 +144,11 @@ export default function ExamReportsPage() {
       setExamCounts(data.counts || {});
       const next: Record<number, string> = {};
       (data.students || []).forEach((s: any) => {
-        next[s.id] = s.status || "Present";
+        next[s.id] = s.status || tl("Present");
       });
       setStatusById(next);
     } catch (err: any) {
-      error(err?.message || "Could not load exam attendance");
+      error(err?.message || tl("Could not load exam attendance"));
     }
     setBusy(false);
   };
@@ -160,38 +162,38 @@ export default function ExamReportsPage() {
         class_name: className, section: section.trim() || null,
         exam_date: examDate,
         entries: roster.map((s) => ({
-          student_id: s.id, status: statusById[s.id] || "Present",
+          student_id: s.id, status: statusById[s.id] || tl("Present"),
         })),
       });
       setExamCounts(data.counts || {});
-      success("Exam attendance saved");
+      success(tl("Exam attendance saved"));
     } catch (err: any) {
-      error(err?.message || "Could not save exam attendance");
+      error(err?.message || tl("Could not save exam attendance"));
     }
     setBusy(false);
   };
 
   const loadSheet = async () => {
-    if (termId == null) { error("Choose an exam term first"); return; }
+    if (termId == null) { error(tl("Choose an exam term first")); return; }
     setBusy(true);
     try {
       setSheet(await getTabulation(
         termId, className, section.trim() || undefined));
     } catch (err: any) {
-      error(err?.message || "Could not load tabulation sheet");
+      error(err?.message || tl("Could not load tabulation sheet"));
     }
     setBusy(false);
   };
 
   const loadMerit = async () => {
-    if (termId == null) { error("Choose an exam term first"); return; }
+    if (termId == null) { error(tl("Choose an exam term first")); return; }
     setBusy(true);
     try {
       setMerit(await getMeritList(
         termId, className, section.trim() || undefined,
         meritLimit, passOnly));
     } catch (err: any) {
-      error(err?.message || "Could not load merit list");
+      error(err?.message || tl("Could not load merit list"));
     }
     setBusy(false);
   };
@@ -200,34 +202,28 @@ export default function ExamReportsPage() {
     <AppShell>
       <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
         <div className="print:hidden">
-          <h1 className="text-2xl font-bold">Exam Reports</h1>
-          <p className="text-sm text-gray-500">
-            Seat plans, exam attendance, tabulation sheet and merit list
-            from the marks entered on the Exams page.
-          </p>
+          <h1 className="text-2xl font-bold">{tl("Exam Reports")}</h1>
+          <p className="text-sm text-gray-500">{tl("Seat plans, exam attendance, tabulation sheet and merit list from the marks entered on the Exams page.")}</p>
         </div>
 
         <div className="flex flex-wrap gap-3 items-end print:hidden">
-          <label className="text-sm">Exam term
-            <select className={inputCls} value={termId ?? ""}
+          <label className="text-sm">{tl("Exam term")} <select className={inputCls} value={termId ?? ""}
               onChange={(e) => setTermId(
                 e.target.value ? Number(e.target.value) : null)}>
-              {!terms.length && <option value="">No terms yet</option>}
+              {!terms.length && <option value="">{tl("No terms yet")}</option>}
               {terms.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
           </label>
-          <label className="text-sm">Class
-            <select className={inputCls} value={className}
+          <label className="text-sm">{tl("Class")} <select className={inputCls} value={className}
               onChange={(e) => setClassName(e.target.value)}>
-              {classes.map((c) => <option key={c} value={c}>{c}</option>)}
-              {!classes.length && <option value="">Loading…</option>}
+              {classes.map((c) => <option key={c} value={c}>{tl(String(c ?? ""))}</option>)}
+              {!classes.length && <option value="">{tl("Loading…")}</option>}
             </select>
           </label>
-          <label className="text-sm">Section (optional)
-            <input className={inputCls} value={section}
-              placeholder="Blank = all"
+          <label className="text-sm">{tl("Section (optional)")} <input className={inputCls} value={section}
+              placeholder={tl("Blank = all")}
               onChange={(e) => setSection(e.target.value)} />
           </label>
         </div>
@@ -242,7 +238,7 @@ export default function ExamReportsPage() {
                   ? "bg-blue-700 text-white border-blue-700" : "bg-white")
               }
               onClick={() => setTab(t.key)}>
-              {t.label}
+              {tl(t.label)}
             </button>
           ))}
         </div>
@@ -251,41 +247,34 @@ export default function ExamReportsPage() {
           <section className="space-y-4">
             <div className="border rounded p-4 space-y-3 bg-white print:hidden">
               <label className="text-sm block">
-                Rooms — one per line: Room name, rows, seats per row
-                <textarea className={`${inputCls} w-full`} rows={3}
+                {tl("Rooms — one per line: Room name, rows, seats per row")} <textarea className={`${inputCls} w-full`} rows={3}
                   value={roomsText}
                   onChange={(e) => setRoomsText(e.target.value)} />
               </label>
               <div className="flex flex-wrap gap-3 items-end">
-                <label className="text-sm">Exam date
-                  <input type="date" className={inputCls} value={seatDate}
+                <label className="text-sm">{tl("Exam date")} <input type="date" className={inputCls} value={seatDate}
                     onChange={(e) => setSeatDate(e.target.value)} />
                 </label>
                 <Button onClick={generatePlan} disabled={busy || !className}>
-                  Generate seat plan
-                </Button>
+                  {tl("Generate seat plan")} </Button>
                 {plan && (
                   <Button variant="outline" onClick={() => window.print()}>
-                    Print plan
-                  </Button>
+                    {tl("Print plan")} </Button>
                 )}
               </div>
               {!!plans.length && (
                 <div className="text-sm space-y-1">
-                  <div className="font-semibold">Saved plans</div>
+                  <div className="font-semibold">{tl("Saved plans")}</div>
                   {plans.map((p) => (
                     <div key={p.id}
                       className="flex flex-wrap gap-2 items-center border rounded px-3 py-2">
                       <span>
                         {p.class_name}{p.section ? ` ${p.section}` : ""} ·{" "}
-                        {p.exam_date || "no date"} · {p.total_students}{" "}
-                        students / {p.total_capacity} seats
-                      </span>
+                        {p.exam_date || tl("no date")} · {p.total_students}{" "}{tl("students /")}{' '}{p.total_capacity}  {tl("seats")} </span>
                       <button type="button"
                         className="px-3 py-2 border rounded min-h-[44px] text-red-700"
                         onClick={() => removePlan(p.id)}>
-                        Delete
-                      </button>
+                        {tl("Delete")} </button>
                     </div>
                   ))}
                 </div>
@@ -294,12 +283,10 @@ export default function ExamReportsPage() {
 
             {plan && (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">
-                  Seat plan — {plan.class_name}
+                <h2 className="text-lg font-semibold">{tl("Seat plan —")}{' '}{plan.class_name}
                   {plan.section ? ` ${plan.section}` : ""}
                   {plan.exam_date ? ` · ${plan.exam_date}` : ""} (
-                  {plan.total_students} students)
-                </h2>
+                  {plan.total_students}{' '}{tl("students)")}</h2>
                 {(plan.rooms || []).map((room: any) => (
                   <div key={room.room_name}
                     className="border rounded bg-white overflow-x-auto break-inside-avoid">
@@ -308,15 +295,15 @@ export default function ExamReportsPage() {
                     </h3>
                     <table className="w-full text-sm">
                       <thead><tr className="text-left border-b">
-                        <th className="p-3">Seat</th>
-                        <th className="p-3">Student</th>
-                        <th className="p-3">Admission no.</th>
+                        <th className="p-3">{tl("Seat")}</th>
+                        <th className="p-3">{tl("Student")}</th>
+                        <th className="p-3">{tl("Admission no.")}</th>
                       </tr></thead>
                       <tbody>
                         {room.students.map((s: any) => (
                           <tr key={s.student_id} className="border-b">
                             <td className="p-3 whitespace-nowrap">
-                              Row {s.row_number}, Seat {s.seat_number}
+                              {tl("Row")} {s.row_number}{tl(", Seat")}{' '}{s.seat_number}
                             </td>
                             <td className="p-3">{s.full_name}</td>
                             <td className="p-3">{s.student_code}</td>
@@ -334,43 +321,37 @@ export default function ExamReportsPage() {
         {tab === "attendance" && (
           <section className="space-y-4">
             <div className="flex flex-wrap gap-3 items-end">
-              <label className="text-sm">Subject
-                <select className={inputCls} value={subjectId ?? ""}
+              <label className="text-sm">{tl("Subject")} <select className={inputCls} value={subjectId ?? ""}
                   onChange={(e) => setSubjectId(
                     e.target.value ? Number(e.target.value) : null)}>
                   {!subjects.length && (
-                    <option value="">No subjects for this class/term</option>
+                    <option value="">{tl("No subjects for this class/term")}</option>
                   )}
                   {subjects.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
                 </select>
               </label>
-              <label className="text-sm">Exam date
-                <input type="date" className={inputCls} value={examDate}
+              <label className="text-sm">{tl("Exam date")} <input type="date" className={inputCls} value={examDate}
                   onChange={(e) => setExamDate(e.target.value)} />
               </label>
               <Button variant="outline" onClick={loadExamRoster}
                 disabled={busy}>
-                Load roster
-              </Button>
+                {tl("Load roster")} </Button>
               {!!roster.length && (
                 <Button onClick={saveExamAttendance} disabled={busy}>
-                  Save exam attendance
-                </Button>
+                  {tl("Save exam attendance")} </Button>
               )}
               <span className="text-sm text-gray-600">
-                Present {examCounts.Present || 0} ·
-                Absent {examCounts.Absent || 0} ·
-                Unmarked {examCounts.Unmarked || 0}
+                {tl("Present")} {examCounts.Present || 0}  {tl("· Absent")} {examCounts.Absent || 0}{' '}{tl("· Unmarked")}{' '}{examCounts.Unmarked || 0}
               </span>
             </div>
             <div className="overflow-x-auto border rounded bg-white">
               <table className="w-full text-sm">
                 <thead><tr className="text-left border-b">
-                  <th className="p-3">Student</th>
-                  <th className="p-3">Admission no.</th>
-                  <th className="p-3">Status</th>
+                  <th className="p-3">{tl("Student")}</th>
+                  <th className="p-3">{tl("Admission no.")}</th>
+                  <th className="p-3">{tl("Status")}</th>
                 </tr></thead>
                 <tbody>
                   {roster.map((student) => (
@@ -390,7 +371,7 @@ export default function ExamReportsPage() {
                               onClick={() => setStatusById({
                                 ...statusById, [student.id]: status,
                               })}>
-                              {status}
+                              {tl(String(status ?? ""))}
                             </button>
                           ))}
                         </div>
@@ -399,8 +380,7 @@ export default function ExamReportsPage() {
                   ))}
                   {!roster.length && (
                     <tr><td className="p-4" colSpan={3}>
-                      Choose a subject and date, then load the roster.
-                    </td></tr>
+                      {tl("Choose a subject and date, then load the roster.")} </td></tr>
                   )}
                 </tbody>
               </table>
@@ -412,12 +392,10 @@ export default function ExamReportsPage() {
           <section className="space-y-4">
             <div className="flex gap-2 print:hidden">
               <Button onClick={loadSheet} disabled={busy}>
-                Load tabulation sheet
-              </Button>
+                {tl("Load tabulation sheet")} </Button>
               {sheet && (
                 <Button variant="outline" onClick={() => window.print()}>
-                  Print sheet
-                </Button>
+                  {tl("Print sheet")} </Button>
               )}
             </div>
             {sheet && (
@@ -425,25 +403,25 @@ export default function ExamReportsPage() {
                 <p className="text-sm text-gray-600">
                   {sheet.exam_term.name} · {sheet.class_name}
                   {sheet.section ? ` ${sheet.section}` : ""} ·{" "}
-                  {sheet.summary.total_students} students · Pass{" "}
-                  {sheet.summary.pass_count} · Fail {sheet.summary.fail_count}
+                  {sheet.summary.total_students}{' '}{tl("students · Pass")}{" "}
+                  {sheet.summary.pass_count}{' '}{tl("· Fail")}{' '}{sheet.summary.fail_count}
                   {sheet.summary.average_percentage != null &&
-                    ` · Average ${sheet.summary.average_percentage}%`}
+                    tlf("· Average {0}%", sheet.summary.average_percentage)}
                 </p>
                 <div className="overflow-x-auto border rounded bg-white">
                   <table className="w-full text-sm">
                     <thead><tr className="text-left border-b">
-                      <th className="p-3">Pos.</th>
-                      <th className="p-3">Student</th>
+                      <th className="p-3">{tl("Pos.")}</th>
+                      <th className="p-3">{tl("Student")}</th>
                       {sheet.subjects.map((s: any) => (
                         <th key={s.id} className="p-3">
                           {s.name} ({s.total_marks})
                         </th>
                       ))}
-                      <th className="p-3">Total</th>
+                      <th className="p-3">{tl("Total")}</th>
                       <th className="p-3">%</th>
-                      <th className="p-3">Grade</th>
-                      <th className="p-3">Result</th>
+                      <th className="p-3">{tl("Grade")}</th>
+                      <th className="p-3">{tl("Result")}</th>
                     </tr></thead>
                     <tbody>
                       {sheet.students.map((row: any) => (
@@ -460,7 +438,7 @@ export default function ExamReportsPage() {
                               className={
                                 "p-3 " + (s.passed ? "" : "text-red-700")
                               }>
-                              {s.is_absent ? "Absent"
+                              {s.is_absent ? tl("Absent")
                                 : s.marks_obtained == null ? "—"
                                 : s.marks_obtained}
                             </td>
@@ -470,14 +448,13 @@ export default function ExamReportsPage() {
                           </td>
                           <td className="p-3">{row.percentage}%</td>
                           <td className="p-3">{row.grade}</td>
-                          <td className="p-3">{row.result}</td>
+                          <td className="p-3">{tl(String(row.result ?? ""))}</td>
                         </tr>
                       ))}
                       {!sheet.students.length && (
                         <tr><td className="p-4"
                           colSpan={6 + sheet.subjects.length}>
-                          No students / marks for this class and term yet.
-                        </td></tr>
+                          {tl("No students / marks for this class and term yet.")} </td></tr>
                       )}
                     </tbody>
                   </table>
@@ -490,8 +467,7 @@ export default function ExamReportsPage() {
         {tab === "merit" && (
           <section className="space-y-4">
             <div className="flex flex-wrap gap-3 items-end print:hidden">
-              <label className="text-sm">Top
-                <input type="number" min={1} max={500} className={inputCls}
+              <label className="text-sm">{tl("Top")} <input type="number" min={1} max={500} className={inputCls}
                   value={meritLimit}
                   onChange={(e) => setMeritLimit(
                     Math.max(1, Number(e.target.value) || 10))} />
@@ -499,27 +475,24 @@ export default function ExamReportsPage() {
               <label className="text-sm flex items-center gap-2 min-h-[44px]">
                 <input type="checkbox" checked={passOnly}
                   onChange={(e) => setPassOnly(e.target.checked)} />
-                Pass students only
-              </label>
+                {tl("Pass students only")} </label>
               <Button onClick={loadMerit} disabled={busy}>
-                Load merit list
-              </Button>
+                {tl("Load merit list")} </Button>
               {merit && (
                 <Button variant="outline" onClick={() => window.print()}>
-                  Print list
-                </Button>
+                  {tl("Print list")} </Button>
               )}
             </div>
             {merit && (
               <div className="overflow-x-auto border rounded bg-white">
                 <table className="w-full text-sm">
                   <thead><tr className="text-left border-b">
-                    <th className="p-3">Position</th>
-                    <th className="p-3">Student</th>
-                    <th className="p-3">Marks</th>
+                    <th className="p-3">{tl("Position")}</th>
+                    <th className="p-3">{tl("Student")}</th>
+                    <th className="p-3">{tl("Marks")}</th>
                     <th className="p-3">%</th>
-                    <th className="p-3">Grade</th>
-                    <th className="p-3">Result</th>
+                    <th className="p-3">{tl("Grade")}</th>
+                    <th className="p-3">{tl("Result")}</th>
                   </tr></thead>
                   <tbody>
                     {merit.merit.map((row: any) => (
@@ -535,13 +508,12 @@ export default function ExamReportsPage() {
                         </td>
                         <td className="p-3">{row.percentage}%</td>
                         <td className="p-3">{row.grade}</td>
-                        <td className="p-3">{row.result}</td>
+                        <td className="p-3">{tl(String(row.result ?? ""))}</td>
                       </tr>
                     ))}
                     {!merit.merit.length && (
                       <tr><td className="p-4" colSpan={6}>
-                        No merit entries yet — enter marks on the Exams page.
-                      </td></tr>
+                        {tl("No merit entries yet — enter marks on the Exams page.")} </td></tr>
                     )}
                   </tbody>
                 </table>

@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface SMSQueueTableProps {
   data: SMSMessageListResponse | null;
@@ -56,6 +57,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
   onRetry,
   onCancel,
 }) => {
+  const { tl } = useLanguage();
   return (
     <div
       style={{
@@ -93,7 +95,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
           />
           <input
             type="text"
-            placeholder="Search recipient or message content..."
+            placeholder={tl("Search recipient or message content...")}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             style={{
@@ -121,12 +123,12 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
               backgroundColor: "#FFFFFF",
             }}
           >
-            <option value="All">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Sending">Sending</option>
-            <option value="Sent">Sent</option>
-            <option value="Failed">Failed</option>
-            <option value="Cancelled">Cancelled</option>
+            <option value="All">{tl("All Statuses")}</option>
+            <option value="Pending">{tl("Pending")}</option>
+            <option value="Sending">{tl("Sending")}</option>
+            <option value="Sent">{tl("Sent")}</option>
+            <option value="Failed">{tl("Failed")}</option>
+            <option value="Cancelled">{tl("Cancelled")}</option>
           </select>
 
           {/* Type Filter */}
@@ -141,12 +143,12 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
               backgroundColor: "#FFFFFF",
             }}
           >
-            <option value="All">All Message Types</option>
-            <option value="Payment Acknowledgment">Payment Acknowledgment</option>
-            <option value="Fee Reminder">Fee Reminder</option>
-            <option value="Overdue Alert">Overdue Alert</option>
-            <option value="Test">Test SMS</option>
-            <option value="Custom">Custom</option>
+            <option value="All">{tl("All Message Types")}</option>
+            <option value="Payment Acknowledgment">{tl("Payment Acknowledgment")}</option>
+            <option value="Fee Reminder">{tl("Fee Reminder")}</option>
+            <option value="Overdue Alert">{tl("Overdue Alert")}</option>
+            <option value="Test">{tl("Test SMS")}</option>
+            <option value="Custom">{tl("Custom")}</option>
           </select>
         </div>
       </div>
@@ -163,20 +165,20 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
       ) : !data || data.items.length === 0 ? (
         <EmptyState
           icon={<MessageSquare size={36} color="var(--color-text-muted)" />}
-          title="No SMS Messages in Queue"
-          description="There are no historical or pending SMS messages matching your filter."
+          title={tl("No SMS Messages in Queue")}
+          description={tl("There are no historical or pending SMS messages matching your filter.")}
         />
       ) : (
         <Table>
           <Thead>
             <Tr>
-              <Th>Date & Time</Th>
-              <Th>Recipient</Th>
-              <Th>Type</Th>
-              <Th>Message Preview</Th>
-              <Th style={{ textAlign: "center" }}>Status</Th>
-              <Th style={{ textAlign: "center" }}>Attempts</Th>
-              <Th style={{ textAlign: "right" }}>Actions</Th>
+              <Th>{tl("Date & Time")}</Th>
+              <Th>{tl("Recipient")}</Th>
+              <Th>{tl("Type")}</Th>
+              <Th>{tl("Message Preview")}</Th>
+              <Th style={{ textAlign: "center" }}>{tl("Status")}</Th>
+              <Th style={{ textAlign: "center" }}>{tl("Attempts")}</Th>
+              <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -213,11 +215,11 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
                       }}
                       title={msg.message}
                     >
-                      {msg.message}
+                      {tl(String(msg.message ?? ""))}
                     </div>
                     {msg.last_error && (
                       <div style={{ fontSize: "0.7rem", color: "#DC2626", marginTop: "2px" }}>
-                        Error: {msg.last_error}
+                        {tl("Error:")} {msg.last_error}
                       </div>
                     )}
                   </Td>
@@ -232,7 +234,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
                       {(msg.status === "Failed" || msg.status === "Pending") && (
                         <button
                           onClick={() => onRetry(msg.id)}
-                          title="Retry Transmission"
+                          title={tl("Retry Transmission")}
                           style={{
                             padding: "0.25rem 0.5rem",
                             borderRadius: "var(--radius-xs)",
@@ -248,14 +250,14 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
                           }}
                         >
                           <RotateCcw size={12} />
-                          <span>Retry</span>
+                          <span>{tl("Retry")}</span>
                         </button>
                       )}
 
                       {msg.status === "Pending" && (
                         <button
                           onClick={() => onCancel(msg.id)}
-                          title="Cancel Message"
+                          title={tl("Cancel Message")}
                           style={{
                             padding: "0.25rem 0.5rem",
                             borderRadius: "var(--radius-xs)",
@@ -271,7 +273,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
                           }}
                         >
                           <XCircle size={12} />
-                          <span>Cancel</span>
+                          <span>{tl("Cancel")}</span>
                         </button>
                       )}
                     </div>
@@ -297,8 +299,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
           }}
         >
           <span style={{ color: "var(--color-text-secondary)" }}>
-            Showing page <strong>{page}</strong> of <strong>{data.total_pages}</strong> ({data.total} messages)
-          </span>
+            {tl("Showing page")} <strong>{page}</strong>  {tl("of")} <strong>{data.total_pages}</strong> ({data.total}{' '}{tl("messages)")}</span>
 
           <div style={{ display: "flex", gap: "0.35rem" }}>
             <Button
@@ -308,8 +309,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
               disabled={page <= 1 || isLoading}
               onClick={() => onPageChange(page - 1)}
             >
-              Previous
-            </Button>
+              {tl("Previous")} </Button>
             <Button
               variant="outline"
               size="sm"
@@ -317,8 +317,7 @@ export const SMSQueueTable: React.FC<SMSQueueTableProps> = ({
               disabled={page >= data.total_pages || isLoading}
               onClick={() => onPageChange(page + 1)}
             >
-              Next
-            </Button>
+              {tl("Next")} </Button>
           </div>
         </div>
       )}

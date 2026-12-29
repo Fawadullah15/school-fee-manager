@@ -46,10 +46,12 @@ import {
   Info,
   ShieldAlert,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 type RecipientMode = "all_defaulters" | "specific_class" | "individual_student";
 
 export default function SMSManagementPage() {
+  const { language, tl , tlf } = useLanguage();
   const { canSendWhatsApp, isLoading: isAuthLoading } = useAuth();
 
   const { success: showSuccessToast, error: showErrorToast } = useToast();
@@ -181,7 +183,7 @@ export default function SMSManagementPage() {
       setDuesPage(1);
     } catch (err: any) {
       console.error("Failed to fetch dues recipients:", err);
-      showErrorToast("Unable to load student dues list. Please try again.");
+      showErrorToast(tl("Unable to load student dues list. Please try again."));
     } finally {
       setIsLoadingDues(false);
     }
@@ -213,7 +215,7 @@ export default function SMSManagementPage() {
         setSearchResults(response.items);
         setShowDropdown(true);
       } catch (err) {
-        console.error("Student search error:", err);
+        console.error(tl("Student search error:"), err);
       } finally {
         setIsSearching(false);
       }
@@ -248,7 +250,7 @@ export default function SMSManagementPage() {
       setStudentOutstanding(dues);
     } catch (err) {
       console.error("Failed to fetch student outstanding fees:", err);
-      showErrorToast("Unable to load student outstanding fees.");
+      showErrorToast(tl("Unable to load student outstanding fees."));
     } finally {
       setIsLoadingStudentDues(false);
     }
@@ -265,16 +267,16 @@ export default function SMSManagementPage() {
       const hw = await getSMSHardwareStatus();
       setHardwareStatus(hw);
       if (!hw.is_connected) {
-        showErrorToast("GSM module is disconnected. Please connect it from Settings.");
+        showErrorToast(tl("GSM module is disconnected. Please connect it from Settings."));
         return;
       }
     } catch (err) {
-      showErrorToast("GSM module is disconnected. Please connect it from Settings.");
+      showErrorToast(tl("GSM module is disconnected. Please connect it from Settings."));
       return;
     }
 
     if (!isEnabled) {
-      showErrorToast("SMS subsystem is disabled. Please enable it in Settings → GSM / SMS.");
+      showErrorToast(tl("SMS subsystem is disabled. Please enable it in Settings → GSM / SMS."));
       return;
     }
 
@@ -291,17 +293,17 @@ export default function SMSManagementPage() {
     if (recipientMode === "individual_student") {
       if (!selectedStudent) return;
       if (!selectedStudent.guardian_phone || !selectedStudent.guardian_phone.trim()) {
-        showErrorToast("Guardian phone number is missing for the selected student.");
+        showErrorToast(tl("Guardian phone number is missing for the selected student."));
         return;
       }
 
       const dueAmount = studentOutstanding?.total_outstanding || 0;
       const replacements: Record<string, string> = {
         "{student_name}": `${selectedStudent.first_name} ${selectedStudent.last_name || ""}`.trim(),
-        "{father_name}": selectedStudent.father_name || "Parent / Guardian",
+        "{father_name}": selectedStudent.father_name || tl("Parent / Guardian"),
         "{class}": selectedStudent.class_name || "",
         "{class_name}": selectedStudent.class_name || "",
-        "{fee_month}": "Current Month",
+        "{fee_month}": tl("Current Month"),
         "{total_fee}": formatCurrency(dueAmount),
         "{paid_amount}": "0",
         "{remaining_amount}": formatCurrency(dueAmount),
@@ -330,10 +332,10 @@ export default function SMSManagementPage() {
 
         const replacements: Record<string, string> = {
           "{student_name}": item.student_name,
-          "{father_name}": item.father_name || "Parent / Guardian",
+          "{father_name}": item.father_name || tl("Parent / Guardian"),
           "{class}": item.class_name || "",
           "{class_name}": item.class_name || "",
-          "{fee_month}": "Current Month",
+          "{fee_month}": tl("Current Month"),
           "{total_fee}": formatCurrency(item.outstanding_balance),
           "{paid_amount}": "0",
           "{remaining_amount}": formatCurrency(item.outstanding_balance),
@@ -357,7 +359,7 @@ export default function SMSManagementPage() {
     }
 
     if (payloads.length === 0) {
-      showErrorToast("No valid recipients with guardian phone numbers found.");
+      showErrorToast(tl("No valid recipients with guardian phone numbers found."));
       return;
     }
 
@@ -403,17 +405,17 @@ export default function SMSManagementPage() {
         skippedCount: skippedCount,
         message:
           skippedCount === 0
-            ? "All SMS messages were queued/sent successfully."
-            : `SMS sending completed. ${successCount} processed, ${skippedCount} skipped due to missing/invalid numbers.`,
+            ? tl("All SMS messages were queued/sent successfully.")
+            : tlf("SMS sending completed. {0} processed, {1} skipped due to missing/invalid numbers.", successCount, skippedCount),
       });
 
-      showSuccessToast(`Dispatched ${res.queued_count} SMS fee reminder(s) via GSM modem.`);
+      showSuccessToast(tlf("Dispatched {0} SMS fee reminder(s) via GSM modem.", res.queued_count));
     } catch (err: any) {
       console.error("SMS dispatch error:", err);
       const friendly =
         err?.detail ||
         err?.message ||
-        "An error occurred while sending SMS reminders. Please check your GSM connection.";
+        tl("An error occurred while sending SMS reminders. Please check your GSM connection.");
       setDispatchResult({
         success: false,
         sentCount: 0,
@@ -463,21 +465,21 @@ export default function SMSManagementPage() {
       const hw = await getSMSHardwareStatus();
       setHardwareStatus(hw);
       if (!hw.is_connected) {
-        showErrorToast("GSM module is disconnected. Please connect it from Settings before retrying.");
+        showErrorToast(tl("GSM module is disconnected. Please connect it from Settings before retrying."));
         return;
       }
     } catch {
-      showErrorToast("GSM module is disconnected. Please connect it from Settings before retrying.");
+      showErrorToast(tl("GSM module is disconnected. Please connect it from Settings before retrying."));
       return;
     }
 
     setIsRetrying(true);
     try {
       const res = await retryAllFailedSMS();
-      showSuccessToast(res.message || "Retrying failed SMS messages.");
+      showSuccessToast(res.message || tl("Retrying failed SMS messages."));
       await fetchRecentMessages();
     } catch (err: any) {
-      showErrorToast(err?.message || "Unable to retry failed SMS messages. Please try again.");
+      showErrorToast(err?.message || tl("Unable to retry failed SMS messages. Please try again."));
     } finally {
       setIsRetrying(false);
     }
@@ -562,10 +564,9 @@ export default function SMSManagementPage() {
             <ShieldAlert size={28} />
           </div>
           <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-            Access Restricted
-          </h2>
+            {tl("Access Restricted")} </h2>
           <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Your account has a <strong>Viewer</strong> role and does not have permission to send SMS notifications.
+            {language === "ur" ? tl("آپ کے اکاؤنٹ کا کردار ناظر (Viewer) ہے اور آپ کو SMS اطلاعات بھیجنے کی اجازت نہیں ہے۔") : <>{tl("Your account has a")}{' '}<strong>{tl("Viewer")}</strong>{' '}{tl("role and does not have permission to send SMS notifications.")}</>}
           </p>
         </div>
       </AppShell>
@@ -595,8 +596,7 @@ export default function SMSManagementPage() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
               <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", letterSpacing: "-0.01em", margin: 0 }}>
-                SMS Notifications & Reminders
-              </h1>
+                {tl("SMS Notifications & Reminders")} </h1>
 
               {/* Minimal GSM Connection Indicator */}
               <span
@@ -621,20 +621,17 @@ export default function SMSManagementPage() {
                     display: "inline-block",
                   }}
                 />
-                GSM Status: {isConnected ? "Connected" : "Disconnected"}
+                {tl("GSM Status:")} {isConnected ? tl("Connected") : tl("Disconnected")}
               </span>
             </div>
 
-            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Send automated fee reminders and parent notifications directly through your GSM/LTE modem.
-            </p>
+            <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>{tl("Send automated fee reminders and parent notifications directly through your GSM/LTE modem.")}</p>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <Link href="/settings/gsm">
               <Button variant="outline" size="sm" icon={<Settings size={14} />}>
-                GSM Settings
-              </Button>
+                {tl("GSM Settings")} </Button>
             </Link>
           </div>
         </div>
@@ -656,12 +653,8 @@ export default function SMSManagementPage() {
           >
             <AlertCircle size={18} style={{ flexShrink: 0 }} />
             <div>
-              <strong>SMS Module is Disabled:</strong> Enable the Master Switch in{" "}
-              <Link href="/settings/gsm" style={{ textDecoration: "underline", fontWeight: 600 }}>
-                Settings &rarr; GSM / SMS
-              </Link>{" "}
-              to transmit SMS messages.
-            </div>
+              <strong>{tl("SMS Module is Disabled:")}</strong>{' '}{tl("Enable the Master Switch in")}{" "}
+              <Link href="/settings/gsm" style={{ textDecoration: "underline", fontWeight: 600 }}>{tl("Settings &rarr; GSM / SMS")}</Link>{" "}{tl("to transmit SMS messages.")}</div>
           </div>
         )}
 
@@ -684,10 +677,10 @@ export default function SMSManagementPage() {
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Users size={18} color="var(--color-primary)" />
-                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>Select Recipients</span>
+                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Select Recipients")}</span>
                   </div>
                 }
-                subtitle="Choose who will receive the fee reminder SMS"
+                subtitle={tl("Choose who will receive the fee reminder SMS")}
               />
               <CardBody>
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -723,7 +716,7 @@ export default function SMSManagementPage() {
                       }}
                     >
                       <Users size={16} />
-                      <span>All Defaulters</span>
+                      <span>{tl("All Defaulters")}</span>
                     </button>
 
                     <button
@@ -749,7 +742,7 @@ export default function SMSManagementPage() {
                       }}
                     >
                       <Layers size={16} />
-                      <span>Specific Class</span>
+                      <span>{tl("Specific Class")}</span>
                     </button>
 
                     <button
@@ -772,7 +765,7 @@ export default function SMSManagementPage() {
                       }}
                     >
                       <User size={16} />
-                      <span>Individual Student</span>
+                      <span>{tl("Individual Student")}</span>
                     </button>
                   </div>
 
@@ -780,8 +773,7 @@ export default function SMSManagementPage() {
                   {recipientMode === "specific_class" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
                       <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                        Select Class / Grade
-                      </label>
+                        {tl("Select Class / Grade")} </label>
                       <select
                         value={selectedClass}
                         onChange={(e) => setSelectedClass(e.target.value)}
@@ -807,10 +799,9 @@ export default function SMSManagementPage() {
                   {recipientMode === "individual_student" && (
                     <div ref={searchContainerRef} style={{ position: "relative", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
                       <label style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                        Search Student
-                      </label>
+                        {tl("Search Student")} </label>
                       <Input
-                        placeholder="Search by student name or Admission ID..."
+                        placeholder={tl("Search by student name or Admission ID...")}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         leftIcon={<Search size={16} color="var(--color-text-secondary)" />}
@@ -836,12 +827,10 @@ export default function SMSManagementPage() {
                         >
                           {isSearching ? (
                             <div style={{ padding: "0.875rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.8125rem" }}>
-                              Searching students...
-                            </div>
+                              {tl("Searching students...")} </div>
                           ) : searchResults.length === 0 ? (
                             <div style={{ padding: "0.875rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.8125rem" }}>
-                              No matching students found.
-                            </div>
+                              {tl("No matching students found.")} </div>
                           ) : (
                             searchResults.map((st) => (
                               <div
@@ -863,11 +852,11 @@ export default function SMSManagementPage() {
                                     {st.first_name} {st.last_name || ""}
                                   </div>
                                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                    ID: <strong>{st.student_id}</strong> • Class: {st.class_name}
+                                    {tl("ID:")} <strong>{st.student_id}</strong>  {tl("• Class:")} {st.class_name}
                                   </div>
                                 </div>
                                 <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                                  {st.guardian_phone || "No Phone"}
+                                  {st.guardian_phone || tl("No Phone")}
                                 </span>
                               </div>
                             ))
@@ -887,9 +876,9 @@ export default function SMSManagementPage() {
                 title={
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                      <span style={{ fontSize: "0.9375rem", fontWeight: 700 }}>Recipient List</span>
+                      <span style={{ fontSize: "0.9375rem", fontWeight: 700 }}>{tl("Recipient List")}</span>
                       <Badge variant={totalRecipientsCount > 0 ? "success" : "neutral"}>
-                        {totalRecipientsCount} {totalRecipientsCount === 1 ? "Recipient" : "Recipients"}
+                        {totalRecipientsCount} {totalRecipientsCount === 1 ? tl("Recipient") : tl("Recipients")}
                       </Badge>
                     </div>
                   </div>
@@ -902,8 +891,7 @@ export default function SMSManagementPage() {
                   <div>
                     {isLoadingDues ? (
                       <div style={{ padding: "2rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-                        Loading defaulters list...
-                      </div>
+                        {tl("Loading defaulters list...")} </div>
                     ) : duesList.length === 0 ? (
                       <div
                         style={{
@@ -920,8 +908,8 @@ export default function SMSManagementPage() {
                         <CheckCircle2 size={24} color="#059669" />
                         <div>
                           {recipientMode === "specific_class"
-                            ? "No students in this class have outstanding dues."
-                            : "No students currently have outstanding dues."}
+                            ? tl("No students in this class have outstanding dues.")
+                            : tl("No students currently have outstanding dues.")}
                         </div>
                       </div>
                     ) : (
@@ -953,12 +941,10 @@ export default function SMSManagementPage() {
                                   {item.student_name}
                                 </div>
                                 <div style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)" }}>
-                                  {item.class_name} • {item.guardian_phone || "No phone"}
+                                  {item.class_name} • {item.guardian_phone || tl("No phone")}
                                 </div>
                               </div>
-                              <div style={{ fontWeight: 700, color: "var(--color-error)" }}>
-                                Rs. {item.outstanding_balance.toLocaleString()} due
-                              </div>
+                              <div style={{ fontWeight: 700, color: "var(--color-error)" }}>{tl("Rs.")}{' '}{item.outstanding_balance.toLocaleString()}  {tl("due")} </div>
                             </div>
                           ))}
                         </div>
@@ -974,7 +960,7 @@ export default function SMSManagementPage() {
                             }}
                           >
                             <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                              Page {duesPage} of {totalPages}
+                              {tl("Page")} {duesPage}  {tl("of")} {totalPages}
                             </span>
                             <div style={{ display: "flex", gap: "0.25rem" }}>
                               <Button
@@ -1013,12 +999,10 @@ export default function SMSManagementPage() {
                           fontSize: "0.875rem",
                         }}
                       >
-                        Select a student to continue.
-                      </div>
+                        {tl("Select a student to continue.")} </div>
                     ) : isLoadingStudentDues ? (
                       <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--color-text-secondary)", fontSize: "0.85rem" }}>
-                        Calculating student outstanding balance...
-                      </div>
+                        {tl("Calculating student outstanding balance...")} </div>
                     ) : (
                       <div
                         style={{
@@ -1037,29 +1021,25 @@ export default function SMSManagementPage() {
                               {selectedStudent.first_name} {selectedStudent.last_name || ""}
                             </div>
                             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                              ID: <strong>{selectedStudent.student_id}</strong> • Class: {selectedStudent.class_name}
+                              {tl("ID:")} <strong>{selectedStudent.student_id}</strong>  {tl("• Class:")} {selectedStudent.class_name}
                             </div>
                           </div>
                           <Button size="sm" variant="outline" onClick={handleClearStudent}>
-                            Change
-                          </Button>
+                            {tl("Change")} </Button>
                         </div>
 
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--color-border)", paddingTop: "0.5rem" }}>
                           <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", display: "flex", alignItems: "center", gap: "0.35rem" }}>
                             <Phone size={13} />
-                            <span>{selectedStudent.guardian_phone || "No phone recorded"}</span>
+                            <span>{selectedStudent.guardian_phone || tl("No phone recorded")}</span>
                           </div>
-                          <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-error)" }}>
-                            Rs. {(studentOutstanding?.total_outstanding || 0).toLocaleString()} due
-                          </div>
+                          <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--color-error)" }}>{tl("Rs.")}{' '}{(studentOutstanding?.total_outstanding || 0).toLocaleString()}  {tl("due")} </div>
                         </div>
 
                         {!selectedStudent.guardian_phone && (
                           <div style={{ fontSize: "0.75rem", color: "var(--color-error)", display: "flex", alignItems: "center", gap: "0.35rem" }}>
                             <AlertCircle size={14} />
-                            Student has no guardian phone number recorded.
-                          </div>
+                            {tl("Student has no guardian phone number recorded.")} </div>
                         )}
                       </div>
                     )}
@@ -1079,10 +1059,10 @@ export default function SMSManagementPage() {
                 title={
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <Sparkles size={18} color="#0284C7" />
-                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>Dispatch Summary</span>
+                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Dispatch Summary")}</span>
                   </div>
                 }
-                subtitle="Review recipient counts and trigger SMS dispatch"
+                subtitle={tl("Review recipient counts and trigger SMS dispatch")}
               />
               <CardBody>
                 <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -1100,7 +1080,7 @@ export default function SMSManagementPage() {
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem" }}>
-                      <span style={{ color: "var(--color-text-secondary)" }}>Recipient Mode:</span>
+                      <span style={{ color: "var(--color-text-secondary)" }}>{tl("Recipient Mode:")}</span>
                       <strong style={{ color: "var(--color-text)", textTransform: "capitalize" }}>
                         {recipientMode.replace("_", " ")}
                       </strong>
@@ -1108,22 +1088,22 @@ export default function SMSManagementPage() {
 
                     {recipientMode === "specific_class" && (
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem" }}>
-                        <span style={{ color: "var(--color-text-secondary)" }}>Selected Class:</span>
+                        <span style={{ color: "var(--color-text-secondary)" }}>{tl("Selected Class:")}</span>
                         <strong style={{ color: "var(--color-text)" }}>{selectedClass}</strong>
                       </div>
                     )}
 
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem" }}>
-                      <span style={{ color: "var(--color-text-secondary)" }}>Total Recipients:</span>
+                      <span style={{ color: "var(--color-text-secondary)" }}>{tl("Total Recipients:")}</span>
                       <Badge variant={totalRecipientsCount > 0 ? "info" : "neutral"}>
-                        {totalRecipientsCount} {totalRecipientsCount === 1 ? "student" : "students"}
+                        {totalRecipientsCount} {totalRecipientsCount === 1 ? tl("student") : tl("students")}
                       </Badge>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", borderTop: "1px solid #E2E8F0", paddingTop: "0.6rem" }}>
-                      <span style={{ color: "var(--color-text-secondary)" }}>GSM Hardware:</span>
+                      <span style={{ color: "var(--color-text-secondary)" }}>{tl("GSM Hardware:")}</span>
                       <Badge variant={isConnected ? "success" : "error"}>
-                        {isConnected ? "Connected" : "Disconnected"}
+                        {isConnected ? tl("Connected") : tl("Disconnected")}
                       </Badge>
                     </div>
                   </div>
@@ -1144,11 +1124,8 @@ export default function SMSManagementPage() {
                     }}
                   >
                     <Info size={16} color="#0284C7" style={{ flexShrink: 0, marginTop: "1px" }} />
-                    <div>
-                      Message template and placeholder tokens can be customized in{" "}
-                      <Link href="/settings/gsm" style={{ textDecoration: "underline", fontWeight: 600, color: "#0369A1" }}>
-                        Settings &rarr; GSM / SMS
-                      </Link>.
+                    <div>{tl("Message template and placeholder tokens can be customized in")}{" "}
+                      <Link href="/settings/gsm" style={{ textDecoration: "underline", fontWeight: 600, color: "#0369A1" }}>{tl("Settings &rarr; GSM / SMS")}</Link>.
                     </div>
                   </div>
 
@@ -1166,7 +1143,7 @@ export default function SMSManagementPage() {
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", fontWeight: 600, color: "#0369A1" }}>
-                        <span>Sending SMS...</span>
+                        <span>{tl("Sending SMS...")}</span>
                         <span>
                           {sendingProgress.current} / {sendingProgress.total} ({sendingProgress.percent}%)
                         </span>
@@ -1213,11 +1190,10 @@ export default function SMSManagementPage() {
                         <AlertCircle size={16} color="#DC2626" style={{ flexShrink: 0 }} />
                       )}
                       <div>
-                        {dispatchResult.message}
+                        {tl(String(dispatchResult.message ?? ""))}
                         {dispatchResult.skippedCount > 0 && (
                           <div style={{ fontSize: "0.75rem", marginTop: "2px", opacity: 0.85 }}>
-                            ({dispatchResult.skippedCount} recipient(s) skipped due to missing/invalid contact numbers)
-                          </div>
+                            ({dispatchResult.skippedCount}{' '}{tl("recipient(s) skipped due to missing/invalid contact numbers)")}</div>
                         )}
                       </div>
                     </div>
@@ -1234,8 +1210,8 @@ export default function SMSManagementPage() {
                     style={{ width: "100%" }}
                   >
                     {isSending
-                      ? `Sending SMS (${sendingProgress ? `${sendingProgress.current}/${sendingProgress.total}` : "..."})`
-                      : `Send SMS (${totalRecipientsCount})`}
+                      ? tlf("Sending SMS ({0})", sendingProgress ? `${sendingProgress.current}/${sendingProgress.total}` : "...")
+                      : tlf("Send SMS ({0})", totalRecipientsCount)}
                   </Button>
 
                 </div>
@@ -1254,13 +1230,13 @@ export default function SMSManagementPage() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                     <MessageSquare size={18} color="var(--color-primary)" />
-                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>Sending Status</span>
+                    <span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Sending Status")}</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                     <div style={{ display: "flex", gap: "0.5rem", fontSize: "0.8125rem" }}>
-                      <span style={{ color: "#059669", fontWeight: 600 }}>Sent: {queueMetrics.sent}</span>
-                      <span style={{ color: "#DC2626", fontWeight: 600 }}>Failed: {queueMetrics.failed}</span>
-                      <span style={{ color: "#D97706", fontWeight: 600 }}>Pending: {queueMetrics.pending}</span>
+                      <span style={{ color: "#059669", fontWeight: 600 }}>{tl("Sent:")} {queueMetrics.sent}</span>
+                      <span style={{ color: "#DC2626", fontWeight: 600 }}>{tl("Failed:")} {queueMetrics.failed}</span>
+                      <span style={{ color: "#D97706", fontWeight: 600 }}>{tl("Pending:")} {queueMetrics.pending}</span>
                     </div>
 
                     {queueMetrics.failed > 0 && (
@@ -1271,8 +1247,7 @@ export default function SMSManagementPage() {
                         disabled={isRetrying || isSending}
                         onClick={handleRetryFailed}
                         style={{ backgroundColor: "#FEE2E2", color: "#B91C1C", border: "1px solid #FECACA" }}
-                      >
-                        Retry Failed ({queueMetrics.failed})
+                      >{tl("Retry Failed (")}{queueMetrics.failed})
                       </Button>
                     )}
                   </div>
@@ -1301,10 +1276,10 @@ export default function SMSManagementPage() {
                     borderBottom: "1px solid var(--color-border)",
                   }}
                 >
-                  <div>Recipient</div>
-                  <div>Status</div>
-                  <div>Message Snippet</div>
-                  <div style={{ textAlign: "right" }}>Timestamp</div>
+                  <div>{tl("Recipient")}</div>
+                  <div>{tl("Status")}</div>
+                  <div>{tl("Message Snippet")}</div>
+                  <div style={{ textAlign: "right" }}>{tl("Timestamp")}</div>
                 </div>
 
                 {recentMessages.map((msg, idx) => (
@@ -1325,10 +1300,10 @@ export default function SMSManagementPage() {
                       {msg.last_error && msg.status === "Failed" && (
                         <div style={{ fontSize: "0.72rem", color: "#DC2626", marginTop: "2px" }}>
                           {msg.last_error.includes("Invalid phone")
-                            ? "Guardian phone number is invalid."
+                            ? tl("Guardian phone number is invalid.")
                             : msg.last_error.includes("disconnected")
-                            ? "GSM module disconnected during dispatch."
-                            : "Could not deliver message."}
+                            ? tl("GSM module disconnected during dispatch.")
+                            : tl("Could not deliver message.")}
                         </div>
                       )}
                     </div>
@@ -1358,7 +1333,7 @@ export default function SMSManagementPage() {
                               : "#B45309",
                         }}
                       >
-                        {msg.status}
+                        {tl(String(msg.status ?? ""))}
                       </span>
                     </div>
 
@@ -1372,7 +1347,7 @@ export default function SMSManagementPage() {
                       }}
                       title={msg.message}
                     >
-                      {msg.message}
+                      {tl(String(msg.message ?? ""))}
                     </div>
 
                     <div style={{ textAlign: "right", fontSize: "0.72rem", color: "var(--color-text-secondary)" }}>

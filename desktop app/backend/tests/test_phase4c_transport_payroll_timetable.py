@@ -37,9 +37,12 @@ def world(client, db):
     db.add(super_admin); db.commit(); db.refresh(super_admin)
     resp = client.post("/api/v1/schools", headers=_headers(super_admin), json={
         "name": f"P4C School B {SUFFIX}", "slug": f"p4c-b-{SUFFIX}", "plan": "Basic",
-        "admin_name": "B Admin", "admin_username": f"p4c_b_{SUFFIX}", "admin_pin": "5678"})
+        "admin_name": "B Admin", "admin_username": f"p4c_b_{SUFFIX}", "admin_pin": "567890"})
     assert resp.status_code == 201, resp.text
     b_admin = db.query(User).filter(User.username == f"p4c_b_{SUFFIX}").first()
+    b_admin.must_change_pin = False  # first-login PIN change done
+    db.expire_on_commit = False
+    db.commit()
     _WORLD.update(super=super_admin, b_admin=b_admin)
     return _WORLD
 

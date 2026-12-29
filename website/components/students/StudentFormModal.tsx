@@ -23,6 +23,7 @@ import {
   Check,
 } from "lucide-react";
 import Link from "next/link";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface StudentFormModalProps {
   isOpen: boolean;
@@ -58,6 +59,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
   initialData,
   isLoading = false,
 }) => {
+  const { tl , tlf } = useLanguage();
   const [formData, setFormData] = useState<StudentFormData>(DEFAULT_FORM_STATE);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         }));
       }
     } catch (err: any) {
-      console.error("Failed to load school classes:", err);
+      console.error(tl("Failed to load school classes:"), err);
     } finally {
       setIsLoadingClasses(false);
     }
@@ -132,7 +134,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         monthly_fee: initialData.monthly_fee,
         discount: initialData.discount,
         status: initialData.status,
-        gender: initialData.gender || "Male",
+        gender: initialData.gender || tl("Male"),
         date_of_birth: initialData.date_of_birth || "",
         address: initialData.address || "",
         remarks: initialData.remarks || "",
@@ -196,24 +198,24 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.student_id?.trim()) newErrors.student_id = "Student ID / Admission No is required.";
-    if (!formData.first_name?.trim()) newErrors.first_name = "First name is required.";
-    if (!formData.father_name?.trim()) newErrors.father_name = "Father / Guardian name is required.";
+    if (!formData.student_id?.trim()) newErrors.student_id = tl("Student ID / Admission No is required.");
+    if (!formData.first_name?.trim()) newErrors.first_name = tl("First name is required.");
+    if (!formData.father_name?.trim()) newErrors.father_name = tl("Father / Guardian name is required.");
     if (!formData.guardian_phone?.trim()) {
-      newErrors.guardian_phone = "Primary contact phone is required.";
+      newErrors.guardian_phone = tl("Primary contact phone is required.");
     } else if (!/^\+?[0-9\s\-()]{7,20}$/.test(formData.guardian_phone.trim())) {
-      newErrors.guardian_phone = "Invalid phone number format.";
+      newErrors.guardian_phone = tl("Invalid phone number format.");
     }
-    if (!formData.class_name?.trim()) newErrors.class_name = "Class / Grade enrollment is required.";
-    if (!formData.admission_date) newErrors.admission_date = "Admission date is required.";
+    if (!formData.class_name?.trim()) newErrors.class_name = tl("Class / Grade enrollment is required.");
+    if (!formData.admission_date) newErrors.admission_date = tl("Admission date is required.");
 
     if (Number.isNaN(formData.monthly_fee) || formData.monthly_fee < 0) {
-      newErrors.monthly_fee = "Monthly fee must be 0 or greater.";
+      newErrors.monthly_fee = tl("Monthly fee must be 0 or greater.");
     }
     if (Number.isNaN(formData.discount) || formData.discount < 0) {
-      newErrors.discount = "Discount cannot be negative.";
+      newErrors.discount = tl("Discount cannot be negative.");
     } else if (formData.discount > formData.monthly_fee) {
-      newErrors.discount = "Discount cannot exceed the monthly fee.";
+      newErrors.discount = tl("Discount cannot exceed the monthly fee.");
     }
 
     setErrors(newErrors);
@@ -244,7 +246,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
       await onSubmit(payload, addAsSibling && selectedSibling ? selectedSibling.id : undefined);
     } catch (err: any) {
       console.error("Student form submission error:", err);
-      setServerError(err?.message || "Failed to save student record. Please check your inputs.");
+      setServerError(err?.message || tl("Failed to save student record. Please check your inputs."));
     }
   };
 
@@ -254,7 +256,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? `Edit Student: ${initialData?.student_id}` : "Enroll New Student"}
+      title={isEditing ? tlf("Edit Student: {0}", initialData?.student_id) : tl("Enroll New Student")}
       maxWidth="720px"
     >
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -283,28 +285,28 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.875rem", color: "var(--color-primary)" }}>
             <User size={16} />
-            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>Student Identification</strong>
+            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Student Identification")}</strong>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
             <Input
-              label="Student ID / Admission #"
-              placeholder="e.g. ST-001 or ADM-1042"
+              label={tl("Student ID / Admission #")}
+              placeholder={tl("e.g. ST-001 or ADM-1042")}
               value={formData.student_id}
               onChange={(e) => handleChange("student_id", e.target.value)}
               error={errors.student_id}
               required
             />
             <Input
-              label="First Name"
-              placeholder="e.g. Muhammad"
+              label={tl("First Name")}
+              placeholder={tl("e.g. Muhammad")}
               value={formData.first_name}
               onChange={(e) => handleChange("first_name", e.target.value)}
               error={errors.first_name}
               required
             />
             <Input
-              label="Last Name (Optional)"
-              placeholder="e.g. Khan"
+              label={tl("Last Name (Optional)")}
+              placeholder={tl("e.g. Khan")}
               value={formData.last_name || ""}
               onChange={(e) => handleChange("last_name", e.target.value)}
               error={errors.last_name}
@@ -312,17 +314,17 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.75rem", marginTop: "0.75rem" }}>
             <Select
-              label="Gender"
-              value={formData.gender || "Male"}
+              label={tl("Gender")}
+              value={formData.gender || tl("Male")}
               onChange={(e) => handleChange("gender", e.target.value)}
               options={[
-                { value: "Male", label: "Male" },
-                { value: "Female", label: "Female" },
-                { value: "Other", label: "Other" },
+                { value: "Male", label: tl("Male") },
+                { value: "Female", label: tl("Female") },
+                { value: "Other", label: tl("Other") },
               ]}
             />
             <Input
-              label="Date of Birth"
+              label={tl("Date of Birth")}
               type="date"
               value={formData.date_of_birth || ""}
               onChange={(e) => handleChange("date_of_birth", e.target.value)}
@@ -334,37 +336,37 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.875rem", color: "var(--color-primary)" }}>
             <Phone size={16} />
-            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>Guardian & Contact Information</strong>
+            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Guardian & Contact Information")}</strong>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.75rem" }}>
             <Input
-              label="Father / Guardian Full Name"
-              placeholder="e.g. Tariq Mahmood"
+              label={tl("Father / Guardian Full Name")}
+              placeholder={tl("e.g. Tariq Mahmood")}
               value={formData.father_name}
               onChange={(e) => handleChange("father_name", e.target.value)}
               error={errors.father_name}
               required
             />
             <Input
-              label="Primary Phone Number"
-              placeholder="e.g. 03001234567"
+              label={tl("Primary Phone Number")}
+              placeholder={tl("e.g. 03001234567")}
               value={formData.guardian_phone}
               onChange={(e) => handleChange("guardian_phone", e.target.value)}
               error={errors.guardian_phone}
-              helperText="Used for SMS billing alerts"
+              helperText={tl("Used for SMS billing alerts")}
               required
             />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.75rem", marginTop: "0.75rem" }}>
             <Input
-              label="Emergency Contact (Optional)"
-              placeholder="e.g. 03009876543"
+              label={tl("Emergency Contact (Optional)")}
+              placeholder={tl("e.g. 03009876543")}
               value={formData.emergency_contact || ""}
               onChange={(e) => handleChange("emergency_contact", e.target.value)}
             />
             <Input
-              label="Residential Address (Optional)"
-              placeholder="e.g. House 14, Street 3, Lahore"
+              label={tl("Residential Address (Optional)")}
+              placeholder={tl("e.g. House 14, Street 3, Lahore")}
               value={formData.address || ""}
               onChange={(e) => handleChange("address", e.target.value)}
             />
@@ -391,12 +393,12 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                 />
                 <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--color-primary)" }}>
                   <Users2 size={16} />
-                  <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>Add as Sibling (Optional)</strong>
+                  <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Add as Sibling (Optional)")}</strong>
                 </div>
               </label>
               {selectedSibling && (
                 <span style={{ fontSize: "0.75rem", color: "var(--color-primary)", fontWeight: 600 }}>
-                  Sibling Selected: {sanitizeText(selectedSibling.full_name)}
+                  {tl("Sibling Selected:")} {sanitizeText(selectedSibling.full_name)}
                 </span>
               )}
             </div>
@@ -423,7 +425,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                         </span>
                       </div>
                       <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                        Class: {sanitizeText(selectedSibling.class_name)} • Father: {sanitizeText(selectedSibling.father_name) || "—"}
+                        {tl("Class:")} {sanitizeText(selectedSibling.class_name)}  {tl("• Father:")} {sanitizeText(selectedSibling.father_name) || "—"}
                       </div>
                     </div>
                     <Button
@@ -433,13 +435,12 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                       onClick={() => setSelectedSibling(null)}
                       style={{ fontSize: "0.75rem", color: "var(--color-danger)" }}
                     >
-                      Change
-                    </Button>
+                      {tl("Change")} </Button>
                   </div>
                 ) : (
                   <div>
                     <Input
-                      placeholder="Search existing student by name, ID, father name..."
+                      placeholder={tl("Search existing student by name, ID, father name...")}
                       value={siblingSearch}
                       onChange={(e) => handleSiblingSearch(e.target.value)}
                       leftIcon={<Search size={15} color="var(--color-text-muted)" />}
@@ -447,8 +448,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
 
                     {isSearchingSiblings ? (
                       <div style={{ padding: "0.75rem", textAlign: "center", fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                        Searching students...
-                      </div>
+                        {tl("Searching students...")} </div>
                     ) : siblingResults.length > 0 ? (
                       <div
                         style={{
@@ -490,19 +490,17 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                               <strong style={{ color: "var(--color-text)" }}>{sanitizeText(s.full_name)}</strong>{" "}
                               <span style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>({sanitizeText(s.student_id)})</span>
                               <div style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>
-                                Class: {sanitizeText(s.class_name)} • Father: {sanitizeText(s.father_name) || "—"}
+                                {tl("Class:")} {sanitizeText(s.class_name)}  {tl("• Father:")} {sanitizeText(s.father_name) || "—"}
                               </div>
                             </div>
                             <Button type="button" size="sm" variant="outline" style={{ pointerEvents: "none" }}>
-                              Select
-                            </Button>
+                              {tl("Select")} </Button>
                           </div>
                         ))}
                       </div>
                     ) : siblingSearch.trim() ? (
                       <div style={{ padding: "0.75rem", textAlign: "center", fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                        No matching students found
-                      </div>
+                        {tl("No matching students found")} </div>
                     ) : null}
                   </div>
                 )}
@@ -515,13 +513,12 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", padding: "1rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.875rem", color: "var(--color-primary)" }}>
             <GraduationCap size={16} />
-            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>Academic Enrollment</strong>
+            <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Academic Enrollment")}</strong>
           </div>
 
           {isLoadingClasses ? (
             <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", padding: "0.5rem 0" }}>
-              Loading configured classes & sections...
-            </div>
+              {tl("Loading configured classes & sections...")} </div>
           ) : classesList.length === 0 ? (
             <div
               style={{
@@ -536,12 +533,10 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
               }}
             >
               <div style={{ fontSize: "0.8125rem", color: "#92400E" }}>
-                <strong>No Classes Configured:</strong> Your school must configure classes and sections before enrolling students.
-              </div>
+                <strong>{tl("No Classes Configured:")}</strong>  {tl("Your school must configure classes and sections before enrolling students.")} </div>
               <Link href="/settings/classes" onClick={onClose}>
                 <Button type="button" size="sm" variant="primary" icon={<Settings size={13} />}>
-                  Configure Classes
-                </Button>
+                  {tl("Configure Classes")} </Button>
               </Link>
             </div>
           ) : (
@@ -549,7 +544,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
               {/* Dynamic Class Dropdown */}
               <div>
                 <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                  Class / Grade <span style={{ color: "var(--color-error)" }}>*</span>
+                  {tl("Class / Grade")} <span style={{ color: "var(--color-error)" }}>*</span>
                 </label>
                 <select
                   value={formData.class_name}
@@ -565,7 +560,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                   }}
                   required
                 >
-                  <option value="" disabled>-- Select School Class --</option>
+                  <option value="" disabled>{tl("-- Select School Class --")}</option>
                   {classesList.map((c) => (
                     <option key={c.id} value={c.name}>
                       {c.name}
@@ -582,8 +577,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
               {/* Dynamic Dependent Section Dropdown */}
               <div>
                 <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-                  Section
-                </label>
+                  {tl("Section")} </label>
                 {currentSections.length > 0 ? (
                   <select
                     value={formData.section || ""}
@@ -598,7 +592,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                       color: "var(--color-text)",
                     }}
                   >
-                    <option value="">-- None / General --</option>
+                    <option value="">{tl("-- None / General --")}</option>
                     {currentSections.map((s) => (
                       <option key={s.id} value={s.name}>
                         {s.name}
@@ -607,7 +601,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
                   </select>
                 ) : (
                   <input
-                    placeholder="No sections (configure in Settings)"
+                    placeholder={tl("No sections (configure in Settings)")}
                     value={formData.section || ""}
                     onChange={(e) => handleChange("section", e.target.value)}
                     style={{
@@ -624,7 +618,7 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
               </div>
 
               <Input
-                label="Admission Date"
+                label={tl("Admission Date")}
                 type="date"
                 value={formData.admission_date}
                 onChange={(e) => handleChange("admission_date", e.target.value)}
@@ -640,15 +634,14 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.875rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "var(--color-primary)" }}>
               <DollarSign size={16} />
-              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>Fee Structure & Concessions</strong>
+              <strong style={{ fontSize: "0.875rem", color: "var(--color-text)" }}>{tl("Fee Structure & Concessions")}</strong>
             </div>
             <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--color-primary)" }}>
-              Net Payable: {formatCurrency(netPayable)} / month
-            </div>
+              {tl("Net Payable:")} {formatCurrency(netPayable)}  {tl("/ month")} </div>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
             <Input
-              label="Monthly Tuition Fee (PKR)"
+              label={tl("Monthly Tuition Fee (PKR)")}
               type="number"
               min={0}
               placeholder="5000"
@@ -658,14 +651,14 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
               required
             />
             <Input
-              label="Concession / Discount (PKR)"
+              label={tl("Concession / Discount (PKR)")}
               type="number"
               min={0}
               placeholder="0"
               value={formData.discount}
               onChange={(e) => handleChange("discount", Number(e.target.value))}
               error={errors.discount}
-              helperText={formData.discount > 0 ? `Savings: ${formatCurrency(formData.discount)}` : undefined}
+              helperText={formData.discount > 0 ? tlf("Savings: {0}", formatCurrency(formData.discount)) : undefined}
             />
           </div>
         </div>
@@ -673,10 +666,9 @@ export const StudentFormModal: React.FC<StudentFormModalProps> = ({
         {/* Action Buttons */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", paddingTop: "0.5rem" }}>
           <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button type="submit" variant="primary" isLoading={isLoading} disabled={isLoading || (classesList.length === 0 && !isEditing)}>
-            {isEditing ? "Save Changes" : "Enroll Student"}
+            {isEditing ? tl("Save Changes") : tl("Enroll Student")}
           </Button>
         </div>
 

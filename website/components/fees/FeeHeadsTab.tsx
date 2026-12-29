@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { FeeHead } from "@/types/fee_structure";
 import { Plus, Edit2, Power, Layers } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface FeeHeadsTabProps {
   feeHeads: FeeHead[];
@@ -24,6 +25,7 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
   onEditHead,
   onToggleStatus,
 }) => {
+  const { tl } = useLanguage();
   const getTypeBadgeVariant = (type: string) => {
     switch (type) {
       case "Recurring":
@@ -44,16 +46,13 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <h3 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-            Fee Heads Directory
-          </h3>
+            {tl("Fee Heads Directory")} </h3>
           <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: 0, marginTop: "2px" }}>
-            Configurable fee categories used to compose class-wise fee structures.
-          </p>
+            {tl("Configurable fee categories used to compose class-wise fee structures.")} </p>
         </div>
 
         <Button variant="primary" size="md" icon={<Plus size={16} />} onClick={onAddHead}>
-          + Add Fee Head
-        </Button>
+          {tl("+ Add Fee Head")} </Button>
       </div>
 
       {/* Table / Skeleton / Empty */}
@@ -68,12 +67,11 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
         <div style={{ padding: "3rem 1rem" }}>
           <EmptyState
             icon={<Layers size={28} />}
-            title="No fee heads configured yet"
-            description="Create fee heads such as Tuition Fee, Exam Fee, Transport, or Lab Charges to build class fee structures."
+            title={tl("No fee heads configured yet")}
+            description={tl("Create fee heads such as Tuition Fee, Exam Fee, Transport, or Lab Charges to build class fee structures.")}
             action={
               <Button variant="primary" size="sm" onClick={onAddHead}>
-                + Add Fee Head
-              </Button>
+                {tl("+ Add Fee Head")} </Button>
             }
           />
         </div>
@@ -82,12 +80,12 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
           <Table>
             <Thead>
               <Tr>
-                <Th>Fee Head Name</Th>
-                <Th>Classification</Th>
-                <Th>Default Standard Amount</Th>
-                <Th>Description</Th>
-                <Th>Status</Th>
-                <Th style={{ textAlign: "right" }}>Actions</Th>
+                <Th>{tl("Fee Head Name")}</Th>
+                <Th>{tl("Classification")}</Th>
+                <Th>{tl("Default Standard Amount")}</Th>
+                <Th>{tl("Description")}</Th>
+                <Th>{tl("Status")}</Th>
+                <Th style={{ textAlign: "right" }}>{tl("Actions")}</Th>
               </Tr>
             </Thead>
             <Tbody>
@@ -123,7 +121,7 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
                   {/* Status */}
                   <Td>
                     <Badge variant={head.is_active ? "success" : "neutral"}>
-                      {head.is_active ? "Active" : "Inactive"}
+                      {head.is_active ? tl("Active") : tl("Inactive")}
                     </Badge>
                   </Td>
 
@@ -132,7 +130,7 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.35rem" }}>
                       <button
                         onClick={() => onEditHead(head)}
-                        title="Edit Fee Head"
+                        title={tl("Edit Fee Head")}
                         style={{
                           padding: "0.35rem",
                           borderRadius: "var(--radius-xs)",
@@ -152,7 +150,7 @@ export const FeeHeadsTab: React.FC<FeeHeadsTabProps> = ({
 
                       <button
                         onClick={() => onToggleStatus(head)}
-                        title={head.is_active ? "Deactivate Fee Head" : "Reactivate Fee Head"}
+                        title={head.is_active ? tl("Deactivate Fee Head") : tl("Reactivate Fee Head")}
                         style={{
                           padding: "0.35rem",
                           borderRadius: "var(--radius-xs)",

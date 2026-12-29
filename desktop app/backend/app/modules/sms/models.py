@@ -7,6 +7,7 @@ from sqlalchemy import (
     Text,
     DateTime,
     Boolean,
+    UniqueConstraint,
 )
 from backend.app.db.session import Base, TenantMixin
 
@@ -17,6 +18,9 @@ class SMSMessage(TenantMixin, Base):
     Completely isolated from core financial tables.
     """
     __tablename__ = "sms_messages"
+    __table_args__ = (UniqueConstraint(
+        "school_id", "idempotency_key",
+        name="uq_sms_messages_school_idempotency"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     recipient = Column(String(30), nullable=False, index=True)      # e.g. "+923001234567"
@@ -31,7 +35,7 @@ class SMSMessage(TenantMixin, Base):
     # Generic entity tracking without direct foreign key constraints (prevents coupling)
     related_entity_type = Column(String(50), nullable=True)        # e.g. 'payment', 'monthly_fee', 'student'
     related_entity_id = Column(Integer, nullable=True)             # e.g. payment_id, fee_id, student_id
-    idempotency_key = Column(String(100), unique=True, nullable=True, index=True) # Prevents duplicate automatic SMS
+    idempotency_key = Column(String(100), nullable=True, index=True) # Prevents duplicate automatic SMS
     
     attempt_count = Column(Integer, default=0, nullable=False)
     max_retries = Column(Integer, default=3, nullable=False)
@@ -59,10 +63,16 @@ class SMSTemplate(TenantMixin, Base):
     SQLAlchemy model representing a configurable SMS text template with safe placeholders.
     """
     __tablename__ = "sms_templates"
+    __table_args__ = (
+        UniqueConstraint("school_id", "name",
+                         name="uq_sms_templates_school_name"),
+        UniqueConstraint("school_id", "template_type",
+                         name="uq_sms_templates_school_type"),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    name = Column(String(100), unique=True, nullable=False)        # e.g. "Payment Acknowledgment"
-    template_type = Column(String(50), unique=True, nullable=False, index=True) # "payment_ack", "fee_reminder", "overdue_alert", "custom"
+    name = Column(String(100), nullable=False)        # e.g. "Payment Acknowledgment"
+    template_type = Column(String(50), nullable=False, index=True) # "payment_ack", "fee_reminder", "overdue_alert", "custom"
     body_template = Column(Text, nullable=False)
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)

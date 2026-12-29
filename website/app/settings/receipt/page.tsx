@@ -19,14 +19,18 @@ import {
   Sparkles,
   Smartphone,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export default function ReceiptSettingsPage() {
+  const { tl } = useLanguage();
   const [settings, setSettings] = useState<ReceiptSettings>({
-    school_name: "The City Grammar School",
-    school_address: "Civil Lines, Near Cantt Road, Lahore",
-    school_phone: "+92 42 35789123 / 0300-1234567",
-    school_email: "accounts@citygrammar.edu.pk",
-    school_website: "www.citygrammar.edu.pk",
+    // Empty until loaded from the school profile/settings:
+    // never show an invented school name or phone number.
+    school_name: "",
+    school_address: "",
+    school_phone: "",
+    school_email: "",
+    school_website: "",
     logo_data_url: null,
     receipt_footer: "Thank you for your timely payment. Please retain this receipt for your records.",
     thermal_width: "80mm",
@@ -44,7 +48,7 @@ export default function ReceiptSettingsPage() {
         setSettings(data);
       })
       .catch((err) => {
-        console.error("Failed to load receipt settings:", err);
+        console.error(tl("Failed to load receipt settings:"), err);
       })
       .finally(() => {
         setIsLoading(false);
@@ -57,13 +61,13 @@ export default function ReceiptSettingsPage() {
 
     // Validate size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
-      setLogoError("Logo file size must be less than 2MB.");
+      setLogoError(tl("Logo file size must be less than 2MB."));
       return;
     }
 
     // Validate type
     if (!file.type.startsWith("image/")) {
-      setLogoError("Please upload a valid image file (PNG, JPG, SVG, WebP).");
+      setLogoError(tl("Please upload a valid image file (PNG, JPG, SVG, WebP)."));
       return;
     }
 
@@ -91,10 +95,10 @@ export default function ReceiptSettingsPage() {
       setIsSaving(true);
       const updated = await updateReceiptSettings(settings);
       setSettings(updated);
-      success("Settings Saved", "School branding and receipt configuration updated successfully.");
+      success(tl("Settings Saved"), tl("School branding and receipt configuration updated successfully."));
     } catch (err: any) {
-      console.error("Failed to update receipt settings:", err);
-      toastError("Save Failed", err?.message || "Unable to save receipt settings.");
+      console.error(tl("Failed to update receipt settings:"), err);
+      toastError(tl("Save Failed"), err?.message || tl("Unable to save receipt settings."));
     } finally {
       setIsSaving(false);
     }
@@ -121,11 +125,9 @@ export default function ReceiptSettingsPage() {
         >
           <div>
             <h1 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-              School Branding & Receipt Configuration
-            </h1>
+              {tl("School Branding & Receipt Configuration")} </h1>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "0.25rem", margin: 0 }}>
-              Customize official institutional details, logos, thermal printer widths, and footer notes on printed receipts.
-            </p>
+              {tl("Customize official institutional details, logos, thermal printer widths, and footer notes on printed receipts.")} </p>
           </div>
         </div>
 
@@ -154,7 +156,7 @@ export default function ReceiptSettingsPage() {
               gap: "0.4rem",
             }}
           >
-            <span>Appearance & Theme</span>
+            <span>{tl("Appearance & Theme")}</span>
           </a>
 
           <a
@@ -173,7 +175,7 @@ export default function ReceiptSettingsPage() {
             }}
           >
             <FileText size={15} />
-            <span>School Branding & Receipts</span>
+            <span>{tl("School Branding & Receipts")}</span>
           </a>
         </div>
 
@@ -185,11 +187,10 @@ export default function ReceiptSettingsPage() {
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <Building size={18} color="var(--color-primary)" />
                   <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>
-                    Institutional Information
-                  </span>
+                    {tl("Institutional Information")} </span>
                 </div>
               }
-              subtitle="Printed at the top of all A4 and Thermal fee receipts."
+              subtitle={tl("Printed at the top of all A4 and Thermal fee receipts.")}
             />
 
             <CardBody>
@@ -197,53 +198,52 @@ export default function ReceiptSettingsPage() {
                 
                 {/* School Name */}
                 <Input
-                  label="School / Campus Name"
+                  label={tl("School / Campus Name")}
                   value={settings.school_name}
                   onChange={(e) => setSettings({ ...settings, school_name: e.target.value })}
                   required
-                  placeholder="e.g. The City Grammar School"
+                  placeholder={tl("Your school name")}
                 />
 
                 {/* Campus Address */}
                 <Input
-                  label="Campus Address"
+                  label={tl("Campus Address")}
                   value={settings.school_address}
                   onChange={(e) => setSettings({ ...settings, school_address: e.target.value })}
                   required
-                  placeholder="e.g. Civil Lines, Near Cantt Road, Lahore"
+                  placeholder={tl("e.g. Civil Lines, Near Cantt Road, Lahore")}
                 />
 
                 {/* Grid for Contact */}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1rem" }}>
                   <Input
-                    label="Contact Phone Numbers"
+                    label={tl("Contact Phone Numbers")}
                     value={settings.school_phone}
                     onChange={(e) => setSettings({ ...settings, school_phone: e.target.value })}
                     required
-                    placeholder="e.g. 042-35789123 / 0300-1234567"
+                    placeholder={tl("School phone number")}
                   />
 
                   <Input
-                    label="Official Email (Optional)"
+                    label={tl("Official Email (Optional)")}
                     type="email"
                     value={settings.school_email || ""}
                     onChange={(e) => setSettings({ ...settings, school_email: e.target.value })}
-                    placeholder="e.g. accounts@school.edu.pk"
+                    placeholder={tl("e.g. accounts@school.edu.pk")}
                   />
 
                   <Input
-                    label="Website (Optional)"
+                    label={tl("Website (Optional)")}
                     value={settings.school_website || ""}
                     onChange={(e) => setSettings({ ...settings, school_website: e.target.value })}
-                    placeholder="e.g. www.school.edu.pk"
+                    placeholder={tl("e.g. www.school.edu.pk")}
                   />
                 </div>
 
                 {/* Logo Uploader */}
                 <div>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: 600, color: "var(--color-text)", marginBottom: "0.4rem" }}>
-                    School Logo
-                  </label>
+                    {tl("School Logo")} </label>
                   <div
                     style={{
                       display: "flex",
@@ -273,7 +273,7 @@ export default function ReceiptSettingsPage() {
                       {settings.logo_data_url ? (
                         <img
                           src={settings.logo_data_url}
-                          alt="School Logo Preview" loading="lazy" decoding="async" width={160} height={160}
+                          alt={tl("School Logo Preview")} loading="lazy" decoding="async" width={160} height={160}
                           style={{ width: "100%", height: "100%", objectFit: "contain" }}
                         />
                       ) : (
@@ -300,7 +300,7 @@ export default function ReceiptSettingsPage() {
                           }}
                         >
                           <Upload size={14} />
-                          <span>{settings.logo_data_url ? "Change Logo" : "Upload Logo"}</span>
+                          <span>{settings.logo_data_url ? tl("Change Logo") : tl("Upload Logo")}</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -328,13 +328,12 @@ export default function ReceiptSettingsPage() {
                             }}
                           >
                             <Trash2 size={14} />
-                            <span>Remove</span>
+                            <span>{tl("Remove")}</span>
                           </button>
                         )}
                       </div>
                       <span style={{ fontSize: "0.725rem", color: "var(--color-text-muted)" }}>
-                        PNG, JPG, WebP, or SVG up to 2MB. Clear background recommended.
-                      </span>
+                        {tl("PNG, JPG, WebP, or SVG up to 2MB. Clear background recommended.")} </span>
                       {logoError && (
                         <span style={{ fontSize: "0.725rem", color: "var(--color-error)", fontWeight: 600 }}>
                           {logoError}
@@ -347,15 +346,15 @@ export default function ReceiptSettingsPage() {
                 {/* Footer Note & Thermal Width */}
                 <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem" }}>
                   <Input
-                    label="Receipt Footer Note"
+                    label={tl("Receipt Footer Note")}
                     value={settings.receipt_footer}
                     onChange={(e) => setSettings({ ...settings, receipt_footer: e.target.value })}
                     required
-                    helperText="Printed at the bottom of fee receipts"
+                    helperText={tl("Printed at the bottom of fee receipts")}
                   />
 
                   <Select
-                    label="Default Thermal Width"
+                    label={tl("Default Thermal Width")}
                     value={settings.thermal_width}
                     onChange={(e) => setSettings({ ...settings, thermal_width: e.target.value as "80mm" | "58mm" })}
                     options={[
@@ -377,8 +376,7 @@ export default function ReceiptSettingsPage() {
                   icon={<Save size={16} />}
                   isLoading={isSaving}
                 >
-                  Save Branding Settings
-                </Button>
+                  {tl("Save Branding Settings")} </Button>
               </div>
             </CardFooter>
           </Card>

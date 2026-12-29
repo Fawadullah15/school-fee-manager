@@ -34,6 +34,7 @@ from backend.app.models.monthly_fee import MonthlyFee
 from backend.app.models.payment import Payment
 from backend.app.services.school_profile_service import SchoolProfileService
 from backend.app.services.fee_generation_service import fee_generation_service
+from backend.app.services import pdf_i18n
 from backend.app.services.voucher_template_service import VoucherTemplateService
 from backend.app.schemas.voucher_template import PAPER_DIMENSIONS_MM
 
@@ -241,18 +242,37 @@ class CustomVoucherPDFService:
         pad_l: float = 2.0,
         pad_r: float = 2.0,
         font_name: str = "Helvetica",
+        lang: str = "en",
     ):
         if not text:
             return
+        text = pdf_i18n.translate_label(str(text), lang)
         lines = str(text).split("\n")
         num_lines = len(lines)
-        line_height = font_size * 1.25
+        line_height = font_size * (2.2 if pdf_i18n.has_arabic(text) else 1.25)
         total_text_h = num_lines * line_height
         start_y = y + (h / 2.0) + (total_text_h / 2.0) - (font_size * 0.9)
         effective_w = max(1.0, w - pad_l - pad_r)
 
         for i, line in enumerate(lines):
             cur_baseline_y = start_y - (i * line_height)
+            if pdf_i18n.has_arabic(line):
+                # Shaped Nastaliq image; template geometry/alignment
+                # is preserved, only the glyphs change.
+                eff_align = align if align in ("center", "right") else "right" \
+                    if pdf_i18n.normalize_lang(lang) == "ur" else "left"
+                if eff_align == "center":
+                    draw_x = x + pad_l + (effective_w / 2.0)
+                elif eff_align == "right":
+                    draw_x = x + w - pad_r
+                else:
+                    draw_x = x + pad_l
+                pdf_i18n.draw_text(
+                    c, line, draw_x, cur_baseline_y,
+                    font_name=font_name, font_size=font_size,
+                    align=eff_align, bold="Bold" in font_name,
+                    color=getattr(c, "_fillColor", None))
+                continue
             if align == "center":
                 draw_x = x + pad_l + (effective_w / 2.0)
                 c.drawCentredString(draw_x, cur_baseline_y, line)
@@ -277,14 +297,26 @@ class CustomVoucherPDFService:
                     c.line(draw_x, cur_baseline_y - 1.5, draw_x + str_w, cur_baseline_y - 1.5)
 
     @classmethod
-    def _draw_canvas_fee_table(cls, c: canvas.Canvas, x: float, y: float, w: float, h: float, data: Dict[str, Any], font_family: str, font_size: float):
+    def _draw_canvas_fee_table(cls, c: canvas.Canvas, x: float, y: float, w: float, h: float, data: Dict[str, Any], font_family: str, font_size: float, lang: str = "en"):
         header_h = min(14.0, max(8.0, h * 0.25))
         c.setFillColor(colors.HexColor("#F1F5F9"))
         c.rect(x, y + h - header_h, w, header_h, fill=1, stroke=0)
         c.setFillColor(colors.HexColor("#0F172A"))
         c.setFont(f"{font_family}-Bold" if font_family in ("Helvetica", "Times-Roman", "Courier") else "Helvetica-Bold", max(6.0, font_size - 1.0))
-        c.drawString(x + 3.0, y + h - header_h + 3.0, "Description")
-        c.drawRightString(x + w - 3.0, y + h - header_h + 3.0, "Amount")
+        ur = pdf_i18n.normalize_lang(lang) == "ur"
+        hdr_sz = max(6.0, font_size - 1.0)
+        if ur:
+            pdf_i18n.draw_text(c, pdf_i18n.translate_label("Description", lang),
+                               x + w - 3.0, y + h - header_h + 3.0,
+                               font_size=hdr_sz, align="right", bold=True,
+                               color=colors.HexColor("#0F172A"))
+            pdf_i18n.draw_text(c, pdf_i18n.translate_label("Amount", lang),
+                               x + 3.0, y + h - header_h + 3.0,
+                               font_size=hdr_sz, align="left", bold=True,
+                               color=colors.HexColor("#0F172A"))
+        else:
+            c.drawString(x + 3.0, y + h - header_h + 3.0, "Description")
+            c.drawRightString(x + w - 3.0, y + h - header_h + 3.0, "Amount")
 
         lines = [("Tuition Fee", f"Rs. {float(data.get('tuition_fee', 0)):,.0f}")]
         if float(data.get("concession", 0)) > 0:
@@ -305,8 +337,16 @@ class CustomVoucherPDFService:
                 c.setFillColor(colors.HexColor("#DC2626"))
             else:
                 c.setFillColor(colors.HexColor("#334155"))
-            c.drawString(x + 3.0, curr_y + 2.0, label)
-            c.drawRightString(x + w - 3.0, curr_y + 2.0, val)
+            if ur:
+                lbl = pdf_i18n.translate_label(label, lang)
+                pdf_i18n.draw_text(c, lbl, x + w - 3.0, curr_y + 2.0,
+                                   font_size=max(6.0, font_size - 1.5),
+                                   align="right",
+                                   color=getattr(c, "_fillColor", None))
+                c.drawString(x + 3.0, curr_y + 2.0, val)
+            else:
+                c.drawString(x + 3.0, curr_y + 2.0, label)
+                c.drawRightString(x + w - 3.0, curr_y + 2.0, val)
 
     @classmethod
     def _draw_canvas_custom_table(
@@ -320,6 +360,7 @@ class CustomVoucherPDFService:
         data: Dict[str, Any],
         font_family: str,
         base_font_size: float,
+        lang: str = "en",
     ):
         """
         Renders a fully customized Canva Table element into the ReportLab PDF Canvas.
@@ -541,6 +582,7 @@ class CustomVoucherPDFService:
                         pad_l=pad_pt,
                         pad_r=pad_pt,
                         font_name=cell_font_name,
+                        lang=lang,
                     )
                     c.restoreState()
 
@@ -560,6 +602,7 @@ class CustomVoucherPDFService:
         styling: Dict[str, Any],
         header_text: str,
         footer_text: str,
+        lang: str = "en",
     ):
         border_style = styling.get("border_style", "solid")
         border_width = float(styling.get("border_width_pt", 1.0))
@@ -695,105 +738,105 @@ class CustomVoucherPDFService:
                         pass
             elif el_type == "school_name":
                 txt = data.get("school_name", "")
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "school_address":
                 txt = data.get("school_address", "")
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "school_phone":
                 txt = f"Tel: {data.get('school_phone', '')}" if data.get("school_phone") else ""
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "voucher_title" or el_type == "receipt_title":
                 default_title = "PAYMENT RECEIPT" if el_type == "receipt_title" else "STUDENT FEE VOUCHER"
                 txt = (el_style.get("custom_content") or header_text or default_title).upper()
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "receipt_number":
                 rec_num = data.get("receipt_number", data.get("receipt_no", "REC-2026-XXXXXXXX-000125"))
                 txt = f"Receipt #: {rec_num}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
 
             elif el_type == "payment_date":
                 p_date = data.get("payment_date", datetime.now().strftime("%d %b %Y"))
                 txt = f"Date: {p_date}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "payment_time":
                 p_time = data.get("payment_time", "")
                 txt = f"Time: {p_time}" if p_time else ""
                 if txt:
-                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "payment_method":
                 p_method = data.get("payment_method", data.get("payment_mode", "Cash"))
                 txt = f"Payment Mode: {p_method}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "amount_paid":
                 paid = float(data.get("amount_paid", data.get("amount", 0.0)))
                 txt = f"Amount Paid: Rs. {paid:,.0f}"
                 c.setFont(f"{font_family}-Bold" if font_family in ("Helvetica", "Times-Roman", "Courier") else "Helvetica-Bold", font_size)
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "previous_balance":
                 prev_bal = float(data.get("previous_balance", data.get("previous_dues", 0.0)))
                 txt = f"Previous Balance: Rs. {prev_bal:,.0f}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "remaining_balance":
                 rem_bal = float(data.get("remaining_balance", 0.0))
                 txt = f"Remaining Balance: Rs. {rem_bal:,.0f}"
                 c.setFont(f"{font_family}-Bold" if font_family in ("Helvetica", "Times-Roman", "Courier") else "Helvetica-Bold", font_size)
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "fee_heads":
-                cls._draw_canvas_fee_table(c, el_x, el_y, el_w, el_h, data, font_family, font_size)
+                cls._draw_canvas_fee_table(c, el_x, el_y, el_w, el_h, data, font_family, font_size, lang=lang)
             elif el_type == "student_name":
                 txt = f"Student: {data.get('student_name', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "parent_name":
                 txt = f"Father: {data.get('father_name', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "class":
                 txt = f"Class: {data.get('class_name', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "section":
                 txt = f"Sec: {data.get('section', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "student_id":
                 txt = f"ID: {data.get('student_id_str', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "roll_number":
                 txt = f"Roll: {data.get('roll_number', '')}"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "fee_table":
-                cls._draw_canvas_fee_table(c, el_x, el_y, el_w, el_h, data, font_family, font_size)
+                cls._draw_canvas_fee_table(c, el_x, el_y, el_w, el_h, data, font_family, font_size, lang=lang)
             elif el_type == "concession":
                 conc = float(data.get("concession", 0.0))
                 txt = f"Concession: -Rs. {conc:,.0f}" if conc > 0 else ""
                 if txt:
                     c.setFillColor(colors.HexColor("#16A34A"))
-                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "late_penalty":
                 pen = float(data.get("late_penalty", 0.0))
                 txt = f"Late Penalty: +Rs. {pen:,.0f}" if pen > 0 else ""
                 if txt:
                     c.setFillColor(colors.HexColor("#DC2626"))
-                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "previous_due":
                 arr = float(data.get("previous_dues", 0.0))
                 txt = f"Previous Due: Rs. {arr:,.0f}" if arr > 0 else ""
                 if txt:
                     c.setFillColor(colors.HexColor("#DC2626"))
-                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                    cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "total_payable":
                 tot = float(data.get("total_payable", 0.0))
                 txt = f"Total Net Payable: Rs. {tot:,.0f}"
                 c.setFont(f"{font_family}-Bold" if font_family in ("Helvetica", "Times-Roman", "Courier") else "Helvetica-Bold", font_size)
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "footer":
                 txt = el_style.get("custom_content") or footer_text or "Please retain for fee records."
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "custom_text":
                 txt = el_style.get("custom_content") or elem.get("label", "Custom Text")
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
             elif el_type == "table":
-                cls._draw_canvas_custom_table(c, el_x, el_y, el_w, el_h, elem, data, font_family, font_size)
+                cls._draw_canvas_custom_table(c, el_x, el_y, el_w, el_h, elem, data, font_family, font_size, lang=lang)
             elif el_type == "quantumai_footer":
                 txt = "Powered by QuantumAi | +92 314 1976210"
-                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name)
+                cls._draw_aligned_text(c, txt, el_x, el_y, el_w, el_h, font_size, align, is_underline, pad_l, pad_r, font_name, lang=lang)
 
     @classmethod
     def render_voucher_tile(
@@ -811,6 +854,7 @@ class CustomVoucherPDFService:
         custom_notes: str,
         base_w: Optional[float] = None,
         base_h: Optional[float] = None,
+        lang: str = "en",
     ):
         """
         Renders a single customized voucher within a bounding box (x, y, w, h) in points.
@@ -840,6 +884,7 @@ class CustomVoucherPDFService:
                 styling=styling,
                 header_text=header_text,
                 footer_text=footer_text,
+                lang=lang,
             )
             c.restoreState()
             return
@@ -875,6 +920,15 @@ class CustomVoucherPDFService:
         bold_font = f"{font_name}-Bold" if font_name in ("Helvetica", "Times-Roman", "Courier") else "Helvetica-Bold"
 
         field_map = {f["field_id"]: f for f in fields_config}
+        ur = pdf_i18n.normalize_lang(lang) == "ur"
+
+        def draw_line(txt, dx, dy, size, align="left", bold=False):
+            txt = pdf_i18n.translate_label(str(txt), lang)
+            pdf_i18n.draw_text(
+                c, txt, dx, dy,
+                font_name=bold_font if bold else font_name,
+                font_size=size, align=align, bold=bold,
+                color=getattr(c, "_fillColor", None))
 
         # 2. Header & Branding Section
         curr_y = top_y
@@ -913,20 +967,20 @@ class CustomVoucherPDFService:
         vch_title = header_text or "STUDENT FEE VOUCHER"
         c.setFillColor(accent_col)
         c.setFont(bold_font, 9.5)
-        c.drawString(inner_x, curr_y - 8, vch_title.upper())
+        draw_line(vch_title.upper(), inner_x + inner_w if ur else inner_x, curr_y - 8, 9.5, align="right" if ur else "left", bold=True)
 
         show_month = field_map.get("billing_month", {}).get("is_visible", True)
         if show_month:
             c.setFillColor(colors.HexColor("#0284C7"))
             c.setFont(bold_font, 8.5)
-            c.drawRightString(inner_x + inner_w, curr_y - 8, data.get("billing_month", ""))
+            c.drawString(inner_x, curr_y - 8, data.get("billing_month", "")) if ur else c.drawRightString(inner_x + inner_w, curr_y - 8, data.get("billing_month", ""))
 
         curr_y -= 15.0
 
         # 4. Student Information Box
         show_student_box = styling.get("show_student_box", True)
         if show_student_box:
-            box_h = 32.0
+            box_h = 42.0 if ur else 32.0
             box_y = curr_y - box_h
             c.setFillColor(colors.HexColor("#F8FAFC"))
             c.setStrokeColor(colors.HexColor("#E2E8F0"))
@@ -942,12 +996,17 @@ class CustomVoucherPDFService:
             f_name_lbl = field_map.get("father_name", {}).get("label", "Father")
             cls_lbl = field_map.get("class_section", {}).get("label", "Class")
 
-            c.drawString(inner_x + 6, box_y + 20, f"{s_name_lbl}: {data.get('student_name', '')}")
-            c.drawString(inner_x + 6, box_y + 8, f"{f_name_lbl}: {data.get('father_name', '')}")
-
-            # Right column
-            c.drawString(inner_x + (inner_w / 2) + 6, box_y + 20, f"{s_id_lbl}: {data.get('student_id_str', '')}")
-            c.drawString(inner_x + (inner_w / 2) + 6, box_y + 8, f"{cls_lbl}: {data.get('class_section', '')}")
+            if ur:
+                # RTL: each column right-aligned within its half.
+                draw_line(f"{s_name_lbl}: {data.get('student_name', '')}", inner_x + inner_w - 6, box_y + 27, 7.5, align="right")
+                draw_line(f"{f_name_lbl}: {data.get('father_name', '')}", inner_x + inner_w - 6, box_y + 10, 7.5, align="right")
+                draw_line(f"{s_id_lbl}: {data.get('student_id_str', '')}", inner_x + (inner_w / 2) - 6, box_y + 27, 7.5, align="right")
+                draw_line(f"{cls_lbl}: {data.get('class_section', '')}", inner_x + (inner_w / 2) - 6, box_y + 10, 7.5, align="right")
+            else:
+                c.drawString(inner_x + 6, box_y + 20, f"{s_name_lbl}: {data.get('student_name', '')}")
+                c.drawString(inner_x + 6, box_y + 8, f"{f_name_lbl}: {data.get('father_name', '')}")
+                c.drawString(inner_x + (inner_w / 2) + 6, box_y + 20, f"{s_id_lbl}: {data.get('student_id_str', '')}")
+                c.drawString(inner_x + (inner_w / 2) + 6, box_y + 8, f"{cls_lbl}: {data.get('class_section', '')}")
 
             curr_y = box_y - 8.0
 
@@ -967,8 +1026,8 @@ class CustomVoucherPDFService:
         if not fee_rows:
             fee_rows.append(("Monthly Tuition Fee", f"Rs. {data.get('total_payable', 0):,.0f}"))
 
-        tbl_header_h = 14.0
-        tbl_row_h = 12.0
+        tbl_header_h = 19.0 if ur else 14.0
+        tbl_row_h = 17.0 if ur else 12.0
         tbl_h = tbl_header_h + (len(fee_rows) * tbl_row_h)
         tbl_y = curr_y - tbl_h
 
@@ -977,8 +1036,12 @@ class CustomVoucherPDFService:
         c.rect(inner_x, tbl_y + (len(fee_rows) * tbl_row_h), inner_w, tbl_header_h, fill=1, stroke=0)
         c.setFillColor(colors.HexColor("#475569"))
         c.setFont(bold_font, 7.0)
-        c.drawString(inner_x + 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, "FEE PARTICULARS")
-        c.drawRightString(inner_x + inner_w - 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, "AMOUNT (PKR)")
+        if ur:
+            draw_line("FEE PARTICULARS", inner_x + inner_w - 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, 7.0, align="right", bold=True)
+            draw_line("AMOUNT (PKR)", inner_x + 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, 7.0, align="left", bold=True)
+        else:
+            c.drawString(inner_x + 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, "FEE PARTICULARS")
+            c.drawRightString(inner_x + inner_w - 6, tbl_y + (len(fee_rows) * tbl_row_h) + 4, "AMOUNT (PKR)")
 
         # Table rows
         for i, (item_lbl, item_val) in enumerate(fee_rows):
@@ -999,15 +1062,19 @@ class CustomVoucherPDFService:
             else:
                 c.setFillColor(colors.HexColor("#334155"))
 
-            c.drawString(inner_x + 6, row_y + 3.5, item_lbl)
-            c.drawRightString(inner_x + inner_w - 6, row_y + 3.5, item_val)
+            if ur:
+                draw_line(item_lbl, inner_x + inner_w - 6, row_y + 3.5, 7.0, align="right")
+                c.drawString(inner_x + 6, row_y + 3.5, item_val)
+            else:
+                c.drawString(inner_x + 6, row_y + 3.5, item_lbl)
+                c.drawRightString(inner_x + inner_w - 6, row_y + 3.5, item_val)
 
         curr_y = tbl_y - 6.0
 
         # 6. Total Payable Banner Box
         show_total = field_map.get("total_payable", {}).get("is_visible", True)
         if show_total:
-            tot_h = 20.0
+            tot_h = 26.0 if ur else 20.0
             tot_box_y = curr_y - tot_h
             c.setFillColor(colors.HexColor("#EFF6FF"))
             c.setStrokeColor(colors.HexColor("#BFDBFE"))
@@ -1016,16 +1083,19 @@ class CustomVoucherPDFService:
 
             c.setFillColor(primary_col)
             c.setFont(bold_font, 8.5)
-            c.drawString(inner_x + 6, tot_box_y + 6.0, "TOTAL AMOUNT PAYABLE:")
+            draw_line("TOTAL AMOUNT PAYABLE:", inner_x + inner_w - 6 if ur else inner_x + 6, tot_box_y + 6.0, 8.5, align="right" if ur else "left", bold=True)
 
             if data.get("due_date"):
                 c.setFont(font_name, 7.0)
                 c.setFillColor(colors.HexColor("#64748B"))
-                c.drawString(inner_x + 70, tot_box_y + 5.5, f"(Due: {data['due_date']})")
+                draw_line(f"(Due: {data['due_date']})", inner_x + inner_w - 105 if ur else inner_x + 70, tot_box_y + 5.5, 7.0, align="right" if ur else "left")
 
             c.setFillColor(accent_col)
             c.setFont(bold_font, 10.5)
-            c.drawRightString(inner_x + inner_w - 6, tot_box_y + 4.5, f"Rs. {data['total_payable']:,.0f}")
+            if ur:
+                c.drawString(inner_x + 6, tot_box_y + 4.5, f"Rs. {data['total_payable']:,.0f}")
+            else:
+                c.drawRightString(inner_x + inner_w - 6, tot_box_y + 4.5, f"Rs. {data['total_payable']:,.0f}")
             curr_y -= (tot_h + 8.0)
 
         # 7. Signatures Section
@@ -1039,17 +1109,17 @@ class CustomVoucherPDFService:
 
             c.setFillColor(colors.HexColor("#64748B"))
             c.setFont(font_name, 6.5)
-            c.drawString(inner_x + 4, sig_y, "Cashier Signature")
-            c.drawRightString(inner_x + inner_w - 4, sig_y, "Parent Signature")
+            draw_line("Cashier Signature", inner_x + 60 if ur else inner_x + 4, sig_y, 6.5, align="right" if ur else "left")
+            draw_line("Parent Signature", inner_x + inner_w - 4, sig_y, 6.5, align="right")
 
         # 8. Footer & Policy Notes
         show_footer = styling.get("show_footer_notice", True)
         if show_footer and (footer_text or custom_notes):
-            ftr_y = pad + 6.0
+            ftr_y = pad + (12.0 if ur else 6.0)
             c.setFillColor(colors.HexColor("#94A3B8"))
             c.setFont(font_name, 6.0)
             note_str = footer_text or custom_notes
-            c.drawCentredString(orig_w / 2, ftr_y, note_str[:85])
+            draw_line(note_str[:85], orig_w / 2, ftr_y, 6.0, align="center")
 
         # 9. Protected QuantumAi Company Footer
         c.setFillColor(colors.HexColor("#64748B"))
@@ -1065,6 +1135,7 @@ class CustomVoucherPDFService:
         template: VoucherTemplate,
         student_records: List[Dict[str, Any]],
         output_path: Path,
+        lang: str = "en",
     ) -> Dict[str, Any]:
         """
         Builds physical PDF pages placing N vouchers per page in an automatic,
@@ -1163,6 +1234,7 @@ class CustomVoucherPDFService:
                     custom_notes=template.custom_notes or "",
                     base_w=base_vch_w_pt,
                     base_h=base_vch_h_pt,
+                    lang=lang,
                 )
 
             c.showPage()
@@ -1185,6 +1257,7 @@ class CustomVoucherPDFService:
         db: Session,
         template_id: Optional[int] = None,
         template_override: Optional[Dict[str, Any]] = None,
+        lang: str = "en",
     ) -> Dict[str, Any]:
         """
         Generates sample preview PDF with realistic mock data reflecting current/unsaved template.
@@ -1227,6 +1300,7 @@ class CustomVoucherPDFService:
             template=template,
             student_records=sample_students,
             output_path=output_path,
+            lang=lang,
         )
 
         return {
@@ -1247,6 +1321,7 @@ class CustomVoucherPDFService:
         billing_month: Optional[str] = None,
         template_id: Optional[int] = None,
         template_override: Optional[Dict[str, Any]] = None,
+        lang: str = "en",
     ) -> Dict[str, Any]:
         """
         Generates physical customized PDF sheets for real enrolled student records.
@@ -1314,6 +1389,7 @@ class CustomVoucherPDFService:
             template=template,
             student_records=student_records,
             output_path=output_path,
+            lang=lang,
         )
 
         return {

@@ -297,18 +297,15 @@ def export_backup_bundle(
     import backend.app.db.base  # noqa: F401  (registers all models)
     from backend.app.db.base import Base as AppBase
 
-    # Multi-school safety (mirrors restore): a full export contains every
-    # school's data, so non-super admins are blocked once >1 school exists.
+    # Multi-school safety: the super-admin gets the full bundle. A
+    # school admin gets a school-scoped bundle (only their school's
+    # rows) so a client school can always export its own data for
+    # backup/exit without depending on the platform owner.
     from backend.app.models.school import School
-    if db.query(School).count() > 1 and not getattr(
-        current_user, "is_super_admin", False
-    ):
-        from fastapi import HTTPException
-        raise HTTPException(
-            status_code=403,
-            detail="Full backup download needs the super administrator "
-                   "when multiple schools exist.",
-        )
+    is_super = bool(getattr(current_user, "is_super_admin", False))
+    scoped_school_id = None
+    if not is_super and db.query(School).count() > 1:
+        scoped_school_id = getattr(current_user, "school_id", None) or 1
     # Push subscriptions: endpoint + auth key together let anyone send
     # notifications to that device, so they never leave in a backup.
     # Single source of truth shared with restore (never drift apart).
@@ -330,7 +327,27 @@ def export_backup_bundle(
     for table_name in sorted(AppBase.metadata.tables.keys()):
         # Core select on the metadata table object -- no interpolated SQL.
         table = AppBase.metadata.tables[table_name]
-        rows = db.execute(table.select()).mappings().all()
+        stmt = table.select()
+        if scoped_school_id is not None:
+            if table_name in ("revoked_tokens", "license_info",
+                              "backup_records", "alembic_version"):
+                tables[table_name] = []
+                counts[table_name] = 0
+                continue
+            if "school_id" in table.c:
+                stmt = stmt.where(table.c.school_id == scoped_school_id)
+            elif table_name == "schools":
+                stmt = stmt.where(table.c.id == scoped_school_id)
+            elif table_name == "system_settings":
+                # Only this school's settings rows leave in a scoped
+                # export (filtered below once rows are read); global
+                # and other schools' keys never do.
+                pass
+        rows = db.execute(stmt).mappings().all()
+        if scoped_school_id is not None and table_name == "system_settings":
+            from backend.app.db.tenancy import setting_belongs_to_school
+            rows = [r for r in rows if setting_belongs_to_school(
+                r.get("key"), scoped_school_id)]
         cleaned = []
         for row in rows:
             item = {
@@ -351,6 +368,7 @@ def export_backup_bundle(
         "backup_format": "json-bundle-v1",
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "exported_by": current_user.username if current_user else "Administrator",
+        "scoped_school_id": scoped_school_id,
         "table_counts": counts,
         "tables": tables,
     }
@@ -382,6 +400,9 @@ class RestoreJsonRequest(BaseModel):
     bundle: dict
     confirm: str
     dry_run: bool = False
+    # Super-admin only: replace every school in the bundle. Default
+    # False = restore into the signed-in admin's own school only.
+    full_restore: bool = False
 
 
 @router.post(
@@ -397,30 +418,28 @@ def restore_json_backup(
 
     Staff users and licence state are never restored. Use dry_run=true
     first to preview record counts without changing anything.
+
+    A school admin restores into their own school only (other schools,
+    global settings/secrets and school/plan rows are untouched). A
+    full multi-school restore is super-admin only: either explicitly
+    with full_restore=true, or automatically when a super-admin
+    restores a bundle containing more than one school.
     """
-    # Phase 3 multi-school safety: a full restore replaces ALL schools'
-    # data, so once more than one school exists only the super-admin
-    # may run it (single-school installs keep the old admin flow).
-    from backend.app.models.school import School
-    if db.query(School).count() > 1 and not getattr(
-        current_user, "is_super_admin", False
-    ):
+    from backend.app.services.backup_restore_service import restore_json_bundle
+
+    is_super = bool(getattr(current_user, "is_super_admin", False))
+    if payload.full_restore and not is_super:
         from fastapi import HTTPException
         raise HTTPException(
             status_code=403,
-            detail="Full restore needs the super administrator when "
-                   "multiple schools exist.",
-        )
-    from backend.app.services.backup_restore_service import restore_json_bundle
-
-    # A super-admin restoring a multi-school bundle restores it as-is
-    # (school ids preserved); otherwise rows land in the admin's school.
+            detail="Full restore needs the super administrator. "
+                   "Your restore replaces only your own school.")
     bundle_schools = []
     if isinstance(payload.bundle, dict) and isinstance(
             payload.bundle.get("tables"), dict):
         bundle_schools = payload.bundle["tables"].get("schools") or []
-    preserve_schools = (len(bundle_schools) > 1 and getattr(
-        current_user, "is_super_admin", False))
+    full = bool(is_super and (payload.full_restore
+                              or len(bundle_schools) > 1))
     return restore_json_bundle(
         db=db,
         bundle=payload.bundle,
@@ -428,7 +447,7 @@ def restore_json_backup(
         dry_run=payload.dry_run,
         username=current_user.username if current_user else "Administrator",
         user_id=current_user.id if current_user else None,
-        target_school_id=(None if preserve_schools else
-                          getattr(current_user, "school_id", None)
-                          if current_user else None),
+        target_school_id=(None if full else
+                          getattr(current_user, "school_id", None) or 1),
+        full_restore=full,
     )

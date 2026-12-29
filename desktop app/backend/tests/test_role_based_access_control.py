@@ -6,6 +6,17 @@ from backend.app.main import app
 client = TestClient(app)
 
 
+def _login_changed(username, issued, new):
+    login = client.post("/api/v1/auth/login", json={"username": username, "pin": issued})
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["must_change_pin"] is True
+    changed = client.post("/api/v1/auth/change-pin",
+        json={"current_pin": issued, "new_pin": new, "confirm_pin": new},
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"})
+    assert changed.status_code == 200, changed.text
+    return {"Authorization": f"Bearer {changed.json()['access_token']}"}
+
+
 def test_rbac_admin_administration_viewer_matrix():
     """
     Comprehensive verification of Role-Based Access Control matrix for:
@@ -54,26 +65,20 @@ def test_rbac_admin_administration_viewer_matrix():
     # --- Create Administration (Staff) and Viewer Accounts ---
     client.post(
         "/api/v1/users",
-        json={"name": "School Accountant", "username": staff_uname, "pin": "2222", "role": "Administration"},
+        json={"name": "School Accountant", "username": staff_uname, "pin": "222222", "role": "Administration"},
         headers=admin_headers,
     )
     client.post(
         "/api/v1/users",
-        json={"name": "School Auditor", "username": viewer_uname, "pin": "3333", "role": "Viewer"},
+        json={"name": "School Auditor", "username": viewer_uname, "pin": "333333", "role": "Viewer"},
         headers=admin_headers,
     )
 
     # Login Administration
-    staff_login = client.post("/api/v1/auth/login", json={"username": staff_uname, "pin": "2222"})
-    assert staff_login.status_code == 200
-    staff_token = staff_login.json()["access_token"]
-    staff_headers = {"Authorization": f"Bearer {staff_token}"}
+    staff_headers = _login_changed(staff_uname, "222222", "222223")
 
     # Login Viewer
-    viewer_login = client.post("/api/v1/auth/login", json={"username": viewer_uname, "pin": "3333"})
-    assert viewer_login.status_code == 200
-    viewer_token = viewer_login.json()["access_token"]
-    viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
+    viewer_headers = _login_changed(viewer_uname, "333333", "333334")
 
 
 

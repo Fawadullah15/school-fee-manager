@@ -238,6 +238,10 @@ def build_school_snapshot_bundle(db: Session, school_id: int) -> Dict:
         else:
             continue
         rows = db.execute(stmt).mappings().all()
+        if table_name == "system_settings":
+            from backend.app.db.tenancy import setting_belongs_to_school
+            rows = [r for r in rows if setting_belongs_to_school(
+                r.get("key"), school_id)]
         cleaned = []
         for row in rows:
             item = {key: (None if key in _REDACTED_COLUMNS

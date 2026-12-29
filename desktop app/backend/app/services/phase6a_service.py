@@ -36,6 +36,7 @@ from backend.app.models.phase6a import (
 )
 from backend.app.models.school import School
 from backend.app.models.student import Student
+from backend.app.services import pdf_i18n
 from backend.app.schemas.phase6a import (
     AdmitCardBulkResponse,
     AdmitCardResponse,
@@ -629,7 +630,7 @@ def verify_certificate(db, user, serial):
         school_name=_school_name(db, school_id))
 
 
-def certificate_pdf(db, user, cert_id):
+def certificate_pdf(db, user, cert_id, lang="en"):
     """Landscape A4 certificate PDF (reportlab, like the result card)."""
     school_id = school_id_for(db, user)
     cert = _get_certificate(db, school_id, cert_id)
@@ -682,17 +683,24 @@ def certificate_pdf(db, user, cert_id):
     story += [Spacer(1, 4 * mm),
               HRFlowable(width="100%", thickness=1.2, color=navy),
               Spacer(1, 6 * mm),
-              Paragraph(esc(cert.title), title_style),
+              # Known/default titles translate; a school's own Urdu
+              # title/body shapes correctly via pdf_i18n. The issued
+              # body is a snapshot of the school template and is
+              # never machine-translated.
+              pdf_i18n.paragraph(cert.title, title_style, lang),
               Spacer(1, 6 * mm)]
     if cert.status == "Revoked":
         revoked_style = ParagraphStyle(
             "certRevoked", parent=title_style,
             textColor=colors.HexColor("#b91c1c"), fontSize=16)
-        story += [Paragraph("REVOKED", revoked_style), Spacer(1, 4 * mm)]
+        story += [pdf_i18n.paragraph("REVOKED", revoked_style, lang), Spacer(1, 4 * mm)]
     for paragraph in cert.rendered_body.split("\n"):
         paragraph = paragraph.strip()
         if paragraph:
-            story.append(Paragraph(esc(paragraph), body_style))
+            story.append(pdf_i18n.paragraph(
+                paragraph, body_style, lang)
+                if pdf_i18n.has_arabic(paragraph)
+                else Paragraph(esc(paragraph), body_style))
             story.append(Spacer(1, 3 * mm))
 
     qr_payload = (f"SFM|CERT|school={school_id}"
@@ -702,14 +710,17 @@ def certificate_pdf(db, user, cert_id):
     qr_cell = (RLImage(io.BytesIO(qr_png), width=24 * mm, height=24 * mm)
                if qr_png else Paragraph("", small_style))
     footer = Table(
-        [[Paragraph(
-            f"<b>Serial No:</b> {esc(cert.serial_number)}<br/>"
-            f"<b>Date of issue:</b> {esc(cert.issue_date)}", small_style),
+        [[[pdf_i18n.paragraph(
+            f"Serial No: {cert.serial_number}", small_style, lang),
+           pdf_i18n.paragraph(
+            f"Date of issue: {cert.issue_date}", small_style, lang)],
           qr_cell,
-          Paragraph(
+          [Paragraph(
             "___________________________<br/>"
-            f"<b>{esc(cert.signatory_name or '')}</b><br/>"
-            f"{esc(cert.signatory_title or 'Principal')}", small_style)]],
+            f"<b>{esc(cert.signatory_name or '')}</b>", small_style),
+           pdf_i18n.paragraph(
+            cert.signatory_title or "Principal", small_style, lang,
+            align=0)]]],  # TA_LEFT: under the signatory name
         colWidths=[70 * mm, 40 * mm, 70 * mm])
     footer.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
@@ -1010,7 +1021,7 @@ def _trim(canvas, text, font, size, max_width):
     return text + "..."
 
 
-def _cards_pdf(school_name, cards, cols, rows, title):
+def _cards_pdf(school_name, cards, cols, rows, title, lang="en"):
     """Grid of cards on A4 portrait pages (cut along the borders)."""
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -1050,11 +1061,16 @@ def _cards_pdf(school_name, cards, cols, rows, title):
         c.drawCentredString(
             x + card_w / 2, y_top - 5 * mm,
             _trim(c, school_name, "Helvetica-Bold", 9, card_w - 6 * mm))
-        c.setFont("Helvetica", 7)
-        c.drawCentredString(
-            x + card_w / 2, y_top - 8.6 * mm,
-            _trim(c, card.get("heading", ""), "Helvetica", 7,
-                  card_w - 6 * mm))
+        heading = pdf_i18n.translate_label(card.get("heading", ""), lang)
+        if pdf_i18n.has_arabic(heading):
+            pdf_i18n.draw_text(c, heading, x + card_w / 2,
+                               y_top - 9.6 * mm, font_size=6.5,
+                               align="center", color=colors.white)
+        else:
+            c.setFont("Helvetica", 7)
+            c.drawCentredString(
+                x + card_w / 2, y_top - 8.6 * mm,
+                _trim(c, heading, "Helvetica", 7, card_w - 6 * mm))
         # Photo box (data-URL photos embedded; otherwise initials)
         photo_w, photo_h = 20 * mm, 24 * mm
         photo_x, photo_y = x + 3 * mm, y_top - 14 * mm - photo_h
@@ -1094,31 +1110,45 @@ def _cards_pdf(school_name, cards, cols, rows, title):
         text_w = x + card_w - 3 * mm - text_x
         cursor = y_top - 17 * mm
         c.setFillColor(colors.black)
-        c.setFont("Helvetica-Bold", 11)
-        c.drawString(text_x, cursor,
-                     _trim(c, card.get("name", ""), "Helvetica-Bold", 11,
-                           text_w))
-        cursor -= 5 * mm
-        c.setFont("Helvetica", 8.5)
+        ur = pdf_i18n.normalize_lang(lang) == "ur"
+        # Urdu lines are right-aligned in the text block (RTL);
+        # English layout is unchanged.
+        def _line(text, yy, font, size, bold=False, color=None):
+            text = pdf_i18n.translate_label(str(text), lang)
+            if pdf_i18n.has_arabic(text):
+                pdf_i18n.draw_text(
+                    c, text, text_x + text_w, yy, font_size=size,
+                    align="right", bold=bold,
+                    color=color or colors.black)
+            elif ur:
+                c.setFont(font, size)
+                c.drawRightString(
+                    text_x + text_w, yy,
+                    _trim(c, text, font, size, text_w))
+            else:
+                c.setFont(font, size)
+                c.drawString(text_x, yy,
+                             _trim(c, text, font, size, text_w))
+        _line(card.get("name", ""), cursor, "Helvetica-Bold", 11,
+              bold=True)
+        cursor -= 6 * mm if ur else 5 * mm
         for label, value in card.get("lines", []):
             if cursor < y + 7 * mm:
                 break
             line = f"{label}: {value}" if label else str(value)
-            c.drawString(text_x, cursor,
-                         _trim(c, line, "Helvetica", 8.5, text_w))
-            cursor -= 4.2 * mm
+            _line(line, cursor, "Helvetica", 8.5)
+            cursor -= 5.2 * mm if ur else 4.2 * mm
         if card.get("footer"):
-            c.setFont("Helvetica-Oblique", 7)
             c.setFillColor(colors.HexColor("#374151"))
-            c.drawString(text_x, y + 3.5 * mm,
-                         _trim(c, card["footer"], "Helvetica-Oblique", 7,
-                               text_w))
+            _line(card["footer"], y + 3.5 * mm,
+                  "Helvetica-Oblique", 7,
+                  color=colors.HexColor("#374151"))
     c.showPage()
     c.save()
     return buf.getvalue()
 
 
-def _cards_html(school_name, cards, title):
+def _cards_html(school_name, cards, title, lang="en"):
     """Printable HTML sheet (browser print / save-as-PDF)."""
     esc = html_lib.escape
     blocks = []
@@ -1135,24 +1165,24 @@ def _cards_html(school_name, cards, title):
         qr_uri = _qr_data_uri(card.get("qr_payload") or "")
         qr = f'<img class="qr" src="{qr_uri}" alt="QR"/>' if qr_uri else ""
         lines = "".join(
-            f"<div>{('<b>' + esc(label) + ':</b> ') if label else ''}"
-            f"{esc(str(value))}</div>"
+            f"<div>{esc(pdf_i18n.translate_label(f'{label}: {value}' if label else str(value), lang))}</div>"
             for label, value in card.get("lines", []))
         blocks.append(
             '<section class="card">'
             f'<header><div class="school">{esc(school_name)}</div>'
-            f'<div class="heading">{esc(card.get("heading", ""))}</div>'
+            f'<div class="heading">{esc(pdf_i18n.translate_label(card.get("heading", ""), lang))}</div>'
             "</header>"
             f'<div class="body"><div class="left">{photo}{qr}</div>'
             f'<div class="text"><h2>{esc(card.get("name", ""))}</h2>'
             f"{lines}"
-            f'<div class="footer">{esc(card.get("footer", ""))}</div>'
+            f'<div class="footer">{esc(pdf_i18n.translate_label(card.get("footer", ""), lang))}</div>'
             "</div></div></section>")
+    ur = pdf_i18n.normalize_lang(lang) == "ur"
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/>
+<html lang="{'ur' if ur else 'en'}" dir="{'rtl' if ur else 'ltr'}"><head><meta charset="utf-8"/>
 <title>{esc(title)}</title>
 <style>
-  body {{ font-family: Arial, Helvetica, sans-serif; margin: 10mm; }}
+  body {{ font-family: {'"Noto Nastaliq Urdu", "Noto Naskh Arabic", ' if ur else ''}Arial, Helvetica, sans-serif; margin: 10mm; line-height: {'2' if ur else 'normal'}; }}
   .sheet {{ display: flex; flex-wrap: wrap; gap: 4mm; }}
   .card {{ width: 86mm; min-height: 54mm; border: 0.4mm solid #1e3a5f;
            border-radius: 3mm; overflow: hidden; page-break-inside: avoid; }}
@@ -1210,17 +1240,18 @@ def _id_card_dict(db, school_id, profile):
     }
 
 
-def id_cards_bulk_pdf(db, user, payload):
+def id_cards_bulk_pdf(db, user, payload, lang=None):
     school_id = school_id_for(db, user)
     profiles = _ensure_profiles(db, user, school_id, payload)
     cards = [_id_card_dict(db, school_id, p) for p in profiles]
     pdf = _cards_pdf(_school_name(db, school_id), cards, cols=2, rows=4,
-                     title="ID Cards")
+                     title="ID Cards",
+                     lang=lang or getattr(payload, "lang", "en"))
     return pdf, len(cards)
 
 
 def id_cards_sheet_html(db, user, person_type="student", class_name=None,
-                        section=None):
+                        section=None, lang="en"):
     school_id = school_id_for(db, user)
 
     class _Payload:  # reuse _ensure_profiles with query-style filters
@@ -1233,7 +1264,7 @@ def id_cards_sheet_html(db, user, person_type="student", class_name=None,
     payload.section = section
     profiles = _ensure_profiles(db, user, school_id, payload)
     cards = [_id_card_dict(db, school_id, p) for p in profiles]
-    return _cards_html(_school_name(db, school_id), cards, "ID Cards")
+    return _cards_html(_school_name(db, school_id), cards, "ID Cards", lang)
 
 
 # ---------------------------------------------------------------------------
@@ -1443,16 +1474,17 @@ def _admit_cards_for_print(db, user, exam_term_id, class_name, section):
 
 
 def admit_cards_bulk_pdf(db, user, exam_term_id, class_name=None,
-                         section=None):
+                         section=None, lang="en"):
     school_id, dicts = _admit_cards_for_print(
         db, user, exam_term_id, class_name, section)
     pdf = _cards_pdf(_school_name(db, school_id), dicts, cols=1, rows=3,
-                     title="Admit Cards")
+                     title="Admit Cards", lang=lang)
     return pdf, len(dicts)
 
 
 def admit_cards_sheet_html(db, user, exam_term_id, class_name=None,
-                           section=None):
+                           section=None, lang="en"):
     school_id, dicts = _admit_cards_for_print(
         db, user, exam_term_id, class_name, section)
-    return _cards_html(_school_name(db, school_id), dicts, "Admit Cards")
+    return _cards_html(_school_name(db, school_id), dicts, "Admit Cards",
+                       lang)

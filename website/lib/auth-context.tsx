@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { User, UserRole, SetupStatusResponse } from "@/types/auth";
+import { mustChangePin as readMustChangePin } from "@/lib/pin-change";
 import {
   getAuthMe,
   getSetupStatus,
@@ -11,6 +12,7 @@ import {
   getSecuritySettings,
   getAuthToken,
   setAuthToken,
+  fetchFromApi,
 } from "@/lib/api";
 
 
@@ -31,7 +33,9 @@ interface AuthContextType {
   canManageBackups: boolean;
   isLoading: boolean;
   isInitialized: boolean;
-  login: (username: string, pin: string, totpCode?: string) => Promise<void>;
+  login: (username: string, pin: string, totpCode?: string, schoolCode?: string) => Promise<void>;
+  mustChangePin: boolean;
+  clearMustChangePin: () => void;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   bootstrap: (data: { name: string; username: string; pin: string; confirm_pin: string }) => Promise<void>;
@@ -44,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
+  const [mustChangePin, setMustChangePin] = useState<boolean>(false);
   const lastActivityRef = useRef<number>(Date.now());
   const timeoutMinsRef = useRef<number>(15);
 
@@ -68,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const me = await getAuthMe();
         setUser(me);
+        setMustChangePin(readMustChangePin(me));
 
         // Load security timeout
         try {
@@ -130,20 +136,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
-  const login = async (username: string, pin: string, totpCode?: string) => {
+  const login = async (username: string, pin: string, totpCode?: string, schoolCode?: string) => {
     const res = await staffLogin({
       username,
       pin,
       ...(totpCode ? { totp_code: totpCode } : {}),
+      // Only sent when the server asked for it (ambiguous username).
+      ...(schoolCode ? { school_code: schoolCode, school_slug: schoolCode } : {}),
     });
     setUser(res.user);
+    setMustChangePin(readMustChangePin(res));
     lastActivityRef.current = Date.now();
+    // Run any due automatic backup/background jobs for this school.
+    // Fire-and-forget: login must never wait on or fail because of it.
+    fetchFromApi("/backup-schedule/run-due", { method: "POST" })
+      .catch(() => {});
   };
 
   const logout = async () => {
     await staffLogout();
     setUser(null);
+    setMustChangePin(false);
   };
+
+  const clearMustChangePin = useCallback(() => setMustChangePin(false), []);
 
   const bootstrap = async (data: { name: string; username: string; pin: string; confirm_pin: string }) => {
     const res = await bootstrapAdmin(data);
@@ -153,6 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const me = await getAuthMe();
         setUser(me);
+        setMustChangePin(readMustChangePin(me));
       } catch {
         setUser(res.user || null);
       }
@@ -198,6 +215,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isInitialized,
         login,
+        mustChangePin,
+        clearMustChangePin,
         logout,
         refreshUser,
         bootstrap,

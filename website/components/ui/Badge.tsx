@@ -1,4 +1,6 @@
+"use client";
 import React from "react";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: "success" | "warning" | "error" | "info" | "neutral";
@@ -16,10 +18,16 @@ export const Badge: React.FC<BadgeProps> = ({
   style,
   ...props
 }) => {
+  const { language } = useLanguage();
+  const trChildren = Array.isArray(children)
+    ? children.map((c) => (typeof c === "string" ? translateLabel(c, language) : c))
+    : typeof children === "string"
+      ? translateLabel(children, language)
+      : children;
   return (
     <span className={`badge badge-${variant} ${className}`.trim()} style={style} {...props}>
       {icon && <span style={{ display: "inline-flex", alignItems: "center" }}>{icon}</span>}
-      {children}
+      {trChildren}
     </span>
   );
 };

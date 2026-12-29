@@ -58,7 +58,7 @@ import {
 
 export default function FeeSubmissionPage() {
   const { canCollectPayment, isLoading: isAuthLoading } = useAuth();
-  const { t } = useLanguage();
+  const { t, language, tl , tlf } = useLanguage();
   const { success, error: toastError } = useToast();
 
 
@@ -138,7 +138,7 @@ export default function FeeSubmissionPage() {
         setSearchResults(res.items);
         setShowDropdown(true);
       } catch (err) {
-        console.error("Student search error:", err);
+        console.error(tl("Student search error:"), err);
       } finally {
         setIsSearching(false);
       }
@@ -175,8 +175,8 @@ export default function FeeSubmissionPage() {
         setAmountReceived("");
       }
     } catch (err: any) {
-      console.error("Failed to load student fees:", err);
-      setFormError(err?.message || "Failed to load student financial summary.");
+      console.error(tl("Failed to load student fees:"), err);
+      setFormError(err?.message || tl("Failed to load student financial summary."));
     } finally {
       setIsLoadingOutstanding(false);
       setIsLoadingHistory(false);
@@ -235,18 +235,18 @@ export default function FeeSubmissionPage() {
   const handleInitiatePayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent) {
-      setFormError("Please search and select a student first.");
+      setFormError(tl("Please search and select a student first."));
       return;
     }
 
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setFormError("Please enter a valid payment amount greater than zero.");
+      setFormError(tl("Please enter a valid payment amount greater than zero."));
       return;
     }
 
     if (parsedAmount > totalOutstanding + 0.01) {
       setFormError(
-        `Payment amount cannot exceed the total outstanding balance (${outstandingData?.formatted_total_outstanding}).`
+        tlf("Payment amount cannot exceed the total outstanding balance ({0}).", outstandingData?.formatted_total_outstanding)
       );
       return;
     }
@@ -285,7 +285,7 @@ export default function FeeSubmissionPage() {
 
       setCompletedPayment(result);
       setIsConfirmOpen(false);
-      success("Payment Recorded", `Payment of ${result.formatted_amount} recorded successfully.`);
+      success(tl("Payment Recorded"), tlf("Payment of {0} recorded successfully.", result.formatted_amount));
 
       // Refresh student financial status
       const [updatedSummary, updatedHistory] = await Promise.all([
@@ -301,8 +301,8 @@ export default function FeeSubmissionPage() {
       dashboardRef.current?.refresh().catch(() => {});
     } catch (err: any) {
       console.error("Payment submission failed:", err);
-      setFormError(err?.message || "Failed to record payment transaction.");
-      toastError("Payment Failed", err?.message || "Payment transaction could not be completed.");
+      setFormError(err?.message || tl("Failed to record payment transaction."));
+      toastError(tl("Payment Failed"), err?.message || tl("Payment transaction could not be completed."));
     } finally {
       setIsSubmitting(false);
       isSubmittingRef.current = false;
@@ -322,10 +322,9 @@ export default function FeeSubmissionPage() {
             <ShieldAlert size={28} />
           </div>
           <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>
-            Access Restricted
-          </h2>
+            {tl("Access Restricted")} </h2>
           <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.5 }}>
-            Your account has a <strong>Viewer</strong> role and does not have permission to access the Fee Collection counter.
+            {language === "ur" ? tl("آپ کے اکاؤنٹ کا کردار ناظر (Viewer) ہے اور آپ کو فیس وصولی کاؤنٹر تک رسائی کی اجازت نہیں ہے۔") : <>{tl("Your account has a")}{' '}<strong>{tl("Viewer")}</strong>{' '}{tl("role and does not have permission to access the Fee Collection counter.")}</>}
           </p>
         </div>
       </AppShell>
@@ -372,8 +371,7 @@ export default function FeeSubmissionPage() {
               </h1>
             </div>
             <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "4px", margin: 0 }}>
-              Rapid student fee collection counter. Record full or partial payments, review previous arrears, and print official fee receipts.
-            </p>
+              {tl("Rapid student fee collection counter. Record full or partial payments, review previous arrears, and print official fee receipts.")} </p>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -488,10 +486,9 @@ export default function FeeSubmissionPage() {
                 </div>
                 <div>
                   <div style={{ fontSize: "1.05rem", fontWeight: 700, color: "#166534" }}>
-                    Payment Submitted Successfully
-                  </div>
+                    {tl("Payment Submitted Successfully")} </div>
                   <div style={{ fontSize: "0.8125rem", color: "#15803D" }}>
-                    Receipt <strong>{completedPayment.receipt_number}</strong> • Amount: <strong>{completedPayment.formatted_amount}</strong> ({completedPayment.payment_method})
+                    {tl("Receipt")} <strong>{completedPayment.receipt_number}</strong>  {tl("• Amount:")} <strong>{completedPayment.formatted_amount}</strong> ({tl(String(completedPayment.payment_method ?? ""))})
                   </div>
                 </div>
               </div>
@@ -504,15 +501,13 @@ export default function FeeSubmissionPage() {
                   onClick={() => handlePrintReceipt(completedPayment.id)}
                   style={{ backgroundColor: "#16A34A", borderColor: "#16A34A" }}
                 >
-                  Print Payment Receipt
-                </Button>
+                  {tl("Print Payment Receipt")} </Button>
                 <Button
                   variant="outline"
                   size="md"
                   onClick={() => setCompletedPayment(null)}
                 >
-                  Dismiss
-                </Button>
+                  {tl("Dismiss")} </Button>
               </div>
             </div>
           </div>
@@ -527,13 +522,13 @@ export default function FeeSubmissionPage() {
                 <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>{t("searchSelectStudent")}</span>
               </div>
             }
-            subtitle="Look up student by full name, admission ID (e.g. ST-1001), or class"
+            subtitle={tl("Look up student by full name, admission ID (e.g. ST-1001), or class")}
           />
           <CardBody>
             <div ref={searchContainerRef} style={{ position: "relative" }}>
               <Input
-                label="Student Lookup"
-                placeholder="Type name, student ID, or guardian phone..."
+                label={tl("Student Lookup")}
+                placeholder={tl("Type name, student ID, or guardian phone...")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 leftIcon={<Search size={18} />}
@@ -582,7 +577,7 @@ export default function FeeSubmissionPage() {
                           ({s.student_id})
                         </span>
                         <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-                          Father: {s.father_name} • Phone: {s.guardian_phone}
+                          {tl("Father:")} {s.father_name}  {tl("• Phone:")} {s.guardian_phone}
                         </div>
                       </div>
                       <Badge variant="neutral">{s.class_name}</Badge>
@@ -601,28 +596,28 @@ export default function FeeSubmissionPage() {
             {/* Student Profile Card */}
             <Card>
               <CardHeader
-                title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>Student Information</span>}
+                title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Student Information")}</span>}
               />
               <CardBody style={{ paddingTop: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", fontSize: "0.85rem" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Student Name:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student Name:")}</span>
                     <strong style={{ color: "var(--color-text)" }}>{selectedStudent.first_name} {selectedStudent.last_name || ""}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Student ID / Code:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student ID / Code:")}</span>
                     <code>{selectedStudent.student_id}</code>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Class & Section:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Class & Section:")}</span>
                     <strong style={{ color: "var(--color-text)" }}>{selectedStudent.class_name}</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Father / Guardian:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Father / Guardian:")}</span>
                     <span>{selectedStudent.father_name}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Guardian Contact:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Guardian Contact:")}</span>
                     <span>{selectedStudent.guardian_phone || "—"}</span>
                   </div>
                 </div>
@@ -632,7 +627,7 @@ export default function FeeSubmissionPage() {
             {/* Financial Status Summary Card */}
             <Card>
               <CardHeader
-                title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>Outstanding Balance</span>}
+                title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Outstanding Balance")}</span>}
               />
               <CardBody style={{ paddingTop: 0 }}>
                 {isLoadingOutstanding ? (
@@ -640,7 +635,7 @@ export default function FeeSubmissionPage() {
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                      <span style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>Total Outstanding Dues:</span>
+                      <span style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>{tl("Total Outstanding Dues:")}</span>
                       <span
                         style={{
                           fontSize: "1.5rem",
@@ -648,19 +643,19 @@ export default function FeeSubmissionPage() {
                           color: totalOutstanding > 0 ? "var(--color-error)" : "var(--color-success)",
                         }}
                       >
-                        {outstandingData?.formatted_total_outstanding || "Rs. 0"}
+                        {outstandingData?.formatted_total_outstanding || tl("Rs. 0")}
                       </span>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", color: "var(--color-text-secondary)", borderTop: "1px solid var(--color-border)", paddingTop: "0.5rem" }}>
-                      <span>Outstanding Vouchers:</span>
-                      <strong>{outstandingData?.unpaid_vouchers.length || 0} Month(s)</strong>
+                      <span>{tl("Outstanding Vouchers:")}</span>
+                      <strong>{outstandingData?.unpaid_vouchers.length || 0}  {tl("Month(s)")}</strong>
                     </div>
 
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", color: "var(--color-text-secondary)" }}>
-                      <span>Status:</span>
+                      <span>{tl("Status:")}</span>
                       <Badge variant={totalOutstanding > 0 ? "error" : "success"}>
-                        {totalOutstanding > 0 ? "Payment Due" : "All Fees Cleared"}
+                        {totalOutstanding > 0 ? tl("Payment Due") : tl("All Fees Cleared")}
                       </Badge>
                     </div>
                   </div>
@@ -674,21 +669,21 @@ export default function FeeSubmissionPage() {
         {selectedStudent && outstandingData && outstandingData.unpaid_vouchers.length > 0 && (
           <Card>
             <CardHeader
-              title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>Unpaid Monthly Fee Vouchers</span>}
-              subtitle="Payments are automatically allocated starting from the oldest billing period"
+              title={<span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Unpaid Monthly Fee Vouchers")}</span>}
+              subtitle={tl("Payments are automatically allocated starting from the oldest billing period")}
             />
             <CardBody style={{ paddingTop: 0 }}>
               <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Billing Period</Th>
-                      <Th style={{ textAlign: "right" }}>Current Fee</Th>
-                      <Th style={{ textAlign: "right" }}>Arrears Included</Th>
-                      <Th style={{ textAlign: "right" }}>Total Payable</Th>
-                      <Th style={{ textAlign: "right" }}>Paid So Far</Th>
-                      <Th style={{ textAlign: "right" }}>Outstanding Dues</Th>
-                      <Th style={{ textAlign: "center" }}>Status</Th>
+                      <Th>{tl("Billing Period")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Current Fee")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Arrears Included")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Total Payable")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Paid So Far")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Outstanding Dues")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Status")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -733,10 +728,10 @@ export default function FeeSubmissionPage() {
               title={
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <CreditCard size={18} color="#0284C7" />
-                  <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>Fee Submission & Cash Receipt</span>
+                  <span style={{ fontSize: "1.05rem", fontWeight: 700 }}>{tl("Fee Submission & Cash Receipt")}</span>
                 </div>
               }
-              subtitle="Enter the amount received from the student/guardian. Full and partial amounts are supported."
+              subtitle={tl("Enter the amount received from the student/guardian. Full and partial amounts are supported.")}
             />
             <CardBody>
               <form onSubmit={handleInitiatePayment} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -766,15 +761,15 @@ export default function FeeSubmissionPage() {
                   {/* Amount Received Input */}
                   <div>
                     <Input
-                      label="Amount Received (PKR)"
+                      label={tl("Amount Received (PKR)")}
                       type="number"
                       step="any"
                       min="1"
-                      placeholder="e.g. 5000"
+                      placeholder={tl("e.g. 5000")}
                       value={amountReceived}
                       onChange={(e) => setAmountReceived(e.target.value)}
                       required
-                      helperText="Supports full or partial payment"
+                      helperText={tl("Supports full or partial payment")}
                     />
 
                     {/* Quick Pre-fill Shortcuts */}
@@ -792,8 +787,7 @@ export default function FeeSubmissionPage() {
                           color: "var(--color-primary)",
                           fontWeight: 600,
                         }}
-                      >
-                        Full Pay ({formatCurrency(totalOutstanding)})
+                      >{tl("Full Pay (")}{formatCurrency(totalOutstanding)})
                       </button>
                       {totalOutstanding > 1000 && (
                         <button
@@ -809,8 +803,7 @@ export default function FeeSubmissionPage() {
                             color: "var(--color-text-secondary)",
                             fontWeight: 600,
                           }}
-                        >
-                          Half Pay ({formatCurrency(Math.round(totalOutstanding / 2))})
+                        >{tl("Half Pay (")}{formatCurrency(Math.round(totalOutstanding / 2))})
                         </button>
                       )}
                     </div>
@@ -818,21 +811,21 @@ export default function FeeSubmissionPage() {
 
                   {/* Payment Method Selector */}
                   <Select
-                    label="Payment Method"
+                    label={tl("Payment Method")}
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
                     options={[
-                      { value: "Cash", label: "Cash" },
-                      { value: "Bank", label: "Bank" },
-                      { value: "Easypaisa", label: "Easypaisa" },
-                      { value: "Other", label: "Other" },
+                      { value: "Cash", label: tl("Cash") },
+                      { value: "Bank", label: tl("Bank") },
+                      { value: "Easypaisa", label: tl("Easypaisa") },
+                      { value: "Other", label: tl("Other") },
                     ]}
                     required
                   />
 
                   {/* Payment Date */}
                   <Input
-                    label="Payment Date"
+                    label={tl("Payment Date")}
                     type="date"
                     value={paymentDate}
                     onChange={(e) => setPaymentDate(e.target.value)}
@@ -841,19 +834,19 @@ export default function FeeSubmissionPage() {
 
                   {/* Reference # */}
                   <Input
-                    label="Receipt Reference / Book Slip # (Optional)"
-                    placeholder="e.g. Receipt book serial # or slip #"
+                    label={tl("Receipt Reference / Book Slip # (Optional)")}
+                    placeholder={tl("e.g. Receipt book serial # or slip #")}
                     value={referenceNumber}
                     onChange={(e) => setReferenceNumber(e.target.value)}
-                    helperText="Optional reference number for physical receipt tracking"
+                    helperText={tl("Optional reference number for physical receipt tracking")}
                   />
                 </div>
 
 
                 {/* Notes */}
                 <Input
-                  label="Cashier Remarks / Notes (Optional)"
-                  placeholder="e.g. Received in cash from student's father"
+                  label={tl("Cashier Remarks / Notes (Optional)")}
+                  placeholder={tl("e.g. Received in cash from student's father")}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
@@ -873,7 +866,7 @@ export default function FeeSubmissionPage() {
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>Total Outstanding:</div>
+                      <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>{tl("Total Outstanding:")}</div>
                       <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--color-text)" }}>{formatCurrency(totalOutstanding)}</div>
                     </div>
 
@@ -882,7 +875,7 @@ export default function FeeSubmissionPage() {
                     </div>
 
                     <div>
-                      <div style={{ fontSize: "0.75rem", color: "#166534" }}>Amount Being Paid:</div>
+                      <div style={{ fontSize: "0.75rem", color: "#166534" }}>{tl("Amount Being Paid:")}</div>
                       <div style={{ fontSize: "1.1rem", fontWeight: 700, color: "#16A34A" }}>{formatCurrency(parsedAmount)}</div>
                     </div>
 
@@ -892,8 +885,7 @@ export default function FeeSubmissionPage() {
 
                     <div>
                       <div style={{ fontSize: "0.75rem", color: projectedRemaining > 0 ? "var(--color-error)" : "var(--color-text-secondary)" }}>
-                        Remaining Balance:
-                      </div>
+                        {tl("Remaining Balance:")} </div>
                       <div style={{ fontSize: "1.1rem", fontWeight: 700, color: projectedRemaining > 0 ? "var(--color-error)" : "var(--color-success)" }}>
                         {formatCurrency(projectedRemaining)}
                       </div>
@@ -911,7 +903,7 @@ export default function FeeSubmissionPage() {
                     isLoading={isSubmitting}
                     disabled={isSubmitting || parsedAmount <= 0 || parsedAmount > totalOutstanding}
                   >
-                    {isSubmitting ? "Processing Payment..." : `Submit Fee Payment (${formatCurrency(parsedAmount)})`}
+                    {isSubmitting ? tl("Processing Payment...") : tlf("Submit Fee Payment ({0})", formatCurrency(parsedAmount))}
                   </Button>
                 </div>
 
@@ -952,11 +944,9 @@ export default function FeeSubmissionPage() {
             >
               <div>
                 <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--color-text)" }}>
-                  Confirm Payment Submission
-                </div>
+                  {tl("Confirm Payment Submission")} </div>
                 <div style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", marginTop: "2px" }}>
-                  Please review the transaction summary before finalizing the fee submission.
-                </div>
+                  {tl("Please review the transaction summary before finalizing the fee submission.")} </div>
               </div>
 
               <div
@@ -972,30 +962,30 @@ export default function FeeSubmissionPage() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Student:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student:")}</span>
                   <strong>{selectedStudent?.first_name} {selectedStudent?.last_name || ""} ({selectedStudent?.student_id})</strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Total Outstanding:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Total Outstanding:")}</span>
                   <span>{formatCurrency(totalOutstanding)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Amount Received:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Amount Received:")}</span>
                   <strong style={{ color: "#16A34A", fontSize: "1rem" }}>{formatCurrency(parsedAmount)}</strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Payment Method:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Payment Method:")}</span>
                   <Badge variant="info">{paymentMethod}</Badge>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Remaining Balance:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>{tl("Remaining Balance:")}</span>
                   <strong style={{ color: projectedRemaining > 0 ? "var(--color-error)" : "var(--color-success)" }}>
                     {formatCurrency(projectedRemaining)}
                   </strong>
                 </div>
                 {referenceNumber && (
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--color-text-secondary)" }}>Reference #:</span>
+                    <span style={{ color: "var(--color-text-secondary)" }}>{tl("Reference #:")}</span>
                     <code>{referenceNumber}</code>
                   </div>
                 )}
@@ -1005,8 +995,7 @@ export default function FeeSubmissionPage() {
               {/* Itemized Allocation Review */}
               <div>
                 <div style={{ fontSize: "0.775rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "4px" }}>
-                  Payment Allocation Breakdown:
-                </div>
+                  {tl("Payment Allocation Breakdown:")} </div>
                 <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-xs)", overflow: "hidden" }}>
                   {computedAllocations.map(({ voucher, allocated, remainingAfter }, idx) => (
                     <div
@@ -1022,7 +1011,7 @@ export default function FeeSubmissionPage() {
                     >
                       <span>{voucher.billing_period}:</span>
                       <span>
-                        Allocated: <strong>{formatCurrency(allocated)}</strong> (Remaining: {formatCurrency(remainingAfter)})
+                        {tl("Allocated:")} <strong>{formatCurrency(allocated)}</strong>{' '}{tl("(Remaining:")}{' '}{formatCurrency(remainingAfter)})
                       </span>
                     </div>
                   ))}
@@ -1035,8 +1024,7 @@ export default function FeeSubmissionPage() {
                   onClick={() => setIsConfirmOpen(false)}
                   disabled={isSubmitting}
                 >
-                  Cancel
-                </Button>
+                  {tl("Cancel")} </Button>
                 <Button
                   variant="primary"
                   onClick={handleConfirmSubmit}
@@ -1044,7 +1032,7 @@ export default function FeeSubmissionPage() {
                   disabled={isSubmitting}
                   style={{ backgroundColor: "#16A34A", borderColor: "#16A34A" }}
                 >
-                  {isSubmitting ? "Processing Payment..." : "Confirm Payment"}
+                  {isSubmitting ? tl("Processing Payment...") : tl("Confirm Payment")}
                 </Button>
               </div>
             </div>
@@ -1058,22 +1046,22 @@ export default function FeeSubmissionPage() {
               title={
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                   <History size={18} color="var(--color-primary)" />
-                  <span style={{ fontSize: "1rem", fontWeight: 700 }}>Recent Payment History</span>
+                  <span style={{ fontSize: "1rem", fontWeight: 700 }}>{tl("Recent Payment History")}</span>
                 </div>
               }
-              subtitle="Past transactions and receipts recorded for this student"
+              subtitle={tl("Past transactions and receipts recorded for this student")}
             />
             <CardBody style={{ paddingTop: 0 }}>
               <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
                 <Table>
                   <Thead>
                     <Tr>
-                      <Th>Receipt #</Th>
-                      <Th>Payment Date</Th>
-                      <Th>Method</Th>
-                      <Th style={{ textAlign: "right" }}>Amount</Th>
-                      <Th>Reference</Th>
-                      <Th style={{ textAlign: "center" }}>Receipt</Th>
+                      <Th>{tl("Receipt #")}</Th>
+                      <Th>{tl("Payment Date")}</Th>
+                      <Th>{tl("Method")}</Th>
+                      <Th style={{ textAlign: "right" }}>{tl("Amount")}</Th>
+                      <Th>{tl("Reference")}</Th>
+                      <Th style={{ textAlign: "center" }}>{tl("Receipt")}</Th>
                     </Tr>
                   </Thead>
                   <Tbody>
@@ -1097,8 +1085,7 @@ export default function FeeSubmissionPage() {
                             icon={<Printer size={14} />}
                             onClick={() => handlePrintReceipt(p.id)}
                           >
-                            Print
-                          </Button>
+                            {tl("Print")} </Button>
                         </Td>
                       </Tr>
                     ))}

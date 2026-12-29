@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Expense, ExpenseCategory, ExpenseCreatePayload, ExpenseUpdatePayload } from "@/types/expense";
 import { AcademicYear } from "@/types/academic";
 import { Receipt, Plus, DollarSign } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ExpenseFormModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
   academicYears,
   onOpenCategoryManager,
 }) => {
+  const { tl } = useLanguage();
   const { warning } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,7 +52,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
       setCategoryId(initialExpense.category_id || (categories[0]?.id ?? ""));
       setAmount(String(initialExpense.amount || ""));
       setExpenseDate(initialExpense.expense_date || new Date().toISOString().split("T")[0]);
-      setPaymentMethod(initialExpense.payment_method || "Cash");
+      setPaymentMethod(initialExpense.payment_method || tl("Cash"));
       setVendor(initialExpense.vendor || "");
       setReferenceNumber(initialExpense.reference_number || "");
       setDescription(initialExpense.description || "");
@@ -73,23 +75,23 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
     e.preventDefault();
 
     if (!title.trim()) {
-      warning("Expense Title Required", "Please enter a title for the expense.");
+      warning(tl("Expense Title Required"), tl("Please enter a title for the expense."));
       return;
     }
 
     if (!categoryId) {
-      warning("Category Required", "Please select an expense category.");
+      warning(tl("Category Required"), tl("Please select an expense category."));
       return;
     }
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      warning("Invalid Amount", "Please enter a valid positive expense amount.");
+      warning(tl("Invalid Amount"), tl("Please enter a valid positive expense amount."));
       return;
     }
 
     if (!expenseDate) {
-      warning("Date Required", "Please select the expense transaction date.");
+      warning(tl("Date Required"), tl("Please select the expense transaction date."));
       return;
     }
 
@@ -121,7 +123,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Receipt size={18} color="var(--color-primary)" />
-          <span>{isEditing ? "Edit School Expense" : "Record New School Expense"}</span>
+          <span>{isEditing ? tl("Edit School Expense") : tl("Record New School Expense")}</span>
         </div>
       }
       maxWidth="560px"
@@ -131,11 +133,11 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
         {/* Title */}
         <div>
           <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-            Expense Title / Purpose <span style={{ color: "var(--color-danger)" }}>*</span>
+            {tl("Expense Title / Purpose")} <span style={{ color: "var(--color-danger)" }}>*</span>
           </label>
           <Input
             type="text"
-            placeholder="e.g. Electricity Bill - Main Campus, Stationery Purchase..."
+            placeholder={tl("e.g. Electricity Bill - Main Campus, Stationery Purchase...")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
@@ -149,7 +151,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
               <label style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)" }}>
-                Category <span style={{ color: "var(--color-danger)" }}>*</span>
+                {tl("Category")} <span style={{ color: "var(--color-danger)" }}>*</span>
               </label>
               <button
                 type="button"
@@ -165,8 +167,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                   textDecoration: "underline",
                 }}
               >
-                + Manage Categories
-              </button>
+                {tl("+ Manage Categories")} </button>
             </div>
             <select
               value={categoryId}
@@ -183,7 +184,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                 fontWeight: 600,
               }}
             >
-              <option value="">-- Select Category --</option>
+              <option value="">{tl("-- Select Category --")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -195,13 +196,13 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
           {/* Amount */}
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Amount (Rs.) <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("Amount (Rs.)")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             <Input
               type="number"
               min="1"
               step="any"
-              placeholder="e.g. 45000"
+              placeholder={tl("e.g. 45000")}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               required
@@ -214,7 +215,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
           {/* Date */}
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Expense Date <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("Expense Date")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             <Input
               type="date"
@@ -227,7 +228,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
           {/* Payment Method */}
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Payment Method <span style={{ color: "var(--color-danger)" }}>*</span>
+              {tl("Payment Method")} <span style={{ color: "var(--color-danger)" }}>*</span>
             </label>
             <select
               value={paymentMethod}
@@ -242,11 +243,11 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
                 color: "var(--color-text)",
               }}
             >
-              <option value="Cash">Cash</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-              <option value="Cheque">Cheque</option>
-              <option value="Online">Online</option>
-              <option value="Other">Other</option>
+              <option value="Cash">{tl("Cash")}</option>
+              <option value="Bank Transfer">{tl("Bank Transfer")}</option>
+              <option value="Cheque">{tl("Cheque")}</option>
+              <option value="Online">{tl("Online")}</option>
+              <option value="Other">{tl("Other")}</option>
             </select>
           </div>
         </div>
@@ -255,11 +256,10 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Vendor / Payee (Optional)
-            </label>
+              {tl("Vendor / Payee (Optional)")} </label>
             <Input
               type="text"
-              placeholder="e.g. WAPDA, City Stationery, Vendor Name..."
+              placeholder={tl("e.g. WAPDA, City Stationery, Vendor Name...")}
               value={vendor}
               onChange={(e) => setVendor(e.target.value)}
             />
@@ -267,11 +267,10 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
 
           <div>
             <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-              Ref / Bill / Invoice # (Optional)
-            </label>
+              {tl("Ref / Bill / Invoice # (Optional)")} </label>
             <Input
               type="text"
-              placeholder="e.g. INV-10492, CHQ-552..."
+              placeholder={tl("e.g. INV-10492, CHQ-552...")}
               value={referenceNumber}
               onChange={(e) => setReferenceNumber(e.target.value)}
             />
@@ -281,8 +280,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
         {/* Academic Year */}
         <div>
           <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-            Academic Session
-          </label>
+            {tl("Academic Session")} </label>
           <select
             value={academicYearId}
             onChange={(e) => setAcademicYearId(e.target.value ? Number(e.target.value) : "")}
@@ -296,10 +294,10 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
               color: "var(--color-text)",
             }}
           >
-            <option value="">-- Associate with Current Session --</option>
+            <option value="">{tl("-- Associate with Current Session --")}</option>
             {academicYears.map((y) => (
               <option key={y.id} value={y.id}>
-                {y.name} {y.is_current ? "(Current Session)" : ""}
+                {y.name} {y.is_current ? tl("(Current Session)") : ""}
               </option>
             ))}
           </select>
@@ -308,11 +306,10 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
         {/* Description / Notes */}
         <div>
           <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.35rem" }}>
-            Description / Notes (Optional)
-          </label>
+            {tl("Description / Notes (Optional)")} </label>
           <textarea
             rows={2}
-            placeholder="Additional details regarding this expense..."
+            placeholder={tl("Additional details regarding this expense...")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             style={{
@@ -332,10 +329,9 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
         {/* Action Buttons */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isSubmitting}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={isSubmitting} disabled={isSubmitting}>
-            {isEditing ? "Save Changes" : "Record Expense"}
+            {isEditing ? tl("Save Changes") : tl("Record Expense")}
           </Button>
         </div>
       </form>

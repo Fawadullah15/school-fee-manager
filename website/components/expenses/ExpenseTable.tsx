@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Expense } from "@/types/expense";
 import { formatDate, sanitizeText } from "@/lib/formatters";
 import { Eye, Edit2, Trash2, Receipt, AlertCircle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 interface ExpenseTableProps {
   expenses: Expense[];
@@ -38,6 +39,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
   onDelete,
   canManage,
 }) => {
+  const { tl , tlf } = useLanguage();
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -74,14 +76,14 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
         <Table>
           <Thead>
             <Tr>
-              <Th style={{ width: "105px" }}>Date</Th>
-              <Th>Expense Title & Details</Th>
-              <Th style={{ width: "160px" }}>Category</Th>
-              <Th style={{ width: "130px", textAlign: "right" }}>Amount</Th>
-              <Th style={{ width: "130px" }}>Payment Method</Th>
-              <Th style={{ width: "140px" }}>Vendor / Payee</Th>
-              <Th style={{ width: "110px" }}>Ref / Inv #</Th>
-              <Th style={{ width: "110px", textAlign: "center" }}>Actions</Th>
+              <Th style={{ width: "105px" }}>{tl("Date")}</Th>
+              <Th>{tl("Expense Title & Details")}</Th>
+              <Th style={{ width: "160px" }}>{tl("Category")}</Th>
+              <Th style={{ width: "130px", textAlign: "right" }}>{tl("Amount")}</Th>
+              <Th style={{ width: "130px" }}>{tl("Payment Method")}</Th>
+              <Th style={{ width: "140px" }}>{tl("Vendor / Payee")}</Th>
+              <Th style={{ width: "110px" }}>{tl("Ref / Inv #")}</Th>
+              <Th style={{ width: "110px", textAlign: "center" }}>{tl("Actions")}</Th>
             </Tr>
           </Thead>
 
@@ -89,7 +91,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
             {isLoading ? (
               <Tr>
                 <Td colSpan={8} style={{ padding: 0 }}>
-                  <ListSkeleton rows={4} label="Loading expenses" />
+                  <ListSkeleton rows={4} label={tl("Loading expenses")} />
                 </Td>
               </Tr>
             ) : expenses.length === 0 ? (
@@ -111,11 +113,9 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
                       <Receipt size={22} />
                     </div>
                     <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--color-text)" }}>
-                      No expenses found
-                    </div>
+                      {tl("No expenses found")} </div>
                     <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "340px", margin: 0 }}>
-                      No expense records match the current filter criteria. Use "+ Add Expense" to record a new school expense.
-                    </p>
+                      {tl("No expense records match the current filter criteria. Use \"+ Add Expense\" to record a new school expense.")} </p>
                   </div>
                 </Td>
               </Tr>
@@ -184,7 +184,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onView(item)}
-                        title="View Details"
+                        title={tl("View Details")}
                         style={{
                           padding: "0.3rem",
                           borderRadius: "var(--radius-xs)",
@@ -202,7 +202,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
                           <button
                             type="button"
                             onClick={() => onEdit(item)}
-                            title="Edit Expense"
+                            title={tl("Edit Expense")}
                             style={{
                               padding: "0.3rem",
                               borderRadius: "var(--radius-xs)",
@@ -218,7 +218,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
                           <button
                             type="button"
                             onClick={() => setDeletingExpense(item)}
-                            title="Delete Expense"
+                            title={tl("Delete Expense")}
                             style={{
                               padding: "0.3rem",
                               borderRadius: "var(--radius-xs)",
@@ -243,7 +243,7 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
 
       {/* Pagination Footer */}
       <div style={{ padding: "0 1.25rem", borderTop: "1px solid var(--color-border)", background: "var(--color-surface)" }}>
-        <Pagination page={page} totalPages={totalPages} total={totalCount} itemLabel="expenses"
+        <Pagination page={page} totalPages={totalPages} total={totalCount} itemLabel={tl("expenses")}
           isLoading={isLoading} onPageChange={onPageChange} />
       </div>
 
@@ -252,10 +252,10 @@ export const ExpenseTable: React.FC<ExpenseTableProps> = ({
         isOpen={Boolean(deletingExpense)}
         onClose={() => setDeletingExpense(null)}
         onConfirm={handleDeleteConfirm}
-        title="Delete Expense Record"
-        message={`Are you sure you want to delete the expense '${deletingExpense?.title}' for ${deletingExpense?.formatted_amount}? This will permanently remove this expense record. Existing student fees, vouchers, and payment records remain completely unaffected.`}
-        confirmLabel="Yes, Delete Expense"
-        cancelLabel="Cancel"
+        title={tl("Delete Expense Record")}
+        message={tlf("Are you sure you want to delete the expense '{0}' for {1}? This will permanently remove this expense record. Existing student fees, vouchers, and payment records remain completely unaffected.", deletingExpense?.title, deletingExpense?.formatted_amount)}
+        confirmLabel={tl("Yes, Delete Expense")}
+        cancelLabel={tl("Cancel")}
         variant="danger"
         isLoading={isDeleting}
       />

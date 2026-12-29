@@ -22,7 +22,7 @@ if str(root_dir) not in sys.path:
 
 import pytest
 
-from backend.app.core.security import create_access_token, hash_pin
+from backend.app.core.security import create_access_token, hash_pin, pin_version
 from backend.app.db.session import Base, engine
 from backend.app.main import app
 from backend.app.models import phase7c as m7
@@ -53,6 +53,15 @@ def _h(username):
     return {"Authorization": f"Bearer {create_access_token({'sub': username})}"}
 
 
+def _sh(world, key):
+    stu = world["students"][key]
+    token = create_access_token({
+        "sub": f"student:{stu['account_id']}", "typ": "student",
+        "role": "Student", "school_id": stu["school_id"],
+        "pv": pin_version(stu["pin_hash"])})
+    return {"Authorization": f"Bearer {token}"}
+
+
 @pytest.fixture()
 def world(client, db):
     if _W:
@@ -75,7 +84,14 @@ def world(client, db):
                      father_name="Father", guardian_phone="0300", class_name=cls,
                      section="A", admission_date="2026-01-01", school_id=sid)
         db.add(st); db.commit(); db.refresh(st)
-        students[key] = {"id": st.id, "code": st.student_id}
+        from backend.app.models.phase7a import StudentAccount
+        acct = StudentAccount(school_id=sid, student_id=st.id,
+                              username=f"p7c_stu_{key}_{S}",
+                              pin_hash=hash_pin("1234"), is_active=True)
+        db.add(acct); db.commit(); db.refresh(acct)
+        students[key] = {"id": st.id, "code": st.student_id,
+                         "account_id": acct.id, "school_id": sid,
+                         "pin_hash": acct.pin_hash}
     _W.update(users); _W["school_b"] = school_b.id; _W["students"] = students
     return _W
 
@@ -259,7 +275,7 @@ def test_question_bank_and_paper_generator(client, world):
     r = client.post("/api/v1/question-bank/papers/generate", headers=h, json={
         "title": "Too big", "subject": subject,
         "blueprint": [{"question_type": "mcq", "count": 99}]})
-    assert r.status_code == 422 and "Not enough" in r.text
+    assert r.status_code == 422 and "only 4 available" in r.text
     # printable paper has no answers; answer key is separate
     html = client.get(f"/api/v1/question-bank/papers/{paper['id']}/print", headers=h).text
     assert paper["title"] in html and "Answer:" not in html and "Beta" in html
@@ -281,7 +297,7 @@ def test_online_exam_auto_mark_window_and_results(client, world):
     qids = [_question(client, h, subject, "easy", "mcq", "Ch1", marks=2)["id"]
             for _ in range(3)]  # correct = B, 2 marks each
     now = datetime.now(timezone.utc)
-    code = f"EX{S}".upper()
+    code = f"K7{S[0]}M9{S[1]}Q4".upper()
     r = client.post("/api/v1/online-exams", headers=h, json={
         "title": f"Quiz {S}", "subject": subject, "class_name": "Class 5",
         "exam_code": code, "question_ids": qids, "duration_minutes": 30,
@@ -293,15 +309,22 @@ def test_online_exam_auto_mark_window_and_results(client, world):
     assert exam["total_marks"] == 6 and exam["question_count"] == 3
     # duplicate code in same school blocked
     assert client.post("/api/v1/online-exams", headers=h, json={
-        "title": "dup", "exam_code": code, "question_ids": qids}).status_code == 409
+        "title": "dup", "subject": subject, "class_name": "Class 5",
+        "exam_code": code, "question_ids": qids, "duration_minutes": 30,
+        "starts_at": (now - timedelta(hours=1)).isoformat(),
+        "ends_at": (now + timedelta(hours=2)).isoformat()}).status_code == 409
+    # exam code alone does not open the exam (sign-in required)
+    assert client.get(f"/api/v1/online-exams/by-code/{code}").status_code == 401
     # student fetch: no correct answers leaked
-    fetched = client.get(f"/api/v1/online-exams/by-code/{code}").json()
+    fetched = client.get(f"/api/v1/online-exams/by-code/{code}",
+                         headers=_sh(world, "stu")).json()
     assert fetched["window_status"] == "open"
     assert all("correct_answer" not in q for q in fetched["questions"])
     stu, stu2 = world["students"]["stu"], world["students"]["stu2"]
     # 2 correct (B + option text Beta), 1 wrong -> 4 - 0.5 = 3.5/6 = 58.33% pass
     answers = {str(qids[0]): "B", str(qids[1]): "Beta", str(qids[2]): "A"}
     r = client.post(f"/api/v1/online-exams/by-code/{code}/attempt",
+                    headers=_sh(world, "stu"),
                     json={"student_code": stu["code"], "answers": answers})
     assert r.status_code == 201, r.text
     att = r.json()
@@ -309,14 +332,19 @@ def test_online_exam_auto_mark_window_and_results(client, world):
     assert (att["correct_count"], att["wrong_count"], att["unanswered_count"]) == (2, 1, 0)
     # max attempts, unknown student, wrong class
     assert client.post(f"/api/v1/online-exams/by-code/{code}/attempt",
+                       headers=_sh(world, "stu"),
                        json={"student_code": stu["code"], "answers": {}}).status_code == 409
+    # cannot submit in another student's name
     assert client.post(f"/api/v1/online-exams/by-code/{code}/attempt",
-                       json={"student_code": "GHOST", "answers": {}}).status_code == 404
-    assert client.post(f"/api/v1/online-exams/by-code/{code}/attempt", json={
+                       headers=_sh(world, "stu2"),
+                       json={"student_code": "GHOST", "answers": {}}).status_code == 403
+    assert client.post(f"/api/v1/online-exams/by-code/{code}/attempt",
+                       headers=_sh(world, "stu_other_class"), json={
         "student_code": world["students"]["stu_other_class"]["code"],
         "answers": {}}).status_code == 403
     # second student all blank -> 0, fail; results report maths
     r = client.post(f"/api/v1/online-exams/by-code/{code}/attempt",
+                    headers=_sh(world, "stu2"),
                     json={"student_code": stu2["code"], "answers": {}})
     assert r.json()["score"] == 0 and r.json()["unanswered_count"] == 3
     res = client.get(f"/api/v1/online-exams/{exam['id']}/results", headers=h).json()
@@ -327,17 +355,25 @@ def test_online_exam_auto_mark_window_and_results(client, world):
     assert client.get(f"/api/v1/online-exams/{exam['id']}/results",
                       headers=_h(world["admin_b"])).status_code == 404
     # ended exam: fetch + attempt both closed
-    ended_code = f"END{S}".upper()
-    client.post("/api/v1/online-exams", headers=h, json={
-        "title": "Ended", "exam_code": ended_code, "question_ids": qids,
+    ended_code = f"R8{S[2]}T3{S[3]}W6".upper()
+    r = client.post("/api/v1/online-exams", headers=h, json={
+        "title": "Ended", "subject": subject, "class_name": "Class 5",
+        "exam_code": ended_code, "question_ids": qids, "duration_minutes": 30,
         "starts_at": (now - timedelta(days=2)).isoformat(),
         "ends_at": (now - timedelta(days=1)).isoformat()})
-    assert client.get(f"/api/v1/online-exams/by-code/{ended_code}").status_code == 403
+    assert r.status_code == 201, r.text
+    assert client.get(f"/api/v1/online-exams/by-code/{ended_code}",
+                      headers=_sh(world, "stu2")).status_code == 403
     assert client.post(f"/api/v1/online-exams/by-code/{ended_code}/attempt",
+                       headers=_sh(world, "stu2"),
                        json={"student_code": stu2["code"], "answers": {}}).status_code == 403
     # future exam not started
-    future_code = f"FUT{S}".upper()
-    client.post("/api/v1/online-exams", headers=h, json={
-        "title": "Future", "exam_code": future_code, "question_ids": qids,
-        "starts_at": (now + timedelta(days=1)).isoformat()})
-    assert client.get(f"/api/v1/online-exams/by-code/{future_code}").status_code == 403
+    future_code = f"Y5{S[4]}H2{S[5]}J8".upper()
+    r = client.post("/api/v1/online-exams", headers=h, json={
+        "title": "Future", "subject": subject, "class_name": "Class 5",
+        "exam_code": future_code, "question_ids": qids, "duration_minutes": 30,
+        "starts_at": (now + timedelta(days=1)).isoformat(),
+        "ends_at": (now + timedelta(days=1, hours=2)).isoformat()})
+    assert r.status_code == 201, r.text
+    assert client.get(f"/api/v1/online-exams/by-code/{future_code}",
+                      headers=_sh(world, "stu")).status_code == 403

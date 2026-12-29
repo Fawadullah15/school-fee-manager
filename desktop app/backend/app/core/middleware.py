@@ -238,8 +238,14 @@ class ModuleToggleMiddleware(BaseHTTPMiddleware):
         from backend.app.models.user import User
         db = SessionLocal()
         try:
-            user = db.query(User).filter(
-                User.username == payload.get("sub")).first()
+            # uid is authoritative: usernames are per-school now.
+            if payload.get("uid") is not None:
+                user = db.query(User).filter(
+                    User.id == payload["uid"]).first()
+            else:
+                matches = db.query(User).filter(
+                    User.username == payload.get("sub")).all()
+                user = matches[0] if len(matches) == 1 else None
             if user is None:
                 return None
             if getattr(user, "is_super_admin", False):

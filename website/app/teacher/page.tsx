@@ -27,17 +27,21 @@ import {
   RoleSkeleton, RoleStat, StatusChip,
 } from "@/components/roles/RoleShell";
 import { PortalNotificationsCard } from "@/components/roles/PortalInbox";
+import TeacherExams from "@/components/exams/TeacherExams";
+import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
+import { mustChangePin } from "@/lib/pin-change";
 
-const TABS = ["today", "attendance", "classes", "homework", "marks", "notices", "notifications"];
+const TABS = ["today", "attendance", "classes", "homework", "marks", "online-exams", "notices", "notifications"];
 const classKey = (c: Rec) => `${c.class_name}||${c.section || ""}`;
 const classLabel = (c: Rec) => `${c.class_name}${c.section ? ` (${c.section})` : ""}`;
 
 export default function TeacherPortalPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage , tl, tlf } = useLanguage();
   const t = roleT(language);
   const [demo] = useState(isDemoMode);
   const [tab, setTab] = useState(() => initialTab(TABS, "today"));
   const [token, setToken] = useState("");
+  const [mustPin, setMustPin] = useState(false);
   const [name, setName] = useState("");
   const [schoolName, setSchoolName] = useState("");
   const [form, setForm] = useState({ username: "", pin: "", school_slug: "" });
@@ -107,10 +111,15 @@ export default function TeacherPortalPage() {
     const saved = localStorage.getItem("sfm_teacher_token") || "";
     if (saved) {
       setToken(saved);
+      portalFetch("/teacher/me", saved)
+        .then((me: any) => setMustPin(mustChangePin(me)))
+        .catch(() => {});
       setName(localStorage.getItem("sfm_teacher_name") || "");
       setSchoolName(localStorage.getItem("sfm_teacher_school") || "");
       load(saved).catch(() => {
         localStorage.removeItem("sfm_teacher_token");
+    // Logout returns to the clear chooser link.
+    window.location.href = "/login";
         setToken("");
         setLoading(false);
       });
@@ -134,13 +143,16 @@ export default function TeacherPortalPage() {
         () => teacherLogin(loginBody.username, loginBody.pin, loginBody.school_slug),
       );
       localStorage.setItem("sfm_teacher_token", r.access_token);
+      setMustPin(mustChangePin(r));
       localStorage.setItem("sfm_teacher_name", r.name || "");
       localStorage.setItem("sfm_teacher_school", r.school_name || "");
       setToken(r.access_token);
       setName(r.name || "");
       setSchoolName(r.school_name || "");
-      setLoading(true);
-      await load(r.access_token);
+      if (!mustChangePin(r)) {
+        setLoading(true);
+        await load(r.access_token);
+      }
     } catch (err: any) {
       setError(err?.message || t("somethingWrong"));
     }
@@ -148,7 +160,13 @@ export default function TeacherPortalPage() {
   };
 
   const logout = () => {
+    // Revoke the token on the server first so a copied token stops
+    // working at sign-out, then clear the local copy.
+    if (token && !demo) {
+      portalFetch("/teacher/logout", token, { method: "POST" }).catch(() => {});
+    }
     localStorage.removeItem("sfm_teacher_token");
+    setMustPin(false);
     setToken("");
     setClasses([]);
     setTimetable([]);
@@ -167,6 +185,25 @@ export default function TeacherPortalPage() {
     (s) => (s.status || "").toLowerCase() === "submitted",
   ).length;
   const totalStudents = classes.reduce((sum, c) => sum + (c.student_count || 0), 0);
+
+  if (token && mustPin && !demo) {
+    return (
+      <ChangePinScreen
+        endpoint="/teacher/change-pin"
+        token={token}
+        onDone={(data) => {
+          if (data?.access_token) {
+            localStorage.setItem("sfm_teacher_token", data.access_token);
+            setToken(data.access_token);
+          }
+          setMustPin(false);
+          setLoading(true);
+          load(data?.access_token || token).catch(() => setLoading(false));
+        }}
+        onLogout={logout}
+      />
+    );
+  }
 
   if (!token) {
     return (
@@ -212,6 +249,7 @@ export default function TeacherPortalPage() {
         { id: "classes", label: t("classes"), icon: School },
         { id: "homework", label: t("homework"), icon: NotebookPen, badge: toCheck },
         { id: "marks", label: t("marks"), icon: ClipboardCheck },
+        { id: "online-exams", label: tl("Online Exams"), icon: BookOpenCheck },
         { id: "notices", label: t("notices"), icon: Bell },
         { id: "notifications", label: t("notifications"), icon: Inbox },
       ]}
@@ -219,7 +257,7 @@ export default function TeacherPortalPage() {
       onTabChange={setTab}
       onSignOut={logout}
     >
-      {error && <div className="role-alert role-alert--error" role="alert">{error}</div>}
+      {error && <div className="role-alert role-alert--error" role="alert">{tl(String(error ?? ""))}</div>}
       {loading ? (
         <>
           <RoleSkeleton lines={3} />
@@ -302,7 +340,7 @@ export default function TeacherPortalPage() {
                   <div className="role-row-main">
                     <div className="role-row-title">{p.subject} · {classLabel(p)}</div>
                     <div className="role-row-sub">
-                      {p.day_of_week} · {t("period")} {p.period_number}
+                      {tl(String(p.day_of_week ?? ""))} · {t("period")} {p.period_number}
                       {p.start_time ? ` · ${p.start_time}–${p.end_time || ""}` : ""}
                       {p.room ? ` · ${t("room")} ${p.room}` : ""}
                     </div>
@@ -320,6 +358,8 @@ export default function TeacherPortalPage() {
         />
       ) : tab === "marks" ? (
         <MarksTab token={token} demo={demo} classes={classes} t={t} />
+      ) : tab === "online-exams" ? (
+        <TeacherExams token={token} demo={demo} classes={classes} />
       ) : tab === "notifications" ? (
         <PortalNotificationsCard t={t} kind="teacher" token={token} demo={demo} />
       ) : (
@@ -355,6 +395,7 @@ const splitKey = (key: string) => {
 };
 
 function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boolean; classes: Rec[]; t: T }) {
+  const { tl, tlf } = useLanguage();
   const [picked, setPicked] = useState(classes.length ? classKey(classes[0]) : "");
   const [date, setDate] = useState(todayISO());
   const [roster, setRoster] = useState<Rec[]>([]);
@@ -362,10 +403,6 @@ function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boole
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-
-  useEffect(() => {
-    if (!picked && classes.length) setPicked(classKey(classes[0]));
-  }, [classes, picked]);
 
   const loadRoster = async () => {
     setBusy(true); setErr(""); setMsg("");
@@ -381,7 +418,7 @@ function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boole
           );
       setRoster(students);
       const m: Record<number, string> = {};
-      students.forEach((s) => { m[s.student_id] = s.status || "Present"; });
+      students.forEach((s) => { m[s.student_id] = s.status || tl("Present"); });
       setMarks(m);
     } catch (e: any) {
       setErr(e?.message || t("somethingWrong"));
@@ -396,7 +433,7 @@ function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boole
         const { class_name, section } = splitKey(picked);
         const body = {
           class_name, section, date,
-          marks: roster.map((s) => ({ student_id: s.student_id, status: marks[s.student_id] || "Present" })),
+          marks: roster.map((s) => ({ student_id: s.student_id, status: marks[s.student_id] || tl("Present") })),
         };
         await roleCall(
           () => portalFetch("/teacher/attendance", token, postBody(body)),
@@ -413,7 +450,7 @@ function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boole
   const counts = useMemo(() => {
     const c = { Present: 0, Absent: 0, Leave: 0 };
     roster.forEach((s) => {
-      const st = marks[s.student_id] || "Present";
+      const st = marks[s.student_id] || tl("Present");
       if (st in c) c[st as keyof typeof c] += 1;
     });
     return c;
@@ -447,7 +484,7 @@ function AttendanceTab({ token, demo, classes, t }: { token: string; demo: boole
           <button type="button" className="btn btn-secondary btn-lg"
             onClick={() => {
               const m: Record<number, string> = {};
-              roster.forEach((s) => { m[s.student_id] = "Present"; });
+              roster.forEach((s) => { m[s.student_id] = tl("Present"); });
               setMarks(m);
             }}>
             {t("allPresent")}
@@ -495,6 +532,7 @@ function HomeworkTab({
   submissions: Rec[] | null; setSubmissions: (s: Rec[]) => void;
   reload: () => Promise<void>; t: T;
 }) {
+  const { tl, tlf } = useLanguage();
   const [picked, setPicked] = useState(classes.length ? classKey(classes[0]) : "");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
@@ -527,6 +565,27 @@ function HomeworkTab({
       }
       setSubject(""); setDescription(""); setDueDate("");
       setMsg(t("homeworkAdded"));
+    } catch (e2: any) {
+      setErr(e2?.message || t("somethingWrong"));
+    }
+    setBusy(false);
+  };
+
+  const markChecked = async (sub: Rec) => {
+    setBusy(true); setErr(""); setMsg("");
+    try {
+      if (!demo) {
+        const g = grades[sub.id] || { grade: "", feedback: "" };
+        await roleCall(
+          () => portalFetch(`/teacher/homework-submissions/${sub.id}/evaluate`, token,
+            postBody({ status: "checked", remarks: g.feedback.trim() || null })),
+          () => portalFetch(`/homework-submissions/teacher/${sub.id}/evaluate`, token,
+            postBody({ status: "checked", remarks: g.feedback.trim() || null })),
+        );
+      }
+      setSubmissions((submissions || []).map((x) =>
+        x.id === sub.id ? { ...x, status: "checked" } : x));
+      setMsg(t("saved"));
     } catch (e2: any) {
       setErr(e2?.message || t("somethingWrong"));
     }
@@ -612,7 +671,7 @@ function HomeworkTab({
             <div className="role-row" key={s.id} style={{ alignItems: "flex-start" }}>
               <div className="role-row-main">
                 <div className="role-row-title">
-                  {s.student_name || s.student?.name || "Student"}
+                  {s.student_name || s.student?.name || tl("Student")}
                   {s.subject ? ` · ${s.subject}` : ""}
                 </div>
                 <div className="role-row-sub">
@@ -622,7 +681,7 @@ function HomeworkTab({
                 {["evaluated", "checked"].includes((s.status || "").toLowerCase()) ? (
                   <p style={{ marginTop: ".35rem" }}>
                     <StatusChip status="Checked" />{" "}
-                    {s.grade ? <strong>{s.grade}</strong> : null}
+                    {s.grade ? <strong>{tl(String(s.grade ?? ""))}</strong> : null}
                     {s.feedback ? ` · ${s.feedback}` : ""}
                   </p>
                 ) : (
@@ -639,9 +698,14 @@ function HomeworkTab({
                 )}
               </div>
               {!["evaluated", "checked"].includes((s.status || "").toLowerCase()) && (
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => evaluate(s)}>
-                  {t("markChecked")}
-                </button>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => markChecked(s)}>
+                    {t("markChecked")}
+                  </button>
+                  <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => evaluate(s)}>
+                    {t("saveWithMarks")}
+                  </button>
+                </div>
               )}
             </div>
           ))
@@ -672,6 +736,7 @@ function HomeworkTab({
 }
 
 function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; classes: Rec[]; t: T }) {
+  const { tl, tlf } = useLanguage();
   const [picked, setPicked] = useState(classes.length ? classKey(classes[0]) : "");
   const [subject, setSubject] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
@@ -683,6 +748,29 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [newTerm, setNewTerm] = useState("Term 1");
+  const [newTotal, setNewTotal] = useState("100");
+  const [newPass, setNewPass] = useState("40");
+
+  useEffect(() => {
+    if (!picked && classes.length) setPicked(classKey(classes[0]));
+  }, [classes, picked]);
+
+  const createSubject = async () => {
+    setBusy(true); setErr(""); setMsg("");
+    try {
+      const { class_name, section } = splitKey(picked);
+      await portalFetch("/teacher/exams/subjects", token, postBody({
+        term_name: newTerm.trim(), class_name, section: section || null,
+        subject: subject.trim(), total_marks: Number(newTotal) || 100,
+        pass_marks: Number(newPass) || 0,
+      }));
+      await loadMarks();
+    } catch (e: any) {
+      setErr(e?.message || t("somethingWrong"));
+    }
+    setBusy(false);
+  };
 
   useEffect(() => {
     if (!picked && classes.length) setPicked(classKey(classes[0]));
@@ -696,7 +784,7 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
     const list = asList(data.students);
     setStudents(list);
     const v: Record<number, string> = {};
-    list.forEach((st) => { v[st.student_id] = st.is_absent ? "A" : String(st.marks_obtained ?? ""); });
+    list.forEach((st) => { v[st.student_id] = st.is_absent ? tl("A") : String(st.marks_obtained ?? ""); });
     setValues(v);
     setState("ready");
   };
@@ -811,7 +899,32 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
         {t("loadClass")}
       </button>
       {state === "loading" && <div style={{ marginTop: "1rem" }}><RoleSkeleton lines={4} /></div>}
-      {state === "unavailable" && <RoleComingSoon icon={ClipboardCheck} />}
+      {state === "unavailable" && (
+        <div style={{ marginTop: "1rem" }}>
+          <p style={{ marginBottom: "1rem" }}>{t("createExamSubjectHelp")}</p>
+          <div className="role-form-grid">
+            <label className="role-field">
+              {t("termName")}
+              <input className="role-input" value={newTerm}
+                onChange={(e) => setNewTerm(e.target.value)} placeholder={tl("Term 1")} />
+            </label>
+            <label className="role-field">
+              {t("totalMarks")}
+              <input className="role-input" type="number" min={1} value={newTotal}
+                onChange={(e) => setNewTotal(e.target.value)} />
+            </label>
+            <label className="role-field">
+              {t("passMarks")}
+              <input className="role-input" type="number" min={0} value={newPass}
+                onChange={(e) => setNewPass(e.target.value)} />
+            </label>
+          </div>
+          <button type="button" className="btn btn-primary btn-lg" disabled={busy || !newTerm.trim()}
+            onClick={createSubject}>
+            {t("createExamSubject")}
+          </button>
+        </div>
+      )}
       {state === "ready" && (
         <>
           <div className="role-form-grid" style={{ marginTop: "1rem" }}>
@@ -840,7 +953,7 @@ function MarksTab({ token, demo, classes, t }: { token: string; demo: boolean; c
               <input
                 className="role-input" style={{ width: 110, marginTop: 0, textAlign: "center" }}
                 inputMode="numeric" aria-label={`${s.name} — ${t("marks")}`}
-                placeholder="— / A"
+                placeholder={tl("— / A")}
                 value={values[s.student_id] ?? ""}
                 onChange={(e) => setValues({ ...values, [s.student_id]: e.target.value })}
               />

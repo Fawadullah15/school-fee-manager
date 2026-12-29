@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Payment } from "@/types/payment";
 import { RotateCcw, AlertTriangle } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface PaymentReversalModalProps {
   payment: Payment | null;
@@ -22,6 +23,7 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
   onConfirm,
   isLoading = false,
 }) => {
+  const { tl } = useLanguage();
   const [reason, setReason] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,7 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
 
   const handleConfirm = async () => {
     if (!reason.trim() || reason.trim().length < 3) {
-      setError("Please provide a reason for reversing this payment (at least 3 characters).");
+      setError(tl("Please provide a reason for reversing this payment (at least 3 characters)."));
       return;
     }
     setError(null);
@@ -44,8 +46,7 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#DC2626" }}>
           <RotateCcw size={18} />
-          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            Reverse Payment • {payment.receipt_number}
+          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>{tl("Reverse Payment •")}{' '}{payment.receipt_number}
           </span>
         </div>
       }
@@ -53,16 +54,14 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", width: "100%" }}>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            Cancel
-          </Button>
+            {tl("Cancel")} </Button>
           <Button
             variant="danger"
             onClick={handleConfirm}
             isLoading={isLoading}
             disabled={isLoading || !reason.trim()}
           >
-            Confirm Reversal
-          </Button>
+            {tl("Confirm Reversal")} </Button>
         </div>
       }
     >
@@ -84,10 +83,8 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
         >
           <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
           <div>
-            <strong>Are you sure you want to reverse this payment?</strong>
-            <div style={{ marginTop: "2px", color: "#7F1D1D" }}>
-              Reversing will mark this receipt as reversed and reopen the student's fee voucher balance of <strong>{payment.formatted_amount}</strong>. The transaction is preserved for auditing.
-            </div>
+            <strong>{tl("Are you sure you want to reverse this payment?")}</strong>
+            <div style={{ marginTop: "2px", color: "#7F1D1D" }}>{tl("Reversing will mark this receipt as reversed and reopen the student's fee voucher balance of")}{' '}<strong>{payment.formatted_amount}</strong>{tl(". The transaction is preserved for auditing.")}</div>
           </div>
         </div>
 
@@ -105,26 +102,26 @@ export const PaymentReversalModal: React.FC<PaymentReversalModalProps> = ({
           }}
         >
           <div>
-            <span style={{ color: "var(--color-text-secondary)" }}>Student:</span>{" "}
+            <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student:")}</span>{" "}
             <strong>{payment.student_name} ({payment.student_id_code})</strong>
           </div>
           <div>
-            <span style={{ color: "var(--color-text-secondary)" }}>Amount:</span>{" "}
+            <span style={{ color: "var(--color-text-secondary)" }}>{tl("Amount:")}</span>{" "}
             <strong style={{ color: "var(--color-error)" }}>{payment.formatted_amount}</strong>
           </div>
           <div>
-            <span style={{ color: "var(--color-text-secondary)" }}>Payment Date:</span> {payment.payment_date}
+            <span style={{ color: "var(--color-text-secondary)" }}>{tl("Payment Date:")}</span> {payment.payment_date}
           </div>
         </div>
 
         {/* Justification Input */}
         <Input
-          label="Reason for Reversal"
-          placeholder="e.g. Entered on wrong student record / Cheque bounced"
+          label={tl("Reason for Reversal")}
+          placeholder={tl("e.g. Entered on wrong student record / Cheque bounced")}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           required
-          helperText="Required for financial audit records"
+          helperText={tl("Required for financial audit records")}
           error={error || undefined}
         />
 

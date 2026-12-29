@@ -12,8 +12,10 @@ import {
   useVoucherCustomization,
 } from "@/lib/voucher-customization-context";
 import { Receipt, Move, LayoutGrid, FileText, CheckCircle2 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 function VoucherCustomizationContent() {
+  const { tl } = useLanguage();
   const { template, templateType, setTemplateType, profile, elements, isSaving, applyPreset } =
     useVoucherCustomization();
   const { isViewer } = useAuth();
@@ -38,8 +40,7 @@ function VoucherCustomizationContent() {
         {/* Template Type Selector: Fee Voucher vs Payment Receipt */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--color-text-secondary)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Template:
-          </span>
+            {tl("Template:")} </span>
           <div
             style={{
               display: "flex",
@@ -71,8 +72,7 @@ function VoucherCustomizationContent() {
               }}
             >
               <Receipt size={16} />
-              Fee Voucher
-              {templateType === "FEE_VOUCHER" && <CheckCircle2 size={14} />}
+              {tl("Fee Voucher")} {templateType === "FEE_VOUCHER" && <CheckCircle2 size={14} />}
             </button>
 
             <button
@@ -95,8 +95,7 @@ function VoucherCustomizationContent() {
               }}
             >
               <FileText size={16} />
-              Payment Receipt
-              {templateType === "PAYMENT_RECEIPT" && <CheckCircle2 size={14} />}
+              {tl("Payment Receipt")} {templateType === "PAYMENT_RECEIPT" && <CheckCircle2 size={14} />}
             </button>
           </div>
         </div>
@@ -132,8 +131,7 @@ function VoucherCustomizationContent() {
             }}
           >
             <Move size={14} />
-            Visual Designer (Canvas)
-          </button>
+            {tl("Visual Designer (Canvas)")} </button>
 
           <button
             type="button"
@@ -154,8 +152,7 @@ function VoucherCustomizationContent() {
             }}
           >
             <LayoutGrid size={14} />
-            Paper & Grid Settings
-          </button>
+            {tl("Paper & Grid Settings")} </button>
         </div>
       </div>
 
@@ -181,15 +178,16 @@ function VoucherCustomizationContent() {
 }
 
 export default function VoucherCustomizationSettingsPage() {
+  const { tl } = useLanguage();
   return (
     <AppShell>
       <SettingsPageShell
-        title="Voucher & Receipt Customization"
-        description="Design your physical fee vouchers and payment receipts visually with drag-and-drop elements or configure paper sizes, margins, and multi-up printing grids."
+        title={tl("Voucher & Receipt Customization")}
+        description={tl("Design your physical fee vouchers and payment receipts visually with drag-and-drop elements or configure paper sizes, margins, and multi-up printing grids.")}
         icon={<Receipt size={24} color="#fff" />}
         accentColor="#2563EB"
         accentBg="#EFF6FF"
-        tag="Customization"
+        tag={tl("Customization")}
       >
         <VoucherCustomizationProvider>
           <VoucherCustomizationContent />

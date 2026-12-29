@@ -83,6 +83,9 @@ def _create_authentic_backup_db(db_path: Path, school_id: str, school_name: str,
         )
 
         session.add(lic)
+        from backend.app.models.school import School
+        session.add(School(id=1, name=school_name, slug="default",
+                           plan="Trial", is_active=True))
 
         setting = SystemSetting(
             key="school_profile.school_name",
@@ -114,81 +117,26 @@ from backend.app.db.session import init_db, get_db, Base, engine, SessionLocal
 
 @pytest.fixture
 def clean_restore_env(tmp_path):
+    """Licence enforcement is OFF and the old app.security Ed25519
+    vault module no longer exists: restore must work without any
+    licence vault, and status must report unlocked afterwards."""
     init_db()
     db = SessionLocal()
     vault_file = get_vault_path()
-
     if vault_file.exists():
-        try:
-            vault_file.unlink()
-        except Exception:
-            pass
-
+        vault_file.unlink()
     try:
         db.query(LicenseInfo).delete()
         db.commit()
     except Exception:
         db.rollback()
-
-
-    # Activate host installation with authentic Ed25519 token
-    from app.security.key_manager import key_manager
-    from app.security.ed25519_authority import Ed25519Authority
-    from backend.app.core.hardware_fingerprint import hardware_fingerprint_engine
-    from backend.app.core.ed25519_verifier import client_verifier
-
-    key_manager.initialize()
-    pub_pem = key_manager.get_public_key_pem()
-    client_verifier.register_public_key("ed25519-v1", pub_pem)
-    client_verifier.register_public_key("default", pub_pem)
-
-    auth = Ed25519Authority(key_manager.get_private_key())
-    current_fp = hardware_fingerprint_engine.get_fingerprint()
-    valid_key = "SFM-HOST-AAAA-BBBB"
-    now_ts = int(datetime.now(timezone.utc).timestamp())
-    exp_ts = int((datetime.now(timezone.utc) + timedelta(days=365)).timestamp())
-
-    token_payload = {
-        "token_version": 3,
-        "key_id": "ed25519-v1",
-        "license_id": "LIC-TEST-HOST",
-        "license_key": valid_key,
-        "school_identifier": "SCH-TEST",
-        "device_fingerprint": current_fp,
-        "plan": "Annual Edition",
-        "issued_at": now_ts,
-        "expires_at": exp_ts,
-        "offline_grace_until": exp_ts,
-        "max_devices": 1,
-    }
-    signed_tok = auth.sign_token_payload(token_payload)
-
-    vault_payload = {
-        "version": 3,
-        "signed_token": signed_tok,
-        "device_fingerprint": current_fp,
-        "school_identifier": "SCH-TEST",
-        "license_key": valid_key,
-        "plan": "Annual Edition",
-        "status": STATE_ACTIVE,
-    }
-    LicensingService.save_vault(vault_payload)
-    LicensingService.sync_vault_and_db(db)
-
     try:
-        yield {"db": db, "vault_file": vault_file, "key": valid_key, "tmp_dir": tmp_path}
-
+        yield {"db": db, "vault_file": vault_file,
+               "key": "SFM-HOST-AAAA-BBBB", "tmp_dir": tmp_path}
     finally:
         if vault_file.exists():
-            try:
-                vault_file.unlink()
-            except Exception:
-                pass
-        try:
-            db.close()
-        except Exception:
-            pass
-
+            vault_file.unlink()
+        db.close()
 
 def test_same_school_backup_staging_and_restoration(clean_restore_env):
     """

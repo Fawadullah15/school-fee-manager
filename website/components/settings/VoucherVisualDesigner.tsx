@@ -54,6 +54,8 @@ import {
   ClipboardCheck,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
+  ChevronLeft,
   Undo2,
   Redo2,
   ZoomIn,
@@ -99,6 +101,7 @@ import {
   Split,
   Tag,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 // Safe Realistic Preview Data
 const SAMPLE_DATA = {
@@ -253,6 +256,7 @@ const PAPER_DIMENSIONS_MM: Record<string, { w: number; h: number }> = {
 const BASE_PX_PER_MM = 3.7795;
 
 export function VoucherVisualDesigner() {
+  const { tl , tlf } = useLanguage();
   const { isViewer } = useAuth();
   const { success, error: toastError } = useToast();
 
@@ -344,6 +348,7 @@ export function VoucherVisualDesigner() {
     startY: number;
     elemStartPositions: Record<string, { x: number; y: number; w: number; h: number }>;
     hasMoved?: boolean;
+    pointerId?: number;
   } | null>(null);
 
   const pxPerMm = useMemo(() => BASE_PX_PER_MM * (zoomLevel / 100), [zoomLevel]);
@@ -361,7 +366,7 @@ export function VoucherVisualDesigner() {
         if (studentsList.length > 0) setSelectedStudentId(String(studentsList[0].id));
         if (uniqueClasses.length > 0) setSelectedClassName(uniqueClasses[0]);
       })
-      .catch((err) => console.error("Could not load student list for printing modal:", err));
+      .catch((err) => console.error(tl("Could not load student list for printing modal:"), err));
   }, []);
 
   const selectedElements = useMemo(() => {
@@ -462,7 +467,7 @@ export function VoucherVisualDesigner() {
         padding_left_mm: 2,
         custom_content:
           type === "custom_text"
-            ? "Please pay your fee before the 10th of every month."
+            ? tl("Please pay your fee before the 10th of every month.")
             : undefined,
         table_config: type === "table" ? createDefaultTableConfig() : undefined,
       },
@@ -531,7 +536,7 @@ export function VoucherVisualDesigner() {
             el.is_protected
         )
       ) {
-        toastError("Protected Element", "Protected system elements cannot be duplicated.");
+        toastError(tl("Protected Element"), tl("Protected system elements cannot be duplicated."));
       }
       return;
     }
@@ -547,7 +552,7 @@ export function VoucherVisualDesigner() {
       const dup: VoucherDesignElement = {
         ...el,
         id: newId,
-        label: `${el.label} (Copy)`,
+        label: tlf("{0} (Copy)", el.label),
         x: Math.round(newX * 10) / 10,
         y: Math.round(newY * 10) / 10,
         z_index: elementsRef.current.length + duplicates.length + 1,
@@ -568,7 +573,7 @@ export function VoucherVisualDesigner() {
     const next = [...elementsRef.current, ...duplicates];
     commitElementsChange(next);
     setSelectedIds(newSelectedIds);
-    success("Duplicated", `Created ${duplicates.length} duplicate element(s).`);
+    success(tl("Duplicated"), tlf("Created {0} duplicate element(s).", duplicates.length));
   };
 
   // Delete Action
@@ -585,7 +590,7 @@ export function VoucherVisualDesigner() {
     });
 
     if (nonProtected.length === 0 && selectedIds.length > 0) {
-      toastError("Protected Element", "This element is required and cannot be removed.");
+      toastError(tl("Protected Element"), tl("This element is required and cannot be removed."));
       return;
     }
 
@@ -593,9 +598,40 @@ export function VoucherVisualDesigner() {
     const next = elementsRef.current.filter((el) => !nonProtected.includes(el.id));
     commitElementsChange(next);
     setSelectedIds([]);
-    success("Deleted", `Removed ${count} element(s) from design.`);
+    success(tl("Deleted"), tlf("Removed {0} element(s) from design.", count));
   };
 
+
+  // Phone mini-inspector: nudge / resize selected element(s) in
+  // 1mm / 2mm steps without scrolling to the full inspector.
+  const handleNudge = (dx: number, dy: number) => {
+    if (isViewer || !template || selectedIds.length === 0) return;
+    const vchW = template.voucher_width_mm || 190;
+    const vchH = template.voucher_height_mm || 277;
+    const next = elementsRef.current.map((el) => {
+      if (!selectedIds.includes(el.id) || el.is_locked) return el;
+      return {
+        ...el,
+        x: Math.round(Math.max(0, Math.min(vchW - el.width, el.x + dx)) * 10) / 10,
+        y: Math.round(Math.max(0, Math.min(vchH - el.height, el.y + dy)) * 10) / 10,
+      };
+    });
+    commitElementsChange(next);
+  };
+  const handleResizeStep = (dw: number, dh: number) => {
+    if (isViewer || !template || !primarySelected || primarySelected.is_locked) return;
+    const vchW = template.voucher_width_mm || 190;
+    const vchH = template.voucher_height_mm || 277;
+    const next = elementsRef.current.map((el) => {
+      if (el.id !== primarySelected.id) return el;
+      return {
+        ...el,
+        width: Math.round(Math.max(5, Math.min(vchW - el.x, el.width + dw)) * 10) / 10,
+        height: Math.round(Math.max(4, Math.min(vchH - el.y, el.height + dh)) * 10) / 10,
+      };
+    });
+    commitElementsChange(next);
+  };
 
   // Align Action
   const alignSelected = (
@@ -688,7 +724,7 @@ export function VoucherVisualDesigner() {
       return el;
     });
     commitElementsChange(next);
-    success("Layer Updated", "Brought element(s) to front.");
+    success(tl("Layer Updated"), tl("Brought element(s) to front."));
   };
 
   const handleSendToBack = () => {
@@ -700,7 +736,7 @@ export function VoucherVisualDesigner() {
       return { ...el, z_index: (el.z_index || 1) + 1 };
     });
     commitElementsChange(next);
-    success("Layer Updated", "Sent element(s) to back.");
+    success(tl("Layer Updated"), tl("Sent element(s) to back."));
   };
 
   const handleBringForward = () => {
@@ -784,8 +820,56 @@ export function VoucherVisualDesigner() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedIds, elements, isViewer, template, isSnapEnabled, gridSizeMm, handleUndo, handleRedo, commitElementsChange]);
 
+  // Phone/tablet: fit the voucher preview to the screen width so it
+  // is usable without sideways hunting. Phase 3: refit on resize /
+  // orientation change, template change and master/sheet mode
+  // change (not only first load), unless the user zoomed manually.
+  const manualZoomRef = React.useRef(false);
+  const fitZoomToWidth = React.useCallback(() => {
+    if (!template || !containerRef.current) return;
+    if (window.innerWidth > 1023) return;
+    const containerW = containerRef.current.clientWidth - 32;
+    if (containerW <= 0) return;
+    const targetW = canvasViewMode === "sheet"
+      ? physicalPaperDim.w
+      : template.voucher_width_mm || 190;
+    const scale = (containerW / (targetW * BASE_PX_PER_MM)) * 100;
+    setZoomLevel(Math.max(25, Math.min(100, Math.floor(scale / 5) * 5)));
+  }, [template, canvasViewMode, physicalPaperDim.w]);
+  // Template / mode change: fresh fit (manual zoom resets).
+  const templateFitKey = template
+    ? `${template.id}|${template.voucher_width_mm}x${template.voucher_height_mm}|${template.paper_size}|${template.orientation}|${canvasViewMode}`
+    : "";
+  const lastFitKeyRef = React.useRef("");
+  useEffect(() => {
+    if (!template || isLoading || !templateFitKey) return;
+    if (lastFitKeyRef.current === templateFitKey) return;
+    lastFitKeyRef.current = templateFitKey;
+    manualZoomRef.current = false;
+    // Wait a frame so the canvas container has its new size.
+    const raf = requestAnimationFrame(() => fitZoomToWidth());
+    return () => cancelAnimationFrame(raf);
+  }, [template, isLoading, templateFitKey, fitZoomToWidth]);
+  // Resize / orientation: refit unless manually zoomed.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onResize = () => {
+      if (manualZoomRef.current) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => fitZoomToWidth(), 150);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+      if (timer) clearTimeout(timer);
+    };
+  }, [fitZoomToWidth]);
+
   // Fit to screen calculation
   const handleFitToScreen = () => {
+    manualZoomRef.current = false;
     if (!containerRef.current || !template) return;
     const containerW = containerRef.current.clientWidth - 48;
     const containerH = containerRef.current.clientHeight - 48;
@@ -796,18 +880,28 @@ export function VoucherVisualDesigner() {
     const scaleX = containerW / (targetW * BASE_PX_PER_MM);
     const scaleY = containerH / (targetH * BASE_PX_PER_MM);
     const optimalScale = Math.min(scaleX, scaleY) * 100;
-    const clamped = Math.max(40, Math.min(150, Math.round(optimalScale / 5) * 5));
+    const clamped = Math.max(25, Math.min(150, Math.round(optimalScale / 5) * 5));
     setZoomLevel(clamped);
   };
 
-  // Mouse Drag Handlers
-  const handleMouseDownOnElement = (
-    e: React.MouseEvent,
+  // Pointer drag handlers (Phase 3): Pointer Events unify mouse,
+  // touch and pen; setPointerCapture keeps move/up flowing to the
+  // element even if the finger slides off it. touch-action:none on
+  // master elements/handles (VoucherTileRenderer) stops the page
+  // scrolling instead of dragging.
+  const handlePointerDownOnElement = (
+    e: React.PointerEvent,
     elem: VoucherDesignElement,
     handle: string | null = null
   ) => {
     if (isViewer) return;
+    if (!e.isPrimary) return;
     e.stopPropagation();
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // capture unsupported; window listeners still track the drag
+    }
 
     hasDraggedJustNowRef.current = false;
 
@@ -850,14 +944,17 @@ export function VoucherVisualDesigner() {
       startY: e.clientY,
       elemStartPositions: startPositions,
       hasMoved: false,
+      pointerId: e.pointerId,
     };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
   };
 
-  const handleMouseMove = (e: MouseEvent) => {
+  const handlePointerMove = (e: PointerEvent) => {
     if (!dragInfoRef.current || !template) return;
+    if (dragInfoRef.current.pointerId !== undefined && e.pointerId !== dragInfoRef.current.pointerId) return;
     const { isDragging, isResizing, resizeHandle, primaryElementId, draggedElementIds, startX, startY, elemStartPositions } =
       dragInfoRef.current;
 
@@ -971,9 +1068,11 @@ export function VoucherVisualDesigner() {
     setElements(updatedElements);
   };
 
-  const handleMouseUp = () => {
-    window.removeEventListener("mousemove", handleMouseMove);
-    window.removeEventListener("mouseup", handleMouseUp);
+  const handlePointerUp = (e?: PointerEvent) => {
+    if (e && dragInfoRef.current?.pointerId !== undefined && e.pointerId !== dragInfoRef.current.pointerId) return;
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("pointerup", handlePointerUp);
+    window.removeEventListener("pointercancel", handlePointerUp);
 
     if (dragInfoRef.current) {
       const { elemStartPositions } = dragInfoRef.current;
@@ -1026,7 +1125,7 @@ export function VoucherVisualDesigner() {
       };
     });
     commitElementsChange(next);
-    success("Table Updated", "Added new row to table.");
+    success(tl("Table Updated"), tl("Added new row to table."));
   };
 
   const handleDeleteTableRow = (elemId: string, targetRowIdx?: number) => {
@@ -1036,7 +1135,7 @@ export function VoucherVisualDesigner() {
       const tConf: TableConfig = el.style?.table_config || createDefaultTableConfig();
       const currentRows = tConf.cells || [];
       if (currentRows.length <= 1) {
-        toastError("Table Structure", "Cannot delete the last remaining row.");
+        toastError(tl("Table Structure"), tl("Cannot delete the last remaining row."));
         return el;
       }
 
@@ -1071,7 +1170,7 @@ export function VoucherVisualDesigner() {
       if (selectedCell && selectedCell.elemId === elemId) {
         setSelectedCell(null);
       }
-      success("Table Updated", "Removed row from table.");
+      success(tl("Table Updated"), tl("Removed row from table."));
     }
   };
 
@@ -1085,7 +1184,7 @@ export function VoucherVisualDesigner() {
       const updatedRows = currentRows.map((row, ri) => {
         const newCell: TableCellConfig = {
           id: `c_${ri}_${numCols - 1}_${Date.now().toString(36)}`,
-          content: ri === 0 && tConf.has_header_row ? `Header ${numCols}` : `Data`,
+          content: ri === 0 && tConf.has_header_row ? tlf("Header {0}", numCols) : tl("Data"),
           is_header: ri === 0 && tConf.has_header_row,
         };
         return [...row, newCell];
@@ -1107,7 +1206,7 @@ export function VoucherVisualDesigner() {
       };
     });
     commitElementsChange(next);
-    success("Table Updated", "Added new column to table.");
+    success(tl("Table Updated"), tl("Added new column to table."));
   };
 
   const handleDeleteTableColumn = (elemId: string, targetColIdx?: number) => {
@@ -1118,7 +1217,7 @@ export function VoucherVisualDesigner() {
       const currentRows = tConf.cells || [];
       const curCols = currentRows[0]?.length || tConf.cols_count || 1;
       if (curCols <= 1) {
-        toastError("Table Structure", "Cannot delete the last remaining column.");
+        toastError(tl("Table Structure"), tl("Cannot delete the last remaining column."));
         return el;
       }
 
@@ -1154,7 +1253,7 @@ export function VoucherVisualDesigner() {
       if (selectedCell && selectedCell.elemId === elemId) {
         setSelectedCell(null);
       }
-      success("Table Updated", "Removed column from table.");
+      success(tl("Table Updated"), tl("Removed column from table."));
     }
   };
 
@@ -1254,17 +1353,17 @@ export function VoucherVisualDesigner() {
 
       if (res?.file_id) {
         if (action === "download") {
-          await downloadPDFDocument(res.file_id, res.filename || "vouchers.pdf");
-          success("Download Ready", `Downloaded ${res.total_vouchers || 1} vouchers.`);
+          await downloadPDFDocument(res.file_id, res.filename || tl("vouchers.pdf"));
+          success(tl("Download Ready"), tlf("Downloaded {0} vouchers.", res.total_vouchers || 1));
         } else {
           await printPDFDocument(res.file_id);
-          success("Native Print Ready", `Opened system printer dialog for ${res.total_vouchers || 1} vouchers across ${res.pages_count || 1} pages.`);
+          success(tl("Native Print Ready"), tlf("Opened system printer dialog for {0} vouchers across {1} pages.", res.total_vouchers || 1, res.pages_count || 1));
         }
         setIsPrintModalOpen(false);
       }
     } catch (err: any) {
       console.error("PDF generation/print failed:", err);
-      toastError("Generation Error", err?.message || "Could not generate custom voucher PDF.");
+      toastError(tl("Generation Error"), err?.message || tl("Could not generate custom voucher PDF."));
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -1333,7 +1432,7 @@ export function VoucherVisualDesigner() {
         activeGuideX={activeGuideX}
         activeGuideY={activeGuideY}
         selectedCell={selectedCell}
-        onElementMouseDown={handleMouseDownOnElement}
+        onElementPointerDown={handlePointerDownOnElement}
         onElementClick={handleElementClick}
         onCellClick={(e, elem, row, col) => {
           setSelectedIds([elem.id]);
@@ -1351,9 +1450,9 @@ export function VoucherVisualDesigner() {
   if (!isLoading && (loadError || !template)) {
     return (
       <div role="alert" style={{ padding: "3rem 1.5rem", textAlign: "center", background: "#fff", border: "1px solid var(--color-border)", borderRadius: "var(--radius-lg)" }}>
-        <p style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>Could not load the voucher designer</p>
-        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem" }}>{loadError || "The active template could not be loaded."}</p>
-        <button type="button" onClick={() => reloadAll()} style={{ background: "#111827", color: "#fff", border: "none", borderRadius: "999px", padding: "0.65rem 1.5rem", fontWeight: 600, cursor: "pointer", minHeight: 44 }}>Try again</button>
+        <p style={{ fontWeight: 700, color: "var(--color-text)", marginBottom: "0.5rem" }}>{tl("Could not load the voucher designer")}</p>
+        <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", marginBottom: "1.25rem" }}>{loadError || tl("The active template could not be loaded.")}</p>
+        <button type="button" onClick={() => reloadAll()} style={{ background: "var(--color-ink)", color: "var(--color-on-primary)", border: "none", borderRadius: "999px", padding: "0.65rem 1.5rem", fontWeight: 600, cursor: "pointer", minHeight: 44 }}>{tl("Try again")}</button>
       </div>
     );
   }
@@ -1361,7 +1460,7 @@ export function VoucherVisualDesigner() {
     return (
       <div style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-secondary)" }}>
         <div style={{ display: "inline-block", width: "32px", height: "32px", border: "3px solid #E2E8F0", borderTopColor: "#111827", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
-        <p style={{ marginTop: "1rem", fontSize: "0.875rem" }}>Loading visual voucher designer & paper layout...</p>
+        <p style={{ marginTop: "1rem", fontSize: "0.875rem" }}>{tl("Loading visual voucher designer & paper layout...")}</p>
       </div>
     );
   }
@@ -1369,9 +1468,10 @@ export function VoucherVisualDesigner() {
   const curStyle = primarySelected?.style || {};
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1rem", height: "calc(100vh - 120px)" }}>
+    <div className="voucher-designer" style={{ display: "flex", flexDirection: "column", gap: "1rem", height: "calc(100vh - 120px)" }}>
       {/* ── TOP TOOLBAR ── */}
       <div
+        className="voucher-toolbar"
         style={{
           display: "flex",
           alignItems: "center",
@@ -1391,14 +1491,12 @@ export function VoucherVisualDesigner() {
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>
-                Visual Voucher Designer
-              </h2>
+                {tl("Visual Voucher Designer")} </h2>
               <Badge variant="info">{template.paper_size} {template.orientation}</Badge>
-              <Badge variant="neutral">{fitData?.fits ? `Fits ${sheetGrid.totalVouchers} on page` : "Layout Overflow"}</Badge>
+              <Badge variant="neutral">{fitData?.fits ? tlf("Fits {0} on page", sheetGrid.totalVouchers) : tl("Layout Overflow")}</Badge>
             </div>
             <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: 0 }}>
-              Physical paper layout • Multi-voucher auto-fit • Millimeter accuracy • Real data printing
-            </p>
+              {tl("Physical paper layout • Multi-voucher auto-fit • Millimeter accuracy • Real data printing")} </p>
           </div>
         </div>
 
@@ -1422,8 +1520,7 @@ export function VoucherVisualDesigner() {
             }}
           >
             <Frame size={13} />
-            Master Voucher
-          </button>
+            {tl("Master Voucher")} </button>
           <button
             type="button"
             onClick={() => setCanvasViewMode("sheet")}
@@ -1441,9 +1538,7 @@ export function VoucherVisualDesigner() {
               cursor: "pointer",
             }}
           >
-            <Grid size={13} />
-            Physical Sheet ({sheetGrid.totalVouchers} Up)
-          </button>
+            <Grid size={13} />{tl("Physical Sheet (")}{sheetGrid.totalVouchers}{' '}{tl("Up)")}</button>
         </div>
 
         {/* Toolbar Controls */}
@@ -1453,7 +1548,7 @@ export function VoucherVisualDesigner() {
             <button
               type="button"
               onClick={() => setIsSnapEnabled(!isSnapEnabled)}
-              title={isSnapEnabled ? "Snap to Grid Active" : "Snap to Grid Disabled"}
+              title={isSnapEnabled ? tl("Snap to Grid Active") : tl("Snap to Grid Disabled")}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -1469,7 +1564,7 @@ export function VoucherVisualDesigner() {
               }}
             >
               <Magnet size={13} />
-              <span>Snap</span>
+              <span>{tl("Snap")}</span>
             </button>
             {isSnapEnabled && (
               <select
@@ -1477,25 +1572,25 @@ export function VoucherVisualDesigner() {
                 onChange={(e) => setGridSizeMm(parseInt(e.target.value) || 2)}
                 style={{ fontSize: "0.75rem", border: "1px solid #CBD5E1", borderRadius: "3px", padding: "2px 4px", backgroundColor: "#FFFFFF" }}
               >
-                <option value="1">1 mm</option>
-                <option value="2">2 mm</option>
-                <option value="5">5 mm</option>
+                <option value="1">{"1 mm"}</option>
+                <option value="2">{"2 mm"}</option>
+                <option value="5">{"5 mm"}</option>
               </select>
             )}
           </div>
 
           {/* Undo / Redo */}
           <div style={{ display: "flex", alignItems: "center", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
-            <button type="button" onClick={handleUndo} disabled={historyIdx <= 0 || isViewer} title="Undo (Ctrl+Z)" style={{ padding: "6px 10px", border: "none", background: historyIdx > 0 ? "#FFFFFF" : "#F8FAFC", color: historyIdx > 0 ? "var(--color-text)" : "var(--color-text-muted)", cursor: historyIdx > 0 ? "pointer" : "not-allowed" }}><Undo2 size={15} /></button>
-            <button type="button" onClick={handleRedo} disabled={historyIdx >= history.length - 1 || isViewer} title="Redo (Ctrl+Y)" style={{ padding: "6px 10px", border: "none", borderLeft: "1px solid var(--color-border)", background: historyIdx < history.length - 1 ? "#FFFFFF" : "#F8FAFC", color: historyIdx < history.length - 1 ? "var(--color-text)" : "var(--color-text-muted)", cursor: historyIdx < history.length - 1 ? "pointer" : "not-allowed" }}><Redo2 size={15} /></button>
+            <button type="button" onClick={handleUndo} disabled={historyIdx <= 0 || isViewer} title={tl("Undo (Ctrl+Z)")} style={{ padding: "6px 10px", border: "none", background: historyIdx > 0 ? "#FFFFFF" : "#F8FAFC", color: historyIdx > 0 ? "var(--color-text)" : "var(--color-text-muted)", cursor: historyIdx > 0 ? "pointer" : "not-allowed" }}><Undo2 size={15} /></button>
+            <button type="button" onClick={handleRedo} disabled={historyIdx >= history.length - 1 || isViewer} title={tl("Redo (Ctrl+Y)")} style={{ padding: "6px 10px", border: "none", borderLeft: "1px solid var(--color-border)", background: historyIdx < history.length - 1 ? "#FFFFFF" : "#F8FAFC", color: historyIdx < history.length - 1 ? "var(--color-text)" : "var(--color-text-muted)", cursor: historyIdx < history.length - 1 ? "pointer" : "not-allowed" }}><Redo2 size={15} /></button>
           </div>
 
           {/* Zoom */}
           <div style={{ display: "flex", alignItems: "center", gap: "2px", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "2px", backgroundColor: "#FFFFFF" }}>
-            <button type="button" onClick={() => setZoomLevel((prev) => Math.max(40, prev - 20))} title="Zoom Out" style={{ padding: "4px 6px", border: "none", background: "transparent", cursor: "pointer" }}><ZoomOut size={14} color="#64748B" /></button>
+            <button type="button" onClick={() => { manualZoomRef.current = true; setZoomLevel((prev) => Math.max(25, prev - 20)); }} title={tl("Zoom Out")} style={{ padding: "4px 6px", border: "none", background: "transparent", cursor: "pointer" }}><ZoomOut size={14} color="#64748B" /></button>
             <span style={{ fontSize: "0.75rem", fontWeight: 600, minWidth: "40px", textAlign: "center" }}>{zoomLevel}%</span>
-            <button type="button" onClick={() => setZoomLevel((prev) => Math.min(150, prev + 20))} title="Zoom In" style={{ padding: "4px 6px", border: "none", background: "transparent", cursor: "pointer" }}><ZoomIn size={14} color="#64748B" /></button>
-            <button type="button" onClick={handleFitToScreen} title="Fit to Screen" style={{ padding: "4px 6px", border: "none", borderLeft: "1px solid #CBD5E1", background: "transparent", cursor: "pointer" }}><Maximize2 size={13} color="#2563EB" /></button>
+            <button type="button" onClick={() => { manualZoomRef.current = true; setZoomLevel((prev) => Math.min(150, prev + 20)); }} title={tl("Zoom In")} style={{ padding: "4px 6px", border: "none", background: "transparent", cursor: "pointer" }}><ZoomIn size={14} color="#64748B" /></button>
+            <button type="button" onClick={handleFitToScreen} title={tl("Fit to Screen")} style={{ padding: "4px 6px", border: "none", borderLeft: "1px solid #CBD5E1", background: "transparent", cursor: "pointer" }}><Maximize2 size={13} color="#2563EB" /></button>
           </div>
 
           <Button
@@ -1505,8 +1600,7 @@ export function VoucherVisualDesigner() {
             disabled={isViewer}
             onClick={() => handleAddElement("custom_text", "Custom Text", "other", 80, 8)}
           >
-            Add Custom Text
-          </Button>
+            {tl("Add Custom Text")} </Button>
 
           <Button
             variant="outline"
@@ -1514,8 +1608,7 @@ export function VoucherVisualDesigner() {
             icon={<Printer size={14} />}
             onClick={() => setIsPrintModalOpen(true)}
           >
-            Print / Generate PDF
-          </Button>
+            {tl("Print / Generate PDF")} </Button>
 
           <Button
             variant="outline"
@@ -1524,8 +1617,7 @@ export function VoucherVisualDesigner() {
             disabled={isViewer || isSaving || isResetting}
             onClick={() => setIsConfirmResetOpen(true)}
           >
-            Reset
-          </Button>
+            {tl("Reset")} </Button>
 
           <Button
             variant="primary"
@@ -1534,13 +1626,14 @@ export function VoucherVisualDesigner() {
             disabled={isViewer || isSaving || isResetting}
             onClick={saveTemplate}
           >
-            {isSaving ? "Saving..." : "Save Design"}
+            {isSaving ? tl("Saving...") : tl("Save Design")}
           </Button>
         </div>
       </div>
 
       {/* ── THREE-COLUMN WORKSPACE: LEFT (Elements), CENTER (Canvas/Sheet), RIGHT (Properties & Paper) ── */}
       <div
+        className="voucher-workspace"
         style={{
           display: "grid",
           gridTemplateColumns: "240px minmax(0, 1fr) 320px",
@@ -1551,6 +1644,7 @@ export function VoucherVisualDesigner() {
       >
         {/* ── LEFT PANEL: Elements Library ── */}
         <div
+          className="voucher-panel-left"
           style={{
             backgroundColor: "#FFFFFF",
             border: "1px solid var(--color-border)",
@@ -1563,8 +1657,8 @@ export function VoucherVisualDesigner() {
           }}
         >
           <div style={{ padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", fontWeight: 700, fontSize: "0.875rem", color: "var(--color-text)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-            <span>Elements Library</span>
-            <Badge variant="neutral">{elements.length} on canvas</Badge>
+            <span>{tl("Elements Library")}</span>
+            <Badge variant="neutral">{elements.length}  {tl("on canvas")}</Badge>
           </div>
 
           <div
@@ -1588,8 +1682,7 @@ export function VoucherVisualDesigner() {
                 disabled={isViewer}
                 style={{ width: "100%", justifyContent: "center", fontWeight: 600, fontSize: "0.75rem", height: "34px", padding: "0 6px" }}
               >
-                + Text
-              </Button>
+                {tl("+ Text")} </Button>
               <Button
                 variant="secondary"
                 size="sm"
@@ -1598,13 +1691,11 @@ export function VoucherVisualDesigner() {
                 disabled={isViewer}
                 style={{ width: "100%", justifyContent: "center", fontWeight: 600, fontSize: "0.75rem", height: "34px", padding: "0 6px" }}
               >
-                + Table
-              </Button>
+                {tl("+ Table")} </Button>
             </div>
 
             <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", margin: 0, flexShrink: 0 }}>
-              Drag elements onto master voucher:
-            </p>
+              {tl("Tap an element to add it to the master voucher:")} </p>
 
             {elementCatalog.map((group) => {
               const isOpen = openCategories[group.category] !== false;
@@ -1647,7 +1738,7 @@ export function VoucherVisualDesigner() {
                       boxSizing: "border-box",
                     }}
                   >
-                    <span>{group.categoryTitle}</span>
+                    <span>{tl(group.categoryTitle)}</span>
                     <span style={{ display: "flex", alignItems: "center", color: "#64748B" }}>
                       {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                     </span>
@@ -1665,21 +1756,11 @@ export function VoucherVisualDesigner() {
                       }}
                     >
                       {group.items.map((item) => (
-                        <div
+                        <button
+                          type="button"
                           key={item.type}
-                          draggable={!isViewer}
-                          onDragStart={(e) =>
-                            e.dataTransfer.setData(
-                              "application/json",
-                              JSON.stringify({
-                                type: item.type,
-                                label: item.label,
-                                category: group.category,
-                                defaultW: item.defaultW,
-                                defaultH: item.defaultH,
-                              })
-                            )
-                          }
+                          disabled={isViewer}
+                          aria-label={tl(item.label)}
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -1695,20 +1776,24 @@ export function VoucherVisualDesigner() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "space-between",
-                            padding: "6px 8px",
+                            gap: "8px",
+                            width: "100%",
+                            minHeight: "48px",
+                            padding: "8px 10px",
                             backgroundColor: "#F8FAFC",
                             border: "1px dashed #CBD5E1",
                             borderRadius: "4px",
-                            fontSize: "0.75rem",
-                            cursor: isViewer ? "default" : "grab",
+                            fontSize: "0.8rem",
+                            textAlign: "start",
+                            cursor: isViewer ? "default" : "pointer",
                             userSelect: "none",
                             transition: "all 0.15s ease",
                             boxSizing: "border-box",
                           }}
                         >
-                          <span style={{ fontWeight: 500, color: "var(--color-text)" }}>{item.label}</span>
-                          <PlusCircle size={13} color="var(--color-primary)" />
-                        </div>
+                          <span style={{ fontWeight: 500, color: "var(--color-text)" }}>{tl(item.label)}</span>
+                          <PlusCircle size={16} color="var(--color-primary)" />
+                        </button>
                       ))}
                     </div>
                   )}
@@ -1721,6 +1806,7 @@ export function VoucherVisualDesigner() {
         {/* ── CENTER PANEL: Master Voucher or Physical Sheet Simulator ── */}
         <div
           ref={containerRef}
+          className="voucher-panel-canvas"
           style={{
             backgroundColor: "#F1F5F9",
             border: "1px solid var(--color-border)",
@@ -1744,7 +1830,7 @@ export function VoucherVisualDesigner() {
             <div style={{ marginBottom: "1rem", width: "100%", maxWidth: "650px", backgroundColor: "#FEF2F2", border: "1px solid #FECACA", borderRadius: "6px", padding: "0.75rem 1rem", display: "flex", alignItems: "center", gap: "0.75rem", color: "#991B1B" }}>
               <AlertTriangle size={20} color="#DC2626" />
               <div style={{ fontSize: "0.75rem" }}>
-                <strong>Physical Sheet Overflow Warning:</strong> {template.vouchers_per_page} vouchers do not fit on {template.paper_size} with current dimensions ({template.voucher_width_mm}×{template.voucher_height_mm} mm). Max possible: {fitData.max_possible_vouchers}.
+                <strong>{tl("Physical Sheet Overflow Warning:")}</strong> {template.vouchers_per_page}{' '}{tl("vouchers do not fit on")}{' '}{template.paper_size}{' '}{tl("with current dimensions (")}{template.voucher_width_mm}×{template.voucher_height_mm}{' '}{tl("mm). Max possible:")}{' '}{fitData.max_possible_vouchers}.
               </div>
             </div>
           )}
@@ -1805,6 +1891,7 @@ export function VoucherVisualDesigner() {
 
         {/* ── RIGHT PANEL: Properties, Styling & Paper Layout Inspector ── */}
         <div
+          className="voucher-panel-right"
           style={{
             backgroundColor: "#FFFFFF",
             border: "1px solid var(--color-border)",
@@ -1815,21 +1902,21 @@ export function VoucherVisualDesigner() {
           }}
         >
           <div style={{ padding: "0.75rem 1rem", borderBottom: "1px solid var(--color-border)", fontWeight: 700, fontSize: "0.875rem", color: "var(--color-text)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span>Inspector & Layout</span>
+            <span>{tl("Inspector & Layout")}</span>
             {selectedElements.length > 0 ? (
-              <Badge variant="info">{selectedElements.length} Selected</Badge>
+              <Badge variant="info">{selectedElements.length}  {tl("Selected")}</Badge>
             ) : (
-              <Badge variant="neutral">Paper Sheet</Badge>
+              <Badge variant="neutral">{tl("Paper Sheet")}</Badge>
             )}
           </div>
 
           <div style={{ padding: "0.875rem", overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: "1rem" }}>
             {/* Sub-tabs: Basic | Styling | Paper & Layout | Advanced */}
             <div style={{ display: "flex", gap: "3px", backgroundColor: "#F1F5F9", padding: "2px", borderRadius: "4px" }}>
-              <button type="button" onClick={() => setPropTab("basic")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "basic" ? 700 : 500, backgroundColor: propTab === "basic" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>Basic</button>
-              <button type="button" onClick={() => setPropTab("styling")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "styling" ? 700 : 500, backgroundColor: propTab === "styling" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>Styling</button>
-              <button type="button" onClick={() => setPropTab("paper")} style={{ flex: 1.2, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "paper" ? 700 : 500, backgroundColor: propTab === "paper" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>Paper & Fit</button>
-              <button type="button" onClick={() => setPropTab("advanced")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "advanced" ? 700 : 500, backgroundColor: propTab === "advanced" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>Layers</button>
+              <button type="button" onClick={() => setPropTab("basic")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "basic" ? 700 : 500, backgroundColor: propTab === "basic" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>{tl("Basic")}</button>
+              <button type="button" onClick={() => setPropTab("styling")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "styling" ? 700 : 500, backgroundColor: propTab === "styling" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>{tl("Styling")}</button>
+              <button type="button" onClick={() => setPropTab("paper")} style={{ flex: 1.2, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "paper" ? 700 : 500, backgroundColor: propTab === "paper" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>{tl("Paper & Fit")}</button>
+              <button type="button" onClick={() => setPropTab("advanced")} style={{ flex: 1, padding: "4px", fontSize: "0.725rem", fontWeight: propTab === "advanced" ? 700 : 500, backgroundColor: propTab === "advanced" ? "#FFFFFF" : "transparent", border: "none", borderRadius: "3px", cursor: "pointer" }}>{tl("Layers")}</button>
             </div>
 
             {/* ── TAB 1: BASIC SETTINGS ── */}
@@ -1850,7 +1937,7 @@ export function VoucherVisualDesigner() {
                         {isProtected ? (
                           <>
                             <Lock size={13} color="#2563EB" />
-                            {isReceiptNumberProtected ? "Receipt Number" : isQuantumAiProtected ? "QuantumAI Advertisement" : primarySelected.label}
+                            {isReceiptNumberProtected ? tl("Receipt Number") : isQuantumAiProtected ? tl("QuantumAI Advertisement") : primarySelected.label}
                           </>
                         ) : (
                           primarySelected.label
@@ -1858,18 +1945,18 @@ export function VoucherVisualDesigner() {
                       </strong>
                       <div style={{ fontSize: "0.7rem", color: isProtected ? "#2563EB" : "var(--color-text-secondary)" }}>
                         {isReceiptNumberProtected
-                          ? "Required Payment Identifier"
+                          ? tl("Required Payment Identifier")
                           : isQuantumAiProtected
-                          ? "Required Company Advertisement"
-                          : `Type: ${primarySelected.element_type}`}
+                          ? tl("Required Company Advertisement")
+                          : tlf("Type: {0}", primarySelected.element_type)}
                       </div>
                     </div>
                     {isProtected ? (
-                      <Badge variant="warning">🔒 [Required]</Badge>
+                      <Badge variant="warning">{tl("🔒 [Required]")}</Badge>
                     ) : (
                       <div style={{ display: "flex", gap: "4px" }}>
-                        <button type="button" onClick={handleDuplicate} disabled={isViewer} title="Duplicate (Ctrl+D)" style={{ padding: "5px", background: "#F1F5F9", border: "1px solid #CBD5E1", borderRadius: "4px", cursor: "pointer" }}><Copy size={13} color="#2563EB" /></button>
-                        <button type="button" onClick={handleDelete} disabled={isViewer} title="Delete (Delete)" style={{ padding: "5px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: "4px", cursor: "pointer" }}><Trash2 size={13} color="#DC2626" /></button>
+                        <button type="button" onClick={handleDuplicate} disabled={isViewer} title={tl("Duplicate (Ctrl+D)")} style={{ padding: "5px", background: "#F1F5F9", border: "1px solid #CBD5E1", borderRadius: "4px", cursor: "pointer" }}><Copy size={13} color="#2563EB" /></button>
+                        <button type="button" onClick={handleDelete} disabled={isViewer} title={tl("Delete (Delete)")} style={{ padding: "5px", background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: "4px", cursor: "pointer" }}><Trash2 size={13} color="#DC2626" /></button>
                       </div>
                     )}
                   </div>
@@ -1878,29 +1965,19 @@ export function VoucherVisualDesigner() {
                   {isQuantumAiProtected && (
                     <div style={{ backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: "6px", padding: "8px 10px" }}>
                       <label style={{ fontSize: "0.725rem", fontWeight: 700, display: "block", marginBottom: "3px", color: "#1E40AF" }}>
-                        Company Advertisement Text (Fixed)
-                      </label>
-                      <div style={{ fontSize: "0.8rem", color: "#1E3A8A", fontWeight: 600, fontFamily: "monospace" }}>
-                        QuantumAI | +92 314 1976210
-                      </div>
-                      <span style={{ fontSize: "0.675rem", color: "#3B82F6", marginTop: "4px", display: "block" }}>
-                        This element is required and cannot be removed. You can customize font, size, weight, colors, alignment, and position.
-                      </span>
+                        {tl("Company Advertisement Text (Fixed)")} </label>
+                      <div style={{ fontSize: "0.8rem", color: "#1E3A8A", fontWeight: 600, fontFamily: "monospace" }}>{tl("QuantumAI | +92 314 1976210")}</div>
+                      <span style={{ fontSize: "0.675rem", color: "#3B82F6", marginTop: "4px", display: "block" }}>{tl("This element is required and cannot be removed. You can customize font, size, weight, colors, alignment, and position.")}</span>
                     </div>
                   )}
 
                   {/* Dynamic Token Display for Protected Receipt Number */}
                   {isReceiptNumberProtected && (
                     <div style={{ backgroundColor: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: "6px", padding: "8px 10px" }}>
-                      <label style={{ fontSize: "0.725rem", fontWeight: 700, display: "block", marginBottom: "3px", color: "#1E40AF" }}>
-                        Receipt Number Token (Dynamic: {"{{receipt_number}}"})
+                      <label style={{ fontSize: "0.725rem", fontWeight: 700, display: "block", marginBottom: "3px", color: "#1E40AF" }}>{tl("Receipt Number Token (Dynamic:")}{' '}{"{{receipt_number}}"})
                       </label>
-                      <div style={{ fontSize: "0.8rem", color: "#1E3A8A", fontWeight: 600, fontFamily: "monospace" }}>
-                        Receipt #: REC-2026-XXXXXXXX-000125
-                      </div>
-                      <span style={{ fontSize: "0.675rem", color: "#3B82F6", marginTop: "4px", display: "block" }}>
-                        This element is required and cannot be removed. The actual unique payment receipt number is dynamically populated for each transaction. You can customize font, size, colors, borders, and position.
-                      </span>
+                      <div style={{ fontSize: "0.8rem", color: "#1E3A8A", fontWeight: 600, fontFamily: "monospace" }}>{tl("Receipt #: REC-2026-XXXXXXXX-000125")}</div>
+                      <span style={{ fontSize: "0.675rem", color: "#3B82F6", marginTop: "4px", display: "block" }}>{tl("This element is required and cannot be removed. The actual unique payment receipt number is dynamically populated for each transaction. You can customize font, size, colors, borders, and position.")}</span>
                     </div>
                   )}
 
@@ -1911,7 +1988,7 @@ export function VoucherVisualDesigner() {
 
                     <div>
                       <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px", color: "var(--color-text)" }}>
-                        {primarySelected.element_type === "custom_text" ? "Custom Text Content" : "Text Content"}
+                        {primarySelected.element_type === "custom_text" ? tl("Custom Text Content") : tl("Text Content")}
                       </label>
                       <textarea
                         value={
@@ -1925,10 +2002,10 @@ export function VoucherVisualDesigner() {
                           const val = e.target.value;
                           updateSelectedStyle("custom_content", val);
                           if (primarySelected.element_type === "custom_text") {
-                            updateSelectedProperty("label", val.trim() ? val.substring(0, 30) : "Custom Text");
+                            updateSelectedProperty("label", val.trim() ? val.substring(0, 30) : tl("Custom Text"));
                           }
                         }}
-                        placeholder="Type your custom text here..."
+                        placeholder={tl("Type your custom text here...")}
                         rows={3}
                         disabled={primarySelected.is_locked || isViewer}
                         style={{
@@ -1948,18 +2025,18 @@ export function VoucherVisualDesigner() {
 
                   {/* Alignment Tools Bar */}
                   <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", backgroundColor: "#F8FAFC", padding: "6px", borderRadius: "4px" }}>
-                    <button type="button" onClick={() => alignSelected("left")} title="Align Left" style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><ArrowLeftToLine size={13} /></button>
-                    <button type="button" onClick={() => alignSelected("center")} title="Align Center" style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><AlignHorizontalDistributeCenter size={13} /></button>
-                    <button type="button" onClick={() => alignSelected("right")} title="Align Right" style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><ArrowRightToLine size={13} /></button>
-                    <button type="button" onClick={() => alignSelected("center_h")} style={{ fontSize: "0.7rem", padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}>Center H</button>
-                    <button type="button" onClick={() => alignSelected("center_v")} style={{ fontSize: "0.7rem", padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}>Center V</button>
+                    <button type="button" onClick={() => alignSelected("left")} title={tl("Align Left")} style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><ArrowLeftToLine size={13} /></button>
+                    <button type="button" onClick={() => alignSelected("center")} title={tl("Align Center")} style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><AlignHorizontalDistributeCenter size={13} /></button>
+                    <button type="button" onClick={() => alignSelected("right")} title={tl("Align Right")} style={{ padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}><ArrowRightToLine size={13} /></button>
+                    <button type="button" onClick={() => alignSelected("center_h")} style={{ fontSize: "0.7rem", padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}>{tl("Center H")}</button>
+                    <button type="button" onClick={() => alignSelected("center_v")} style={{ fontSize: "0.7rem", padding: "4px 6px", background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}>{tl("Center V")}</button>
                   </div>
 
                   <div>
-                    <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Position (mm)</label>
+                    <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Position (mm)")}</label>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
                       <Input
-                        label="X (Left mm)"
+                        label={tl("X (Left mm)")}
                         type="number"
                         value={primarySelected.x}
                         onChange={(e) => {
@@ -1971,7 +2048,7 @@ export function VoucherVisualDesigner() {
                         disabled={primarySelected.is_locked || isViewer}
                       />
                       <Input
-                        label="Y (Top mm)"
+                        label={tl("Y (Top mm)")}
                         type="number"
                         value={primarySelected.y}
                         onChange={(e) => {
@@ -1986,10 +2063,10 @@ export function VoucherVisualDesigner() {
                   </div>
 
                   <div>
-                    <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Dimensions (mm)</label>
+                    <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Dimensions (mm)")}</label>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
                       <Input
-                        label="Width (mm)"
+                        label={tl("Width (mm)")}
                         type="number"
                         value={primarySelected.width}
                         onChange={(e) => {
@@ -2001,7 +2078,7 @@ export function VoucherVisualDesigner() {
                         disabled={primarySelected.is_locked || isViewer}
                       />
                       <Input
-                        label="Height (mm)"
+                        label={tl("Height (mm)")}
                         type="number"
                         value={primarySelected.height}
                         onChange={(e) => {
@@ -2017,17 +2094,17 @@ export function VoucherVisualDesigner() {
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
                     {isProtected ? (
-                      <Button variant="outline" size="sm" icon={<CheckCircle2 size={13} color="#16A34A" />} disabled style={{ fontSize: "0.75rem", height: "30px", opacity: 0.85, cursor: "not-allowed" }}>Always Visible</Button>
+                      <Button variant="outline" size="sm" icon={<CheckCircle2 size={13} color="#16A34A" />} disabled style={{ fontSize: "0.75rem", height: "30px", opacity: 0.85, cursor: "not-allowed" }}>{tl("Always Visible")}</Button>
                     ) : (
-                      <Button variant={primarySelected.is_visible ? "primary" : "outline"} size="sm" icon={primarySelected.is_visible ? <Eye size={13} /> : <EyeOff size={13} />} onClick={() => updateSelectedProperty("is_visible", !primarySelected.is_visible)} disabled={isViewer} style={{ fontSize: "0.75rem", height: "30px" }}>{primarySelected.is_visible ? "Visible" : "Hidden"}</Button>
+                      <Button variant={primarySelected.is_visible ? "primary" : "outline"} size="sm" icon={primarySelected.is_visible ? <Eye size={13} /> : <EyeOff size={13} />} onClick={() => updateSelectedProperty("is_visible", !primarySelected.is_visible)} disabled={isViewer} style={{ fontSize: "0.75rem", height: "30px" }}>{primarySelected.is_visible ? tl("Visible") : tl("Hidden")}</Button>
                     )}
-                    <Button variant={primarySelected.is_locked ? "outline" : "secondary"} size="sm" icon={primarySelected.is_locked ? <Lock size={13} color="#DC2626" /> : <Unlock size={13} />} onClick={() => updateSelectedProperty("is_locked", !primarySelected.is_locked)} disabled={isViewer} style={{ fontSize: "0.75rem", height: "30px" }}>{primarySelected.is_locked ? "Locked" : "Unlocked"}</Button>
+                    <Button variant={primarySelected.is_locked ? "outline" : "secondary"} size="sm" icon={primarySelected.is_locked ? <Lock size={13} color="#DC2626" /> : <Unlock size={13} />} onClick={() => updateSelectedProperty("is_locked", !primarySelected.is_locked)} disabled={isViewer} style={{ fontSize: "0.75rem", height: "30px" }}>{primarySelected.is_locked ? tl("Locked") : tl("Unlocked")}</Button>
                   </div>
                 </div>
                 );
               })() : (
                 <div style={{ textAlign: "center", color: "var(--color-text-muted)", padding: "1.5rem 0.5rem" }}>
-                  <p style={{ fontSize: "0.75rem" }}>Click an element to inspect position and dimensions.</p>
+                  <p style={{ fontSize: "0.75rem" }}>{tl("Click an element to inspect position and dimensions.")}</p>
                 </div>
               )
             )}
@@ -2059,24 +2136,24 @@ export function VoucherVisualDesigner() {
                       const activeCellStyle = activeCell.style || {};
 
                       const quickVariables = [
-                        { label: "Student Name", tag: "{{student_name}}" },
-                        { label: "Father Name", tag: "{{parent_name}}" },
-                        { label: "Class", tag: "{{class}}" },
-                        { label: "Section", tag: "{{section}}" },
-                        { label: "Student ID", tag: "{{student_id}}" },
-                        { label: "Roll #", tag: "{{roll_number}}" },
-                        { label: "Fee Month", tag: "{{billing_month}}" },
-                        { label: "Due Date", tag: "{{due_date}}" },
-                        { label: "Tuition Fee", tag: "{{tuition_fee}}" },
-                        { label: "Concession", tag: "{{concession}}" },
-                        { label: "Penalty", tag: "{{late_penalty}}" },
-                        { label: "Previous Due", tag: "{{previous_due}}" },
-                        { label: "Total Payable", tag: "{{total_payable}}" },
-                        { label: "Amount Paid", tag: "{{amount_paid}}" },
-                        { label: "Remaining", tag: "{{remaining_balance}}" },
-                        { label: "Receipt #", tag: "{{receipt_number}}" },
-                        { label: "Date", tag: "{{payment_date}}" },
-                        { label: "Method", tag: "{{payment_method}}" },
+                        { label: tl("Student Name"), tag: "{{student_name}}" },
+                        { label: tl("Father Name"), tag: "{{parent_name}}" },
+                        { label: tl("Class"), tag: "{{class}}" },
+                        { label: tl("Section"), tag: "{{section}}" },
+                        { label: tl("Student ID"), tag: "{{student_id}}" },
+                        { label: tl("Roll #"), tag: "{{roll_number}}" },
+                        { label: tl("Fee Month"), tag: "{{billing_month}}" },
+                        { label: tl("Due Date"), tag: "{{due_date}}" },
+                        { label: tl("Tuition Fee"), tag: "{{tuition_fee}}" },
+                        { label: tl("Concession"), tag: "{{concession}}" },
+                        { label: tl("Penalty"), tag: "{{late_penalty}}" },
+                        { label: tl("Previous Due"), tag: "{{previous_due}}" },
+                        { label: tl("Total Payable"), tag: "{{total_payable}}" },
+                        { label: tl("Amount Paid"), tag: "{{amount_paid}}" },
+                        { label: tl("Remaining"), tag: "{{remaining_balance}}" },
+                        { label: tl("Receipt #"), tag: "{{receipt_number}}" },
+                        { label: tl("Date"), tag: "{{payment_date}}" },
+                        { label: tl("Method"), tag: "{{payment_method}}" },
                       ];
 
                       return (
@@ -2085,9 +2162,7 @@ export function VoucherVisualDesigner() {
                           <div style={{ backgroundColor: "#F8FAFC", padding: "10px", borderRadius: "6px", border: "1px solid var(--color-border)" }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
                               <span style={{ fontSize: "0.775rem", fontWeight: 700, color: "var(--color-text)", display: "flex", alignItems: "center", gap: "5px" }}>
-                                <TableIcon size={14} color="#2563EB" />
-                                Table Structure ({numRows} Rows × {numCols} Cols)
-                              </span>
+                                <TableIcon size={14} color="#2563EB" />{tl("Table Structure (")}{numRows}{' '}{tl("Rows ×")}{' '}{numCols}{' '}{tl("Cols)")}</span>
                             </div>
 
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "8px" }}>
@@ -2099,8 +2174,7 @@ export function VoucherVisualDesigner() {
                                 disabled={isViewer}
                                 style={{ fontSize: "0.725rem", height: "28px", justifyContent: "center" }}
                               >
-                                Add Row
-                              </Button>
+                                {tl("Add Row")} </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -2109,8 +2183,7 @@ export function VoucherVisualDesigner() {
                                 disabled={isViewer || numRows <= 1}
                                 style={{ fontSize: "0.725rem", height: "28px", justifyContent: "center", color: numRows <= 1 ? "#94A3B8" : "#DC2626" }}
                               >
-                                Delete Row
-                              </Button>
+                                {tl("Delete Row")} </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -2119,8 +2192,7 @@ export function VoucherVisualDesigner() {
                                 disabled={isViewer}
                                 style={{ fontSize: "0.725rem", height: "28px", justifyContent: "center" }}
                               >
-                                Add Column
-                              </Button>
+                                {tl("Add Column")} </Button>
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -2129,8 +2201,7 @@ export function VoucherVisualDesigner() {
                                 disabled={isViewer || numCols <= 1}
                                 style={{ fontSize: "0.725rem", height: "28px", justifyContent: "center", color: numCols <= 1 ? "#94A3B8" : "#DC2626" }}
                               >
-                                Delete Column
-                              </Button>
+                                {tl("Delete Column")} </Button>
                             </div>
 
                             {/* Header row toggle */}
@@ -2142,14 +2213,13 @@ export function VoucherVisualDesigner() {
                                   onChange={(e) => handleUpdateTableConfig(primarySelected.id, { has_header_row: e.target.checked })}
                                   disabled={isViewer}
                                 />
-                                Header Row
-                              </label>
+                                {tl("Header Row")} </label>
 
                               {tConf.has_header_row && (
                                 <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
                                   <input
                                     type="color"
-                                    title="Header Background"
+                                    title={tl("Header Background")}
                                     value={tConf.header_background_color?.startsWith("#") ? tConf.header_background_color : "#F1F5F9"}
                                     onChange={(e) => handleUpdateTableConfig(primarySelected.id, { header_background_color: e.target.value })}
                                     disabled={isViewer}
@@ -2157,7 +2227,7 @@ export function VoucherVisualDesigner() {
                                   />
                                   <input
                                     type="color"
-                                    title="Header Text Color"
+                                    title={tl("Header Text Color")}
                                     value={tConf.header_text_color?.startsWith("#") ? tConf.header_text_color : "#0F172A"}
                                     onChange={(e) => handleUpdateTableConfig(primarySelected.id, { header_text_color: e.target.value })}
                                     disabled={isViewer}
@@ -2172,18 +2242,16 @@ export function VoucherVisualDesigner() {
                           <div style={{ backgroundColor: "#FFFFFF", padding: "10px", borderRadius: "6px", border: "1px solid var(--color-border)" }}>
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
                               <span style={{ fontSize: "0.775rem", fontWeight: 700, color: "var(--color-text)" }}>
-                                Cell Editor
-                              </span>
+                                {tl("Cell Editor")} </span>
                               <Badge variant="info" style={{ fontSize: "0.7rem" }}>
-                                Row {activeCellPos.row + 1}, Col {activeCellPos.col + 1}
+                                {tl("Row")} {activeCellPos.row + 1}{tl(", Col")}{' '}{activeCellPos.col + 1}
                               </Badge>
                             </div>
 
                             {/* Cell Content Input */}
                             <div style={{ marginBottom: "8px" }}>
                               <label style={{ fontSize: "0.725rem", fontWeight: 600, display: "block", marginBottom: "4px", color: "var(--color-text-secondary)" }}>
-                                Cell Text or Variable
-                              </label>
+                                {tl("Cell Text or Variable")} </label>
                               <textarea
                                 value={activeCell.content || ""}
                                 onChange={(e) =>
@@ -2192,7 +2260,7 @@ export function VoucherVisualDesigner() {
                                   })
                                 }
                                 disabled={isViewer}
-                                placeholder="Enter cell text or variable..."
+                                placeholder={tl("Enter cell text or variable...")}
                                 rows={2}
                                 style={{
                                   width: "100%",
@@ -2210,8 +2278,7 @@ export function VoucherVisualDesigner() {
                             {/* Quick Variable Insert Chips */}
                             <div style={{ marginBottom: "10px" }}>
                               <span style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", display: "block", marginBottom: "4px" }}>
-                                Insert Dynamic Data:
-                              </span>
+                                {tl("Insert Dynamic Data:")} </span>
                               <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", maxHeight: "80px", overflowY: "auto", padding: "2px" }}>
                                 {quickVariables.map((v) => (
                                   <button
@@ -2235,9 +2302,9 @@ export function VoucherVisualDesigner() {
                                       cursor: "pointer",
                                       whiteSpace: "nowrap",
                                     }}
-                                    title={`Click to insert ${v.tag}`}
+                                    title={tlf("Click to insert {0}", v.tag)}
                                   >
-                                    + {v.label}
+                                    + {tl(String(v.label ?? ""))}
                                   </button>
                                 ))}
                               </div>
@@ -2256,15 +2323,14 @@ export function VoucherVisualDesigner() {
                                   }
                                   disabled={isViewer}
                                 />
-                                Repeating Fee Row (populates per fee head)
-                              </label>
+                                {tl("Repeating Fee Row (populates per fee head)")} </label>
                             </div>
 
                             {/* Cell Typography & Alignment */}
                             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
                                 <Select
-                                  label="Font Size"
+                                  label={tl("Font Size")}
                                   value={String(activeCellStyle.font_size_pt || curStyle.font_size_pt || 9)}
                                   onChange={(e) =>
                                     handleUpdateTableCell(primarySelected.id, activeCellPos.row, activeCellPos.col, {
@@ -2299,7 +2365,7 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: activeCellStyle.font_weight === "bold" ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Bold"
+                                    title={tl("Bold")}
                                   >
                                     <Bold size={13} />
                                   </button>
@@ -2318,7 +2384,7 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: activeCellStyle.is_italic ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Italic"
+                                    title={tl("Italic")}
                                   >
                                     <Italic size={13} />
                                   </button>
@@ -2337,7 +2403,7 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: activeCellStyle.is_underline ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Underline"
+                                    title={tl("Underline")}
                                   >
                                     <UnderlineIcon size={13} />
                                   </button>
@@ -2361,7 +2427,7 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: !activeCellStyle.text_align || activeCellStyle.text_align === "left" ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Align Left"
+                                    title={tl("Align Left")}
                                   >
                                     <AlignLeft size={13} />
                                   </button>
@@ -2379,7 +2445,7 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: activeCellStyle.text_align === "center" ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Align Center"
+                                    title={tl("Align Center")}
                                   >
                                     <AlignCenter size={13} />
                                   </button>
@@ -2397,17 +2463,17 @@ export function VoucherVisualDesigner() {
                                       backgroundColor: activeCellStyle.text_align === "right" ? "#EFF6FF" : "#FFFFFF",
                                       cursor: "pointer",
                                     }}
-                                    title="Align Right"
+                                    title={tl("Align Right")}
                                   >
                                     <AlignRight size={13} />
                                   </button>
                                 </div>
 
                                 <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                                  <label style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>Color:</label>
+                                  <label style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{tl("Color:")}</label>
                                   <input
                                     type="color"
-                                    title="Text Color"
+                                    title={tl("Text Color")}
                                     value={activeCellStyle.color?.startsWith("#") ? activeCellStyle.color : "#0F172A"}
                                     onChange={(e) =>
                                       handleUpdateTableCell(primarySelected.id, activeCellPos.row, activeCellPos.col, {
@@ -2417,10 +2483,10 @@ export function VoucherVisualDesigner() {
                                     disabled={isViewer}
                                     style={{ width: "26px", height: "24px", padding: 0, border: "1px solid #CBD5E1", borderRadius: "3px", cursor: "pointer" }}
                                   />
-                                  <label style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>BG:</label>
+                                  <label style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)" }}>{tl("BG:")}</label>
                                   <input
                                     type="color"
-                                    title="Cell Background"
+                                    title={tl("Cell Background")}
                                     value={activeCellStyle.background_color?.startsWith("#") ? activeCellStyle.background_color : "#FFFFFF"}
                                     onChange={(e) =>
                                       handleUpdateTableCell(primarySelected.id, activeCellPos.row, activeCellPos.col, {
@@ -2438,38 +2504,37 @@ export function VoucherVisualDesigner() {
                           {/* Table Borders & Padding Controls */}
                           <div style={{ backgroundColor: "#F8FAFC", padding: "10px", borderRadius: "6px", border: "1px solid var(--color-border)" }}>
                             <span style={{ fontSize: "0.775rem", fontWeight: 700, color: "var(--color-text)", display: "block", marginBottom: "8px" }}>
-                              Borders & Padding
-                            </span>
+                              {tl("Borders & Padding")} </span>
 
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", marginBottom: "8px" }}>
                               <Select
-                                label="Border Mode"
+                                label={tl("Border Mode")}
                                 value={tConf.border_mode || "all"}
                                 onChange={(e) => handleUpdateTableConfig(primarySelected.id, { border_mode: e.target.value as any })}
                                 disabled={isViewer}
                                 options={[
-                                  { value: "all", label: "All Borders" },
-                                  { value: "outer", label: "Outer Only" },
-                                  { value: "inner", label: "Inner Only" },
-                                  { value: "none", label: "No Borders" },
+                                  { value: "all", label: tl("All Borders") },
+                                  { value: "outer", label: tl("Outer Only") },
+                                  { value: "inner", label: tl("Inner Only") },
+                                  { value: "none", label: tl("No Borders") },
                                 ]}
                               />
                               <Select
-                                label="Border Style"
+                                label={tl("Border Style")}
                                 value={tConf.border_style || "solid"}
                                 onChange={(e) => handleUpdateTableConfig(primarySelected.id, { border_style: e.target.value as any })}
                                 disabled={isViewer}
                                 options={[
-                                  { value: "solid", label: "Solid" },
-                                  { value: "dashed", label: "Dashed" },
-                                  { value: "dotted", label: "Dotted" },
+                                  { value: "solid", label: tl("Solid") },
+                                  { value: "dashed", label: tl("Dashed") },
+                                  { value: "dotted", label: tl("Dotted") },
                                 ]}
                               />
                             </div>
 
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
                               <Select
-                                label="Border Width"
+                                label={tl("Border Width")}
                                 value={String(tConf.border_width_pt || 1)}
                                 onChange={(e) => handleUpdateTableConfig(primarySelected.id, { border_width_pt: parseFloat(e.target.value) || 1 })}
                                 disabled={isViewer}
@@ -2481,7 +2546,7 @@ export function VoucherVisualDesigner() {
                                 ]}
                               />
                               <Input
-                                label="Padding (mm)"
+                                label={tl("Padding (mm)")}
                                 type="number"
                                 value={tConf.cell_padding_mm ?? 1.5}
                                 onChange={(e) => handleUpdateTableConfig(primarySelected.id, { cell_padding_mm: Math.max(0.5, parseFloat(e.target.value) || 1.5) })}
@@ -2498,8 +2563,8 @@ export function VoucherVisualDesigner() {
                   {isTextElement && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", borderBottom: "1px solid var(--color-border)", paddingBottom: "0.75rem" }}>
                       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "0.5rem" }}>
-                        <Select label="Font Family" value={curStyle.font_family || "Helvetica"} onChange={(e) => updateSelectedStyle("font_family", e.target.value)} disabled={isViewer} options={[{ value: "Helvetica", label: "Helvetica" }, { value: "Arial", label: "Arial" }, { value: "Times-Roman", label: "Times New Roman" }, { value: "Courier", label: "Courier" }]} />
-                        <Select label="Font Size" value={String(curStyle.font_size_pt || 9)} onChange={(e) => updateSelectedStyle("font_size_pt", parseFloat(e.target.value) || 9)} disabled={isViewer} options={[{ value: "6", label: "6 pt" }, { value: "7", label: "7 pt" }, { value: "8", label: "8 pt" }, { value: "9", label: "9 pt" }, { value: "10", label: "10 pt" }, { value: "11", label: "11 pt" }, { value: "12", label: "12 pt" }, { value: "14", label: "14 pt" }, { value: "16", label: "16 pt" }, { value: "18", label: "18 pt" }, { value: "20", label: "20 pt" }, { value: "24", label: "24 pt" }]} />
+                        <Select label={tl("Font Family")} value={curStyle.font_family || tl("Helvetica")} onChange={(e) => updateSelectedStyle("font_family", e.target.value)} disabled={isViewer} options={[{ value: "Helvetica", label: "Helvetica" }, { value: "Arial", label: "Arial" }, { value: "Times-Roman", label: "Times New Roman" }, { value: "Courier", label: "Courier" }]} />
+                        <Select label={tl("Font Size")} value={String(curStyle.font_size_pt || 9)} onChange={(e) => updateSelectedStyle("font_size_pt", parseFloat(e.target.value) || 9)} disabled={isViewer} options={[{ value: "6", label: "6 pt" }, { value: "7", label: "7 pt" }, { value: "8", label: "8 pt" }, { value: "9", label: "9 pt" }, { value: "10", label: "10 pt" }, { value: "11", label: "11 pt" }, { value: "12", label: "12 pt" }, { value: "14", label: "14 pt" }, { value: "16", label: "16 pt" }, { value: "18", label: "18 pt" }, { value: "20", label: "20 pt" }, { value: "24", label: "24 pt" }]} />
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div style={{ display: "flex", gap: "2px" }}>
@@ -2516,7 +2581,7 @@ export function VoucherVisualDesigner() {
 
                       {/* Text Color */}
                       <div>
-                        <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Text Color</label>
+                        <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Text Color")}</label>
                         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                           <input
                             type="color"
@@ -2528,7 +2593,7 @@ export function VoucherVisualDesigner() {
                           <Input
                             value={curStyle.color || "#0F172A"}
                             onChange={(e) => updateSelectedStyle("color", e.target.value)}
-                            placeholder="#0F172A"
+                            placeholder={"#0F172A"}
                             disabled={isViewer}
                           />
                         </div>
@@ -2537,7 +2602,7 @@ export function VoucherVisualDesigner() {
                       {/* Background Color */}
                       <div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                          <label style={{ fontSize: "0.75rem", fontWeight: 700 }}>Background Color</label>
+                          <label style={{ fontSize: "0.75rem", fontWeight: 700 }}>{tl("Background Color")}</label>
                           <button
                             type="button"
                             onClick={() =>
@@ -2551,8 +2616,8 @@ export function VoucherVisualDesigner() {
                             style={{ fontSize: "0.7rem", color: "var(--color-primary)", border: "none", background: "transparent", cursor: "pointer", fontWeight: 600 }}
                           >
                             {curStyle.background_color === "transparent" || !curStyle.background_color
-                              ? "Set Background"
-                              : "Make Transparent"}
+                              ? tl("Set Background")
+                              : tl("Make Transparent")}
                           </button>
                         </div>
                         {curStyle.background_color && curStyle.background_color !== "transparent" ? (
@@ -2567,12 +2632,12 @@ export function VoucherVisualDesigner() {
                             <Input
                               value={curStyle.background_color}
                               onChange={(e) => updateSelectedStyle("background_color", e.target.value)}
-                              placeholder="#FFFFFF"
+                              placeholder={"#FFFFFF"}
                               disabled={isViewer}
                             />
                           </div>
                         ) : (
-                          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontStyle: "italic" }}>Transparent (No Background)</div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", fontStyle: "italic" }}>{tl("Transparent (No Background)")}</div>
                         )}
                       </div>
                     </div>
@@ -2580,25 +2645,25 @@ export function VoucherVisualDesigner() {
 
                   {/* Border controls */}
                   <div>
-                    <Select label="Border Mode" value={curStyle.border_mode || "none"} onChange={(e) => updateSelectedStyle("border_mode", e.target.value)} disabled={isViewer} options={[{ value: "none", label: "No Border" }, { value: "full", label: "Full Border" }, { value: "custom", label: "Custom Sides" }]} />
+                    <Select label={tl("Border Mode")} value={curStyle.border_mode || "none"} onChange={(e) => updateSelectedStyle("border_mode", e.target.value)} disabled={isViewer} options={[{ value: "none", label: tl("No Border") }, { value: "full", label: tl("Full Border") }, { value: "custom", label: tl("Custom Sides") }]} />
                   </div>
 
                   {curStyle.border_mode && curStyle.border_mode !== "none" && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", backgroundColor: "#F8FAFC", padding: "8px", borderRadius: "6px", border: "1px solid var(--color-border)" }}>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
                         <Select
-                          label="Border Style"
+                          label={tl("Border Style")}
                           value={curStyle.border_style || "solid"}
                           onChange={(e) => updateSelectedStyle("border_style", e.target.value)}
                           disabled={isViewer}
                           options={[
-                            { value: "solid", label: "Solid" },
-                            { value: "dashed", label: "Dashed" },
-                            { value: "dotted", label: "Dotted" },
+                            { value: "solid", label: tl("Solid") },
+                            { value: "dashed", label: tl("Dashed") },
+                            { value: "dotted", label: tl("Dotted") },
                           ]}
                         />
                         <Select
-                          label="Border Width"
+                          label={tl("Border Width")}
                           value={String(curStyle.border_width_pt || 1)}
                           onChange={(e) => updateSelectedStyle("border_width_pt", parseFloat(e.target.value) || 1)}
                           disabled={isViewer}
@@ -2612,7 +2677,7 @@ export function VoucherVisualDesigner() {
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Border Color</label>
+                        <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Border Color")}</label>
                         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                           <input
                             type="color"
@@ -2624,14 +2689,14 @@ export function VoucherVisualDesigner() {
                           <Input
                             value={curStyle.border_color || "#CBD5E1"}
                             onChange={(e) => updateSelectedStyle("border_color", e.target.value)}
-                            placeholder="#CBD5E1"
+                            placeholder={"#CBD5E1"}
                             disabled={isViewer}
                           />
                         </div>
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "0.5rem" }}>
                         <Input
-                          label="Border Radius (mm)"
+                          label={tl("Border Radius (mm)")}
                           type="number"
                           value={curStyle.border_radius_mm || 0}
                           onChange={(e) => updateSelectedStyle("border_radius_mm", Math.max(0, parseFloat(e.target.value) || 0))}
@@ -2640,10 +2705,10 @@ export function VoucherVisualDesigner() {
                       </div>
                       {curStyle.border_mode === "custom" && (
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "4px", marginTop: "2px" }}>
-                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_top} onChange={(e) => updateSelectedStyle("border_top", e.target.checked)} /> Top</label>
-                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_right} onChange={(e) => updateSelectedStyle("border_right", e.target.checked)} /> Right</label>
-                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_bottom} onChange={(e) => updateSelectedStyle("border_bottom", e.target.checked)} /> Bottom</label>
-                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_left} onChange={(e) => updateSelectedStyle("border_left", e.target.checked)} /> Left</label>
+                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_top} onChange={(e) => updateSelectedStyle("border_top", e.target.checked)} />  {tl("Top")}</label>
+                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_right} onChange={(e) => updateSelectedStyle("border_right", e.target.checked)} />  {tl("Right")}</label>
+                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_bottom} onChange={(e) => updateSelectedStyle("border_bottom", e.target.checked)} />  {tl("Bottom")}</label>
+                          <label style={{ fontSize: "0.7rem", display: "flex", alignItems: "center", gap: "3px", cursor: "pointer" }}><input type="checkbox" checked={!!curStyle.border_left} onChange={(e) => updateSelectedStyle("border_left", e.target.checked)} />  {tl("Left")}</label>
                         </div>
                       )}
                     </div>
@@ -2652,7 +2717,7 @@ export function VoucherVisualDesigner() {
                 )
               ) : (
                 <div style={{ textAlign: "center", color: "var(--color-text-muted)", padding: "1.5rem 0.5rem" }}>
-                  <p style={{ fontSize: "0.75rem" }}>Select an element to adjust styling.</p>
+                  <p style={{ fontSize: "0.75rem" }}>{tl("Select an element to adjust styling.")}</p>
                 </div>
               )
             )}
@@ -2662,7 +2727,7 @@ export function VoucherVisualDesigner() {
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
                   <Select
-                    label="Paper Size"
+                    label={tl("Paper Size")}
                     value={template.paper_size}
                     onChange={(e) => updateTemplateField("paper_size", e.target.value)}
                     disabled={isViewer}
@@ -2671,40 +2736,39 @@ export function VoucherVisualDesigner() {
                       { value: "A5", label: "A5 (148×210 mm)" },
                       { value: "Letter", label: "Letter (8.5×11 in)" },
                       { value: "Legal", label: "Legal (8.5×14 in)" },
-                      { value: "Custom", label: "Custom (mm)" },
+                      { value: "Custom", label: tl("Custom (mm)") },
                     ]}
                   />
                   <Select
-                    label="Orientation"
+                    label={tl("Orientation")}
                     value={template.orientation}
                     onChange={(e) => updateTemplateField("orientation", e.target.value)}
                     disabled={isViewer}
                     options={[
-                      { value: "portrait", label: "Portrait" },
-                      { value: "landscape", label: "Landscape" },
+                      { value: "portrait", label: tl("Portrait") },
+                      { value: "landscape", label: tl("Landscape") },
                     ]}
                   />
                 </div>
 
                 {template.paper_size === "Custom" && (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                    <Input label="Paper Width (mm)" type="number" value={template.custom_paper_width_mm || 210} onChange={(e) => updateTemplateField("custom_paper_width_mm", parseFloat(e.target.value) || 210)} disabled={isViewer} />
-                    <Input label="Paper Height (mm)" type="number" value={template.custom_paper_height_mm || 297} onChange={(e) => updateTemplateField("custom_paper_height_mm", parseFloat(e.target.value) || 297)} disabled={isViewer} />
+                    <Input label={tl("Paper Width (mm)")} type="number" value={template.custom_paper_width_mm || 210} onChange={(e) => updateTemplateField("custom_paper_width_mm", parseFloat(e.target.value) || 210)} disabled={isViewer} />
+                    <Input label={tl("Paper Height (mm)")} type="number" value={template.custom_paper_height_mm || 297} onChange={(e) => updateTemplateField("custom_paper_height_mm", parseFloat(e.target.value) || 297)} disabled={isViewer} />
                   </div>
                 )}
 
                 {/* Margins */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                    <label style={{ fontSize: "0.75rem", fontWeight: 700 }}>Page Margins (mm)</label>
+                    <label style={{ fontSize: "0.75rem", fontWeight: 700 }}>{tl("Page Margins (mm)")}</label>
                     <label style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", cursor: "pointer", display: "flex", alignItems: "center", gap: "4px" }}>
                       <input type="checkbox" checked={uniformMargin} onChange={(e) => setUniformMargin(e.target.checked)} />
-                      Uniform
-                    </label>
+                      {tl("Uniform")} </label>
                   </div>
                   {uniformMargin ? (
                     <Input
-                      label="Margin All Sides (mm)"
+                      label={tl("Margin All Sides (mm)")}
                       type="number"
                       value={template.margin_top_mm}
                       onChange={(e) => {
@@ -2720,40 +2784,40 @@ export function VoucherVisualDesigner() {
                     />
                   ) : (
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                      <Input label="Top (mm)" type="number" value={template.margin_top_mm} onChange={(e) => updateTemplateField("margin_top_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
-                      <Input label="Bottom (mm)" type="number" value={template.margin_bottom_mm} onChange={(e) => updateTemplateField("margin_bottom_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
-                      <Input label="Left (mm)" type="number" value={template.margin_left_mm} onChange={(e) => updateTemplateField("margin_left_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
-                      <Input label="Right (mm)" type="number" value={template.margin_right_mm} onChange={(e) => updateTemplateField("margin_right_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
+                      <Input label={tl("Top (mm)")} type="number" value={template.margin_top_mm} onChange={(e) => updateTemplateField("margin_top_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
+                      <Input label={tl("Bottom (mm)")} type="number" value={template.margin_bottom_mm} onChange={(e) => updateTemplateField("margin_bottom_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
+                      <Input label={tl("Left (mm)")} type="number" value={template.margin_left_mm} onChange={(e) => updateTemplateField("margin_left_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
+                      <Input label={tl("Right (mm)")} type="number" value={template.margin_right_mm} onChange={(e) => updateTemplateField("margin_right_mm", parseFloat(e.target.value) || 10)} disabled={isViewer} />
                     </div>
                   )}
                 </div>
 
                 {/* Voucher Dimensions & Gaps */}
                 <div>
-                  <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Voucher Size & Spacing (mm)</label>
+                  <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Voucher Size & Spacing (mm)")}</label>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                    <Input label="Voucher Width (mm)" type="number" value={template.voucher_width_mm} onChange={(e) => updateTemplateField("voucher_width_mm", parseFloat(e.target.value) || 190)} disabled={isViewer} />
-                    <Input label="Voucher Height (mm)" type="number" value={template.voucher_height_mm} onChange={(e) => updateTemplateField("voucher_height_mm", parseFloat(e.target.value) || 277)} disabled={isViewer} />
-                    <Input label="Gap H (mm)" type="number" value={template.gap_horizontal_mm} onChange={(e) => updateTemplateField("gap_horizontal_mm", parseFloat(e.target.value) || 5)} disabled={isViewer} />
-                    <Input label="Gap V (mm)" type="number" value={template.gap_vertical_mm} onChange={(e) => updateTemplateField("gap_vertical_mm", parseFloat(e.target.value) || 5)} disabled={isViewer} />
+                    <Input label={tl("Voucher Width (mm)")} type="number" value={template.voucher_width_mm} onChange={(e) => updateTemplateField("voucher_width_mm", parseFloat(e.target.value) || 190)} disabled={isViewer} />
+                    <Input label={tl("Voucher Height (mm)")} type="number" value={template.voucher_height_mm} onChange={(e) => updateTemplateField("voucher_height_mm", parseFloat(e.target.value) || 277)} disabled={isViewer} />
+                    <Input label={tl("Gap H (mm)")} type="number" value={template.gap_horizontal_mm} onChange={(e) => updateTemplateField("gap_horizontal_mm", parseFloat(e.target.value) || 5)} disabled={isViewer} />
+                    <Input label={tl("Gap V (mm)")} type="number" value={template.gap_vertical_mm} onChange={(e) => updateTemplateField("gap_vertical_mm", parseFloat(e.target.value) || 5)} disabled={isViewer} />
                   </div>
                 </div>
 
                 {/* Vouchers Per Page */}
                 <div>
                   <Select
-                    label="Vouchers Per Page"
+                    label={tl("Vouchers Per Page")}
                     value={String(template.vouchers_per_page)}
                     onChange={(e) => updateTemplateField("vouchers_per_page", parseInt(e.target.value) || 1)}
                     disabled={isViewer}
                     options={[
-                      { value: "0", label: "Automatic (Max Fit)" },
-                      { value: "1", label: "1 Voucher Per Page" },
-                      { value: "2", label: "2 Vouchers Per Page" },
-                      { value: "3", label: "3 Vouchers Per Page" },
-                      { value: "4", label: "4 Vouchers Per Page" },
-                      { value: "5", label: "5 Vouchers Per Page" },
-                      { value: "6", label: "6 Vouchers Per Page" },
+                      { value: "0", label: tl("Automatic (Max Fit)") },
+                      { value: "1", label: tl("1 Voucher Per Page") },
+                      { value: "2", label: tl("2 Vouchers Per Page") },
+                      { value: "3", label: tl("3 Vouchers Per Page") },
+                      { value: "4", label: tl("4 Vouchers Per Page") },
+                      { value: "5", label: tl("5 Vouchers Per Page") },
+                      { value: "6", label: tl("6 Vouchers Per Page") },
                     ]}
                   />
                 </div>
@@ -2764,19 +2828,18 @@ export function VoucherVisualDesigner() {
             {propTab === "advanced" && (
               <div style={{ display: "flex", flexDirection: "column", gap: "0.875rem" }}>
                 <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  Layer Ordering
+                  {tl("Layer Ordering")} </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+                  <Button variant="outline" size="sm" icon={<BringToFront size={13} />} onClick={handleBringToFront} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>{tl("Bring to Front")}</Button>
+                  <Button variant="outline" size="sm" icon={<SendToBack size={13} />} onClick={handleSendToBack} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>{tl("Send to Back")}</Button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                  <Button variant="outline" size="sm" icon={<BringToFront size={13} />} onClick={handleBringToFront} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>Bring to Front</Button>
-                  <Button variant="outline" size="sm" icon={<SendToBack size={13} />} onClick={handleSendToBack} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>Send to Back</Button>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                  <Button variant="outline" size="sm" onClick={handleBringForward} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>Bring Forward</Button>
-                  <Button variant="outline" size="sm" onClick={handleSendBackward} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>Send Backward</Button>
+                  <Button variant="outline" size="sm" onClick={handleBringForward} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>{tl("Bring Forward")}</Button>
+                  <Button variant="outline" size="sm" onClick={handleSendBackward} disabled={isViewer || selectedIds.length === 0} style={{ fontSize: "0.725rem" }}>{tl("Send Backward")}</Button>
                 </div>
                 {primarySelected && (
                   <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginTop: "0.5rem" }}>
-                    Current Layer (Z-Index): <strong>{primarySelected.z_index || 1}</strong>
+                    {tl("Current Layer (Z-Index):")} <strong>{primarySelected.z_index || 1}</strong>
                   </div>
                 )}
               </div>
@@ -2785,6 +2848,31 @@ export function VoucherVisualDesigner() {
         </div>
       </div>
 
+      {/* ── PHONE MINI-INSPECTOR (sticky, <=1023px via CSS) ──
+          Select-edit loop without scrolling to the full inspector:
+          nudge, size steppers, duplicate/delete, all 44px targets. */}
+      {primarySelected && canvasViewMode === "master" && (
+        <div className="voucher-mini-inspector" role="toolbar" aria-label={tl("Inspector & Layout")}>
+          <span className="voucher-mini-label">{tl(primarySelected.label)}</span>
+          <div className="voucher-mini-group">
+            <button type="button" disabled={isViewer} aria-label={tl("Left")} onClick={() => handleNudge(-1, 0)}><ChevronLeft size={18} /></button>
+            <button type="button" disabled={isViewer} aria-label={tl("Top")} onClick={() => handleNudge(0, -1)}><ChevronUp size={18} /></button>
+            <button type="button" disabled={isViewer} aria-label={tl("Bottom")} onClick={() => handleNudge(0, 1)}><ChevronDown size={18} /></button>
+            <button type="button" disabled={isViewer} aria-label={tl("Right")} onClick={() => handleNudge(1, 0)}><ChevronRight size={18} /></button>
+          </div>
+          <div className="voucher-mini-group">
+            <button type="button" disabled={isViewer} aria-label={`${tl("Width (mm)")} −`} onClick={() => handleResizeStep(-2, 0)}><Minus size={16} /><span>{tl("W")}</span></button>
+            <button type="button" disabled={isViewer} aria-label={`${tl("Width (mm)")} +`} onClick={() => handleResizeStep(2, 0)}><Plus size={16} /><span>{tl("W")}</span></button>
+            <button type="button" disabled={isViewer} aria-label={`${tl("Height (mm)")} −`} onClick={() => handleResizeStep(0, -2)}><Minus size={16} /><span>{tl("H")}</span></button>
+            <button type="button" disabled={isViewer} aria-label={`${tl("Height (mm)")} +`} onClick={() => handleResizeStep(0, 2)}><Plus size={16} /><span>{tl("H")}</span></button>
+          </div>
+          <div className="voucher-mini-group">
+            <button type="button" disabled={isViewer} aria-label={tl("Duplicate")} onClick={handleDuplicate}><Copy size={17} /></button>
+            <button type="button" disabled={isViewer} aria-label={tl("Delete")} onClick={handleDelete}><Trash2 size={17} color="#DC2626" /></button>
+          </div>
+        </div>
+      )}
+
       {/* ── REAL DATA & PRINT PREVIEW MODAL ── */}
       {isPrintModalOpen && (
         <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "1rem" }}>
@@ -2792,7 +2880,7 @@ export function VoucherVisualDesigner() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
                 <Printer size={20} color="var(--color-primary)" />
-                <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700 }}>Generate & Print Vouchers</h3>
+                <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700 }}>{tl("Generate & Print Vouchers")}</h3>
               </div>
               <button type="button" onClick={() => setIsPrintModalOpen(false)} style={{ border: "none", background: "transparent", cursor: "pointer" }}><X size={18} /></button>
             </div>
@@ -2800,12 +2888,12 @@ export function VoucherVisualDesigner() {
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               {/* Mode Selector */}
               <div>
-                <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>Voucher Target</label>
+                <label style={{ fontSize: "0.75rem", fontWeight: 700, display: "block", marginBottom: "4px" }}>{tl("Voucher Target")}</label>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                  <button type="button" onClick={() => setPrintTargetMode("sample")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "sample" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "sample" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "sample" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>Sample Preview</button>
-                  <button type="button" onClick={() => setPrintTargetMode("single")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "single" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "single" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "single" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>Single Student</button>
-                  <button type="button" onClick={() => setPrintTargetMode("class")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "class" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "class" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "class" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>Entire Class</button>
-                  <button type="button" onClick={() => setPrintTargetMode("all")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "all" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "all" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "all" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>All Active Students</button>
+                  <button type="button" onClick={() => setPrintTargetMode("sample")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "sample" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "sample" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "sample" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>{tl("Sample Preview")}</button>
+                  <button type="button" onClick={() => setPrintTargetMode("single")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "single" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "single" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "single" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>{tl("Single Student")}</button>
+                  <button type="button" onClick={() => setPrintTargetMode("class")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "class" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "class" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "class" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>{tl("Entire Class")}</button>
+                  <button type="button" onClick={() => setPrintTargetMode("all")} style={{ padding: "8px", border: "1px solid #CBD5E1", borderRadius: "4px", backgroundColor: printTargetMode === "all" ? "#EFF6FF" : "#FFFFFF", color: printTargetMode === "all" ? "#2563EB" : "var(--color-text)", fontWeight: printTargetMode === "all" ? 700 : 500, cursor: "pointer", fontSize: "0.75rem" }}>{tl("All Active Students")}</button>
                 </div>
               </div>
 
@@ -2813,12 +2901,12 @@ export function VoucherVisualDesigner() {
               {printTargetMode === "single" && (
                 <div>
                   <Select
-                    label="Select Student"
+                    label={tl("Select Student")}
                     value={selectedStudentId}
                     onChange={(e) => setSelectedStudentId(e.target.value)}
                     options={availableStudents.map((s) => ({
                       value: String(s.id),
-                      label: `${s.first_name} ${s.last_name || ""} (${s.student_id || s.id}) - ${s.class_name || "Unassigned"}`,
+                      label: `${s.first_name} ${s.last_name || ""} (${s.student_id || s.id}) - ${s.class_name || tl("Unassigned")}`,
                     }))}
                   />
                 </div>
@@ -2828,7 +2916,7 @@ export function VoucherVisualDesigner() {
               {printTargetMode === "class" && (
                 <div>
                   <Select
-                    label="Select Class"
+                    label={tl("Select Class")}
                     value={selectedClassName}
                     onChange={(e) => setSelectedClassName(e.target.value)}
                     options={availableClasses.map((c) => ({ value: c, label: c }))}
@@ -2839,7 +2927,7 @@ export function VoucherVisualDesigner() {
               {/* Fee Month */}
               <div>
                 <Select
-                  label="Fee Month / Billing Period"
+                  label={tl("Fee Month / Billing Period")}
                   value={selectedFeeMonth}
                   onChange={(e) => setSelectedFeeMonth(e.target.value)}
                   options={[
@@ -2852,7 +2940,7 @@ export function VoucherVisualDesigner() {
               </div>
 
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
-                <Button variant="outline" size="sm" onClick={() => setIsPrintModalOpen(false)}>Cancel</Button>
+                <Button variant="outline" size="sm" onClick={() => setIsPrintModalOpen(false)}>{tl("Cancel")}</Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -2860,8 +2948,7 @@ export function VoucherVisualDesigner() {
                   disabled={isGeneratingPdf}
                   onClick={() => handleExecutePDFGeneration("download")}
                 >
-                  Download PDF
-                </Button>
+                  {tl("Download PDF")} </Button>
                 <Button
                   variant="primary"
                   size="sm"
@@ -2869,7 +2956,7 @@ export function VoucherVisualDesigner() {
                   disabled={isGeneratingPdf}
                   onClick={() => handleExecutePDFGeneration("print")}
                 >
-                  {isGeneratingPdf ? "Opening Printer..." : "Print Vouchers"}
+                  {isGeneratingPdf ? tl("Opening Printer...") : tl("Print Vouchers")}
                 </Button>
               </div>
             </div>
@@ -2885,10 +2972,10 @@ export function VoucherVisualDesigner() {
           await resetTemplate();
           setIsConfirmResetOpen(false);
         }}
-        title="Reset Visual Voucher Design"
-        message="Are you sure you want to reset your visual voucher design back to standard defaults? This will only reset the visual layout positions and styling. Existing student, fee, and payment records will not be modified."
-        confirmLabel="Yes, Reset Visual Design"
-        cancelLabel="Cancel"
+        title={tl("Reset Visual Voucher Design")}
+        message={tl("Are you sure you want to reset your visual voucher design back to standard defaults? This will only reset the visual layout positions and styling. Existing student, fee, and payment records will not be modified.")}
+        confirmLabel={tl("Yes, Reset Visual Design")}
+        cancelLabel={tl("Cancel")}
         variant="primary"
         isLoading={isResetting}
       />

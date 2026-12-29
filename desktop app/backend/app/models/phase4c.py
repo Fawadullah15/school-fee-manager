@@ -1,5 +1,6 @@
 """Phase 4C: Transport, Staff Payroll, Timetable models (tenant-scoped)."""
 from datetime import datetime, timezone, date
+from backend.app.core.money import Money
 from sqlalchemy import (Boolean, Column, Date, DateTime, Float, ForeignKey,
                         Integer, String, Text, UniqueConstraint)
 from sqlalchemy.orm import relationship
@@ -28,7 +29,7 @@ class TransportRoute(TenantMixin, Base):
     start_point = Column(String(150), nullable=True)
     end_point = Column(String(150), nullable=True)
     stops = Column(Text, nullable=True)  # comma-separated stop names
-    monthly_fee = Column(Float, default=0.0, nullable=False)
+    monthly_fee = Column(Money, default=0, nullable=False)
     vehicle_id = Column(Integer, ForeignKey("transport_vehicles.id", ondelete="SET NULL"), nullable=True, index=True)
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime, default=_now, nullable=False)
@@ -43,7 +44,7 @@ class StudentTransportAssignment(TenantMixin, Base):
     student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False, index=True)
     route_id = Column(Integer, ForeignKey("transport_routes.id", ondelete="CASCADE"), nullable=False, index=True)
     pickup_stop = Column(String(150), nullable=True)
-    monthly_fee_override = Column(Float, nullable=True)
+    monthly_fee_override = Column(Money, nullable=True)
     effective_from = Column(Date, default=date.today, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime, default=_now, nullable=False)
@@ -64,9 +65,9 @@ class StaffMember(TenantMixin, Base):
     phone = Column(String(30), nullable=True)
     email = Column(String(150), nullable=True)
     joining_date = Column(Date, nullable=True)
-    basic_salary = Column(Float, default=0.0, nullable=False)
-    allowances = Column(Float, default=0.0, nullable=False)
-    deductions = Column(Float, default=0.0, nullable=False)
+    basic_salary = Column(Money, default=0, nullable=False)
+    allowances = Column(Money, default=0, nullable=False)
+    deductions = Column(Money, default=0, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_at = Column(DateTime, default=_now, nullable=False)
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
@@ -81,7 +82,7 @@ class PayrollRun(TenantMixin, Base):
     payroll_year = Column(Integer, nullable=False, index=True)
     payroll_month = Column(Integer, nullable=False, index=True)
     status = Column(String(20), default="Draft", nullable=False)  # Draft|Finalized
-    total_amount = Column(Float, default=0.0, nullable=False)
+    total_amount = Column(Money, default=0, nullable=False)
     expense_id = Column(Integer, ForeignKey("expenses.id", ondelete="SET NULL"), nullable=True)
     created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=_now, nullable=False)
@@ -94,11 +95,11 @@ class Payslip(TenantMixin, Base):
     id = Column(Integer, primary_key=True, index=True)
     payroll_run_id = Column(Integer, ForeignKey("payroll_runs.id", ondelete="CASCADE"), nullable=False, index=True)
     staff_id = Column(Integer, ForeignKey("staff_members.id", ondelete="CASCADE"), nullable=False, index=True)
-    basic_salary = Column(Float, default=0.0, nullable=False)
-    allowances = Column(Float, default=0.0, nullable=False)
-    deductions = Column(Float, default=0.0, nullable=False)
-    bonus = Column(Float, default=0.0, nullable=False)
-    net_pay = Column(Float, default=0.0, nullable=False)
+    basic_salary = Column(Money, default=0, nullable=False)
+    allowances = Column(Money, default=0, nullable=False)
+    deductions = Column(Money, default=0, nullable=False)
+    bonus = Column(Money, default=0, nullable=False)
+    net_pay = Column(Money, default=0, nullable=False)
     payment_method = Column(String(50), default="Cash", nullable=False)
     is_paid = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=_now, nullable=False)

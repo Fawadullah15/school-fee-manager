@@ -4,6 +4,7 @@ import React from "react";
 import { AlertTriangle, Info } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { useLanguage, translateLabel } from "@/lib/i18n-context";
 
 export interface ConfirmationDialogProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   variant = "warning",
   isLoading = false,
 }) => {
+  const { language } = useLanguage();
   return (
     <Modal
       isOpen={isOpen}
@@ -41,7 +43,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
           ) : (
             <Info size={18} color="var(--color-primary)" />
           )}
-          <span>{title}</span>
+          <span>{translateLabel(title, language)}</span>
         </div>
       }
       footer={
@@ -61,7 +63,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
       maxWidth="440px"
     >
       <p style={{ fontSize: "0.875rem", color: "var(--color-text-secondary)", lineHeight: 1.6 }}>
-        {message}
+        {translateLabel(message, language)}
       </p>
     </Modal>
   );

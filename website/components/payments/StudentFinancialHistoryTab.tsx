@@ -19,8 +19,10 @@ import {
   FileSpreadsheet,
   AlertCircle,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export const StudentFinancialHistoryTab: React.FC = () => {
+  const { tl } = useLanguage();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [students, setStudents] = useState<Student[]>([]);
   const [isSearching, setIsSearching] = useState<boolean>(false);
@@ -51,8 +53,8 @@ export const StudentFinancialHistoryTab: React.FC = () => {
         setStudents(res.items || []);
         setHasSearched(true);
       } catch (err: any) {
-        console.error("Failed to search students:", err);
-        setSearchError("Something went wrong while searching. Please try again.");
+        console.error(tl("Failed to search students:"), err);
+        setSearchError(tl("Something went wrong while searching. Please try again."));
       } finally {
         setIsSearching(false);
       }
@@ -82,8 +84,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <History size={18} color="var(--color-primary)" />
               <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                Search Student
-              </span>
+                {tl("Search Student")} </span>
             </div>
 
             <div style={{ position: "relative", width: "100%" }}>
@@ -106,7 +107,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search student by name, ID, or roll number..."
+                placeholder={tl("Search student by name, ID, or roll number...")}
                 style={{
                   width: "100%",
                   padding: "0.65rem 2.25rem 0.65rem 2.25rem",
@@ -141,7 +142,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                     alignItems: "center",
                     padding: "4px",
                   }}
-                  title="Clear search"
+                  title={tl("Clear search")}
                 >
                   <X size={15} />
                 </button>
@@ -156,7 +157,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
         <Card>
           <CardBody>
             <div style={{ padding: "2.5rem 0" }}>
-              <LoadingState message="Searching students..." />
+              <LoadingState message={tl("Searching students...")} />
             </div>
           </CardBody>
         </Card>
@@ -179,8 +180,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                 {searchError}
               </div>
               <Button variant="secondary" size="sm" onClick={handleClearSearch}>
-                Try Again
-              </Button>
+                {tl("Try Again")} </Button>
             </div>
           </CardBody>
         </Card>
@@ -191,10 +191,9 @@ export const StudentFinancialHistoryTab: React.FC = () => {
             title={
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                 <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--color-text)" }}>
-                  Search Results
-                </span>
+                  {tl("Search Results")} </span>
                 <Badge variant="info">
-                  {students.length} {students.length === 1 ? "student found" : "students found"}
+                  {students.length} {students.length === 1 ? tl("student found") : tl("students found")}
                 </Badge>
               </div>
             }
@@ -203,12 +202,12 @@ export const StudentFinancialHistoryTab: React.FC = () => {
             <Table>
               <Thead>
                 <Tr>
-                  <Th style={{ width: "120px" }}>Student ID</Th>
-                  <Th>Student Name</Th>
-                  <Th>Father / Guardian</Th>
-                  <Th>Class & Section</Th>
-                  <Th style={{ textAlign: "center", width: "100px" }}>Status</Th>
-                  <Th style={{ textAlign: "right", width: "190px" }}>Action</Th>
+                  <Th style={{ width: "120px" }}>{tl("Student ID")}</Th>
+                  <Th>{tl("Student Name")}</Th>
+                  <Th>{tl("Father / Guardian")}</Th>
+                  <Th>{tl("Class & Section")}</Th>
+                  <Th style={{ textAlign: "center", width: "100px" }}>{tl("Status")}</Th>
+                  <Th style={{ textAlign: "right", width: "190px" }}>{tl("Action")}</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -267,8 +266,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                         {st.class_name}
                       </span>
                       {st.section && st.section !== "—" && (
-                        <span style={{ color: "var(--color-text-secondary)", fontSize: "0.75rem", marginLeft: "0.35rem" }}>
-                          (Sec {st.section})
+                        <span style={{ color: "var(--color-text-secondary)", fontSize: "0.75rem", marginLeft: "0.35rem" }}>{tl("(Sec")}{' '}{st.section})
                         </span>
                       )}
                     </Td>
@@ -289,8 +287,7 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                         onClick={() => handleOpenHistory(st.id)}
                         style={{ fontWeight: 600, padding: "0.35rem 0.75rem" }}
                       >
-                        Show Financial History
-                      </Button>
+                        {tl("Show Financial History")} </Button>
                     </Td>
                   </Tr>
                 ))}
@@ -326,14 +323,11 @@ export const StudentFinancialHistoryTab: React.FC = () => {
                 <Search size={22} />
               </div>
               <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--color-text)" }}>
-                No students found.
-              </div>
+                {tl("No students found.")} </div>
               <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "380px", margin: 0 }}>
-                Try another name, student ID, or roll number.
-              </p>
+                {tl("Try another name, student ID, or roll number.")} </p>
               <Button variant="secondary" size="sm" onClick={handleClearSearch}>
-                Clear Search
-              </Button>
+                {tl("Clear Search")} </Button>
             </div>
           </CardBody>
         </Card>
@@ -367,11 +361,9 @@ export const StudentFinancialHistoryTab: React.FC = () => {
               </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: "1rem", color: "var(--color-text)" }}>
-                  Search for a student to view their financial history.
-                </div>
+                  {tl("Search for a student to view their financial history.")} </div>
                 <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", maxWidth: "440px", marginTop: "4px", margin: 0 }}>
-                  Search by student name, admission number, or roll number to view their full billing history, fee vouchers, concessions, penalties, and statements.
-                </p>
+                  {tl("Search by student name, admission number, or roll number to view their full billing history, fee vouchers, concessions, penalties, and statements.")} </p>
               </div>
             </div>
           </CardBody>

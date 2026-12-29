@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/ui/Table";
 import { Payment } from "@/types/payment";
 import { Receipt, Calendar, CreditCard, User, AlertTriangle, Printer } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 export interface PaymentDetailModalProps {
   payment: Payment | null;
@@ -21,6 +22,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
   onClose,
   onPrintReceipt,
 }) => {
+  const { tl } = useLanguage();
   if (!payment) return null;
 
   return (
@@ -30,8 +32,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
       title={
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <Receipt size={18} color="var(--color-primary)" />
-          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>
-            Payment Transaction • {payment.receipt_number}
+          <span style={{ fontWeight: 700, fontSize: "1.05rem" }}>{tl("Payment Transaction •")}{' '}{payment.receipt_number}
           </span>
         </div>
       }
@@ -44,11 +45,9 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
             icon={<Printer size={16} />}
             onClick={() => onPrintReceipt(payment)}
           >
-            Print Receipt
-          </Button>
+            {tl("Print Receipt")} </Button>
           <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
+            {tl("Close")} </Button>
         </div>
       }
     >
@@ -71,9 +70,9 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
           >
             <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: "2px" }} />
             <div>
-              <strong>This payment transaction has been reversed.</strong>
+              <strong>{tl("This payment transaction has been reversed.")}</strong>
               <div style={{ marginTop: "2px", color: "#991B1B" }}>
-                Reason: {payment.reversal_reason || "Administrative cancellation."}
+                {tl("Reason:")} {payment.reversal_reason || tl("Administrative cancellation.")}
               </div>
             </div>
           </div>
@@ -93,28 +92,28 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
           }}
         >
           <div>
-            <span style={{ color: "var(--color-text-secondary)" }}>Student:</span>
+            <span style={{ color: "var(--color-text-secondary)" }}>{tl("Student:")}</span>
             <div style={{ fontWeight: 700, color: "var(--color-text)", fontSize: "0.95rem" }}>
               {payment.student_name}
             </div>
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              ID: <code>{payment.student_id_code}</code> • Class: {payment.class_name}
+              {tl("ID:")} <code>{payment.student_id_code}</code>  {tl("• Class:")} {payment.class_name}
             </div>
           </div>
 
           <div style={{ textAlign: "right" }}>
-            <span style={{ color: "var(--color-text-secondary)" }}>Payment Date:</span>
+            <span style={{ color: "var(--color-text-secondary)" }}>{tl("Payment Date:")}</span>
             <div style={{ fontWeight: 700, color: "var(--color-text)", fontSize: "0.95rem" }}>
               {payment.payment_date}
             </div>
             <div style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-              Payment Mode: <strong>Cash</strong>
+              {tl("Payment Mode:")} <strong>{tl("Cash")}</strong>
             </div>
           </div>
 
           {payment.reference_number && (
             <div>
-              <span style={{ color: "var(--color-text-secondary)" }}>Reference #:</span>
+              <span style={{ color: "var(--color-text-secondary)" }}>{tl("Reference #:")}</span>
               <div style={{ fontWeight: 600, color: "var(--color-text)" }}>
                 {payment.reference_number}
               </div>
@@ -123,7 +122,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
 
           {payment.notes && (
             <div style={{ gridColumn: payment.reference_number ? undefined : "span 2" }}>
-              <span style={{ color: "var(--color-text-secondary)" }}>Notes:</span>
+              <span style={{ color: "var(--color-text-secondary)" }}>{tl("Notes:")}</span>
               <div style={{ color: "var(--color-text)", fontStyle: "italic" }}>
                 "{payment.notes}"
               </div>
@@ -134,14 +133,13 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
         {/* Allocations Table */}
         <div>
           <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--color-text)", marginBottom: "0.4rem" }}>
-            Allocated Fee Vouchers:
-          </div>
+            {tl("Allocated Fee Vouchers:")} </div>
           <div style={{ border: "1px solid var(--color-border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
             <Table>
               <Thead>
                 <Tr>
-                  <Th>Billing Period</Th>
-                  <Th style={{ textAlign: "right" }}>Allocated Amount</Th>
+                  <Th>{tl("Billing Period")}</Th>
+                  <Th style={{ textAlign: "right" }}>{tl("Allocated Amount")}</Th>
                 </Tr>
               </Thead>
               <Tbody>
@@ -172,7 +170,7 @@ export const PaymentDetailModal: React.FC<PaymentDetailModalProps> = ({
             alignItems: "center",
           }}
         >
-          <strong style={{ color: "var(--color-text)" }}>Total Payment Collected:</strong>
+          <strong style={{ color: "var(--color-text)" }}>{tl("Total Payment Collected:")}</strong>
           <strong style={{ fontSize: "1.25rem", color: payment.is_reversed ? "#DC2626" : "var(--color-primary)" }}>
             {payment.formatted_amount}
           </strong>

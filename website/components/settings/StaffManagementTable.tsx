@@ -24,6 +24,7 @@ import {
   Users,
   ShieldCheck,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n-context";
 
 // ─── Role config ──────────────────────────────────────────────────────────────
 const ROLE_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
@@ -36,6 +37,7 @@ const ROLE_META: Record<string, { label: string; color: string; bg: string; bord
 
 
 function RolePill({ role }: { role: string }) {
+  const { tl, tlf } = useLanguage();
   const meta = ROLE_META[role] ?? ROLE_META.Viewer;
   return (
     <span style={{
@@ -46,12 +48,13 @@ function RolePill({ role }: { role: string }) {
       border: `1px solid ${meta.border}`,
       whiteSpace: "nowrap",
     }}>
-      {meta.label}
+      {tl(String(meta.label ?? ""))}
     </span>
   );
 }
 
 function StatusPill({ active }: { active: boolean }) {
+  const { tl } = useLanguage();
   return (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: "5px",
@@ -66,7 +69,7 @@ function StatusPill({ active }: { active: boolean }) {
         background: active ? "#16A34A" : "#DC2626",
         flexShrink: 0,
       }} />
-      {active ? "Active" : "Disabled"}
+      {active ? tl("Active") : tl("Disabled")}
     </span>
   );
 }
@@ -78,6 +81,7 @@ function FieldGroup({ children }: { children: React.ReactNode }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 export function StaffManagementTable() {
+  const { tl , tlf } = useLanguage();
   const { success, warning, error, info } = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -112,7 +116,7 @@ export function StaffManagementTable() {
       });
       setUsers(data);
     } catch (err: any) {
-      error("Load Error", err.message || "Failed to load staff users.");
+      error(tl("Load Error"), err.message || tl("Failed to load staff users."));
     } finally {
       setIsLoading(false);
     }
@@ -127,17 +131,17 @@ export function StaffManagementTable() {
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim() || !formUsername.trim() || !formPin.trim()) {
-      warning("Incomplete Form", "Please fill in all required fields."); return;
+      warning(tl("Incomplete Form"), tl("Please fill in all required fields.")); return;
     }
-    if (formPin.length < 4) { warning("Invalid PIN", "PIN must be at least 4 digits."); return; }
-    if (formPin !== formConfirmPin) { error("PIN Mismatch", "PIN and Confirmation PIN do not match."); return; }
+    if (formPin.length < 4) { warning(tl("Invalid PIN"), tl("PIN must be at least 4 digits.")); return; }
+    if (formPin !== formConfirmPin) { error(tl("PIN Mismatch"), tl("PIN and Confirmation PIN do not match.")); return; }
     setIsSubmitting(true);
     try {
       await createStaffUser({ name: formName.trim(), username: formUsername.trim().toLowerCase(), pin: formPin.trim(), role: formRole });
-      success("User Created", `Staff account '${formUsername}' created successfully.`);
+      success(tl("User Created"), tlf("Staff account '{0}' created successfully.", formUsername));
       setIsAddOpen(false); loadUsers();
     } catch (err: any) {
-      error("Create Failed", err.message || "Failed to create staff account.");
+      error(tl("Create Failed"), err.message || tl("Failed to create staff account."));
     } finally { setIsSubmitting(false); }
   };
 
@@ -153,10 +157,10 @@ export function StaffManagementTable() {
     setIsSubmitting(true);
     try {
       await updateStaffUser(selectedUser.id, { name: formName.trim(), role: formRole, is_active: formIsActive });
-      success("User Updated", `Staff account '${selectedUser.username}' updated.`);
+      success(tl("User Updated"), tlf("Staff account '{0}' updated.", selectedUser.username));
       setIsEditOpen(false); loadUsers();
     } catch (err: any) {
-      error("Update Failed", err.message || "Failed to update staff account.");
+      error(tl("Update Failed"), err.message || tl("Failed to update staff account."));
     } finally { setIsSubmitting(false); }
   };
 
@@ -168,25 +172,25 @@ export function StaffManagementTable() {
   const handleResetPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUser) return;
-    if (formPin.length < 4) { warning("Invalid PIN", "PIN must be at least 4 digits."); return; }
-    if (formPin !== formConfirmPin) { error("PIN Mismatch", "PIN and Confirmation PIN do not match."); return; }
+    if (formPin.length < 4) { warning(tl("Invalid PIN"), tl("PIN must be at least 4 digits.")); return; }
+    if (formPin !== formConfirmPin) { error(tl("PIN Mismatch"), tl("PIN and Confirmation PIN do not match.")); return; }
     setIsSubmitting(true);
     try {
       await resetStaffPin(selectedUser.id, { pin: formPin.trim(), confirm_pin: formConfirmPin.trim() });
-      success("PIN Reset", `PIN reset successfully for '${selectedUser.username}'.`);
+      success(tl("PIN Reset"), tlf("PIN reset successfully for '{0}'.", selectedUser.username));
       setIsResetPinOpen(false);
     } catch (err: any) {
-      error("Reset Failed", err.message || "Failed to reset PIN.");
+      error(tl("Reset Failed"), err.message || tl("Failed to reset PIN."));
     } finally { setIsSubmitting(false); }
   };
 
   const handleToggleStatus = async (user: User) => {
     try {
       await updateStaffUser(user.id, { is_active: !user.is_active });
-      info("Status Updated", `Account '${user.username}' ${user.is_active ? "disabled" : "enabled"}.`);
+      info(tl("Status Updated"), tlf("Account '{0}' {1}.", user.username, user.is_active ? "disabled" : "enabled"));
       loadUsers();
     } catch (err: any) {
-      error("Action Failed", err.message || "Failed to update account status.");
+      error(tl("Action Failed"), err.message || tl("Failed to update account status."));
     }
   };
 
@@ -201,10 +205,10 @@ export function StaffManagementTable() {
       {/* ── Summary Stats ── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "1rem" }}>
         {[
-          { label: "Total Staff",     value: users.length,   icon: <Users size={16} />,      color: "#2563EB", bg: "#EFF6FF" },
-          { label: "Administrators",  value: totalAdmins,    icon: <ShieldCheck size={16} />, color: "#7C3AED", bg: "#F5F3FF" },
-          { label: "Cashiers",        value: totalCashier,   icon: <UserPlus size={16} />,    color: "#059669", bg: "#F0FDF4" },
-          { label: "Active Accounts", value: totalActive,    icon: <ToggleRight size={16} />, color: "#0284C7", bg: "#F0F9FF" },
+          { label: tl("Total Staff"),     value: users.length,   icon: <Users size={16} />,      color: "#2563EB", bg: "#EFF6FF" },
+          { label: tl("Administrators"),  value: totalAdmins,    icon: <ShieldCheck size={16} />, color: "#7C3AED", bg: "#F5F3FF" },
+          { label: tl("Cashiers"),        value: totalCashier,   icon: <UserPlus size={16} />,    color: "#059669", bg: "#F0FDF4" },
+          { label: tl("Active Accounts"), value: totalActive,    icon: <ToggleRight size={16} />, color: "#0284C7", bg: "#F0F9FF" },
         ].map(s => (
           <div key={s.label} style={{
             background: "var(--color-card)", border: "1px solid var(--color-border)",
@@ -221,7 +225,7 @@ export function StaffManagementTable() {
             </div>
             <div>
               <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--color-text)", lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "2px", fontWeight: 500 }}>{s.label}</div>
+              <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "2px", fontWeight: 500 }}>{tl(String(s.label ?? ""))}</div>
             </div>
           </div>
         ))}
@@ -243,7 +247,7 @@ export function StaffManagementTable() {
               color: "var(--color-text-muted)", pointerEvents: "none",
             }} />
             <input
-              placeholder="Search name or username…"
+              placeholder={tl("Search name or username…")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{
@@ -261,25 +265,24 @@ export function StaffManagementTable() {
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
             options={[
-              { value: "All", label: "All Roles" },
-              { value: "Admin", label: "Admin" },
-              { value: "Administration", label: "Administration" },
-              { value: "Viewer", label: "Viewer" },
+              { value: "All", label: tl("All Roles") },
+              { value: "Admin", label: tl("Admin") },
+              { value: "Administration", label: tl("Administration") },
+              { value: "Viewer", label: tl("Viewer") },
             ]}
           />
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             options={[
-              { value: "All", label: "All Status" },
-              { value: "Active", label: "Active Only" },
-              { value: "Disabled", label: "Disabled Only" },
+              { value: "All", label: tl("All Status") },
+              { value: "Active", label: tl("Active Only") },
+              { value: "Disabled", label: tl("Disabled Only") },
             ]}
           />
         </div>
         <Button variant="primary" icon={<UserPlus size={15} />} onClick={handleOpenAdd}>
-          Add Staff Account
-        </Button>
+          {tl("Add Staff Account")} </Button>
       </div>
 
       {/* ── Staff Table ── */}
@@ -304,7 +307,7 @@ export function StaffManagementTable() {
                     color: "var(--color-text-muted)",
                     whiteSpace: "nowrap",
                   }}>
-                    {h}
+                    {tl(String(h ?? ""))}
                   </th>
                 ))}
               </tr>
@@ -313,8 +316,7 @@ export function StaffManagementTable() {
               {isLoading ? (
                 <tr>
                   <td colSpan={6} style={{ padding: "3rem", textAlign: "center", color: "var(--color-text-muted)", fontSize: "0.875rem" }}>
-                    Loading staff accounts…
-                  </td>
+                    {tl("Loading staff accounts…")} </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
@@ -322,12 +324,11 @@ export function StaffManagementTable() {
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
                       <Users size={32} color="var(--color-text-muted)" strokeWidth={1.5} />
                       <p style={{ color: "var(--color-text-muted)", fontSize: "0.875rem", margin: 0 }}>
-                        No staff accounts found
-                      </p>
+                        {tl("No staff accounts found")} </p>
                       <p style={{ color: "var(--color-text-muted)", fontSize: "0.75rem", margin: 0 }}>
                         {search || roleFilter !== "All" || statusFilter !== "All"
-                          ? "Try adjusting your filters"
-                          : "Add your first staff account to get started"}
+                          ? tl("Try adjusting your filters")
+                          : tl("Add your first staff account to get started")}
                       </p>
                     </div>
                   </td>
@@ -386,21 +387,19 @@ export function StaffManagementTable() {
                     <td style={{ padding: "0.875rem 1rem", color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
                       {u.last_login_at
                         ? new Date(u.last_login_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-                        : <span style={{ fontStyle: "italic" }}>Never</span>}
+                        : <span style={{ fontStyle: "italic" }}>{tl("Never")}</span>}
                     </td>
 
                     {/* Actions */}
                     <td style={{ padding: "0.875rem 1rem" }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.375rem" }}>
                         <Button variant="outline" size="sm" icon={<Pencil size={12} />} onClick={() => handleOpenEdit(u)}>
-                          Edit
-                        </Button>
+                          {tl("Edit")} </Button>
                         <Button variant="outline" size="sm" icon={<KeyRound size={12} />} onClick={() => handleOpenResetPin(u)}>
-                          Reset PIN
-                        </Button>
+                          {tl("Reset PIN")} </Button>
                         <button
                           onClick={() => handleToggleStatus(u)}
-                          title={u.is_active ? "Disable account" : "Enable account"}
+                          title={u.is_active ? tl("Disable account") : tl("Enable account")}
                           style={{
                             display: "inline-flex", alignItems: "center", gap: "4px",
                             padding: "5px 10px", borderRadius: "var(--radius-sm)",
@@ -414,7 +413,7 @@ export function StaffManagementTable() {
                           onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
                         >
                           {u.is_active ? <ToggleLeft size={13} /> : <ToggleRight size={13} />}
-                          {u.is_active ? "Disable" : "Enable"}
+                          {u.is_active ? tl("Disable") : tl("Enable")}
                         </button>
                       </div>
                     </td>
@@ -427,7 +426,7 @@ export function StaffManagementTable() {
       </div>
 
       {/* ── Modal: Add Staff ── */}
-      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Add Staff Account" maxWidth="460px">
+      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title={tl("Add Staff Account")} maxWidth="460px">
         <form onSubmit={handleCreateUser}>
           <FieldGroup>
             {/* Info banner */}
@@ -436,53 +435,50 @@ export function StaffManagementTable() {
               background: "#F5F3FF", border: "1px solid #DDD6FE", fontSize: "0.78rem",
               color: "#6D28D9", lineHeight: 1.5,
             }}>
-              <strong>Role Guide:</strong> <em>Administration</em> can manage students, generate fees & collect payments. <em>Viewer</em> has read-only access. <em>Admin</em> has full system access.
-            </div>
+              <strong>{tl("Role Guide:")}</strong> <em>{tl("Administration")}</em>{' '}{tl("can manage students, generate fees & collect payments.")}{' '}<em>{tl("Viewer")}</em>{' '}{tl("has read-only access.")}{' '}<em>{tl("Admin")}</em>{' '}{tl("has full system access.")}</div>
 
-            <Input label="Full Name" placeholder="e.g. Muhammad Ali" value={formName}
+            <Input label={tl("Full Name")} placeholder={tl("e.g. Muhammad Ali")} value={formName}
               onChange={(e) => setFormName(e.target.value)} required />
-            <Input label="Username" placeholder="e.g. admin01" value={formUsername}
+            <Input label={tl("Username")} placeholder={tl("e.g. admin01")} value={formUsername}
               onChange={(e) => setFormUsername(e.target.value)} required />
-            <Select label="Role" value={formRole}
+            <Select label={tl("Role")} value={formRole}
               onChange={(e) => setFormRole(e.target.value as UserRole)}
               options={[
-                { value: "Administration", label: "Administration — Daily school & fee operations" },
-                { value: "Viewer",         label: "Viewer — Read-only access" },
-                { value: "Admin",          label: "Admin — Full system access" },
+                { value: "Administration", label: tl("Administration — Daily school & fee operations") },
+                { value: "Viewer",         label: tl("Viewer — Read-only access") },
+                { value: "Admin",          label: tl("Admin — Full system access") },
               ]}
             />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
-              <Input label="Numeric PIN" type="password" placeholder="••••" maxLength={8}
+              <Input label={tl("Numeric PIN")} type="password" placeholder="••••" maxLength={8}
                 value={formPin} onChange={(e) => setFormPin(e.target.value.replace(/\D/g, ""))} required />
-              <Input label="Confirm PIN" type="password" placeholder="••••" maxLength={8}
+              <Input label={tl("Confirm PIN")} type="password" placeholder="••••" maxLength={8}
                 value={formConfirmPin} onChange={(e) => setFormConfirmPin(e.target.value.replace(/\D/g, ""))} required />
             </div>
             <p style={{ fontSize: "0.72rem", color: "var(--color-text-muted)", margin: 0 }}>
-              Minimum 4 digits. Numeric only. Staff will use this PIN to sign in.
-            </p>
+              {tl("Minimum 4 digits. Numeric only. Staff will use this PIN to sign in.")} </p>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", paddingTop: "0.25rem" }}>
-              <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)}>{tl("Cancel")}</Button>
               <Button type="submit" variant="primary" icon={<UserPlus size={14} />} isLoading={isSubmitting}>
-                Create Account
-              </Button>
+                {tl("Create Account")} </Button>
             </div>
           </FieldGroup>
         </form>
       </Modal>
 
       {/* ── Modal: Edit Staff ── */}
-      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title={`Edit — ${selectedUser?.username ?? ""}`} maxWidth="460px">
+      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title={tlf("Edit — {0}", selectedUser?.username ?? "")} maxWidth="460px">
         <form onSubmit={handleUpdateUser}>
           <FieldGroup>
-            <Input label="Full Name" value={formName}
+            <Input label={tl("Full Name")} value={formName}
               onChange={(e) => setFormName(e.target.value)} required />
-            <Select label="Role" value={formRole}
+            <Select label={tl("Role")} value={formRole}
               onChange={(e) => setFormRole(e.target.value as UserRole)}
               options={[
-                { value: "Administration", label: "Administration — Daily school & fee operations" },
-                { value: "Viewer",         label: "Viewer — Read-only access" },
-                { value: "Admin",          label: "Admin — Full system access" },
+                { value: "Administration", label: tl("Administration — Daily school & fee operations") },
+                { value: "Viewer",         label: tl("Viewer — Read-only access") },
+                { value: "Admin",          label: tl("Admin — Full system access") },
               ]}
             />
 
@@ -495,10 +491,9 @@ export function StaffManagementTable() {
             }}>
               <div>
                 <div style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
-                  Account Status
-                </div>
+                  {tl("Account Status")} </div>
                 <div style={{ fontSize: "0.72rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
-                  {formIsActive ? "Staff member can sign in" : "Account is locked — cannot sign in"}
+                  {formIsActive ? tl("Staff member can sign in") : tl("Account is locked — cannot sign in")}
                 </div>
               </div>
               <button
@@ -523,38 +518,33 @@ export function StaffManagementTable() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", paddingTop: "0.25rem" }}>
-              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setIsEditOpen(false)}>{tl("Cancel")}</Button>
               <Button type="submit" variant="primary" icon={<Pencil size={14} />} isLoading={isSubmitting}>
-                Save Changes
-              </Button>
+                {tl("Save Changes")} </Button>
             </div>
           </FieldGroup>
         </form>
       </Modal>
 
       {/* ── Modal: Reset PIN ── */}
-      <Modal isOpen={isResetPinOpen} onClose={() => setIsResetPinOpen(false)} title={`Reset PIN — ${selectedUser?.username ?? ""}`} maxWidth="400px">
+      <Modal isOpen={isResetPinOpen} onClose={() => setIsResetPinOpen(false)} title={tlf("Reset PIN — {0}", selectedUser?.username ?? "")} maxWidth="400px">
         <form onSubmit={handleResetPin}>
           <FieldGroup>
             <div style={{
               padding: "0.75rem 1rem", borderRadius: "var(--radius-sm)",
               background: "var(--color-warning-light)", border: "1px solid var(--color-warning-border)",
               fontSize: "0.78rem", color: "#92400E", lineHeight: 1.5,
-            }}>
-              You are resetting the PIN for <strong>{selectedUser?.username}</strong>. Resetting also clears any active lockout on this account.
-            </div>
-            <Input label="New Numeric PIN" type="password" placeholder="••••" maxLength={8}
+            }}>{tl("You are resetting the PIN for")}{' '}<strong>{selectedUser?.username}</strong>{tl(". Resetting also clears any active lockout on this account.")}</div>
+            <Input label={tl("New Numeric PIN")} type="password" placeholder="••••" maxLength={8}
               value={formPin} onChange={(e) => setFormPin(e.target.value.replace(/\D/g, ""))} required />
-            <Input label="Confirm New PIN" type="password" placeholder="••••" maxLength={8}
+            <Input label={tl("Confirm New PIN")} type="password" placeholder="••••" maxLength={8}
               value={formConfirmPin} onChange={(e) => setFormConfirmPin(e.target.value.replace(/\D/g, ""))} required />
             <p style={{ fontSize: "0.72rem", color: "var(--color-text-muted)", margin: 0 }}>
-              Minimum 4 digits. Numeric only.
-            </p>
+              {tl("Minimum 4 digits. Numeric only.")} </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", paddingTop: "0.25rem" }}>
-              <Button type="button" variant="outline" onClick={() => setIsResetPinOpen(false)}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => setIsResetPinOpen(false)}>{tl("Cancel")}</Button>
               <Button type="submit" variant="primary" icon={<KeyRound size={14} />} isLoading={isSubmitting}>
-                Reset PIN
-              </Button>
+                {tl("Reset PIN")} </Button>
             </div>
           </FieldGroup>
         </form>

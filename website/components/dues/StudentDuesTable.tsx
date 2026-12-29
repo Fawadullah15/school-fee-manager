@@ -55,7 +55,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
   isLoading = false,
 }) => {
   const { canCollectPayment } = useAuth();
-  const { t } = useLanguage();
+  const { t , tl} = useLanguage();
 
   return (
     <div
@@ -112,7 +112,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
           {/* Class Filter */}
           <select
-            value={filters.class_name || "All"}
+            value={filters.class_name || tl("All")}
             onChange={(e) => onFilterChange({ ...filters, class_name: e.target.value, page: 1 })}
             style={{
               padding: "0.45rem 0.65rem",
@@ -126,14 +126,14 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
             <option value="All">{t("allClasses")}</option>
             {availableClasses.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {tl(String(c ?? ""))}
               </option>
             ))}
           </select>
 
           {/* Aging Filter */}
           <select
-            value={filters.aging_bracket || "All"}
+            value={filters.aging_bracket || tl("All")}
             onChange={(e) => onFilterChange({ ...filters, aging_bracket: e.target.value, page: 1 })}
             style={{
               padding: "0.45rem 0.65rem",
@@ -146,15 +146,15 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
           >
             <option value="All">{t("allAgingBrackets")}</option>
             <option value="Current">{t("currentNotOverdue")}</option>
-            <option value="1–30 Days">1–30 Days Overdue</option>
-            <option value="31–60 Days">31–60 Days Overdue</option>
-            <option value="61–90 Days">61–90 Days Overdue</option>
-            <option value="90+ Days">90+ Days Overdue</option>
+            <option value="1–30 Days">{tl("1–30 Days Overdue")}</option>
+            <option value="31–60 Days">{tl("31–60 Days Overdue")}</option>
+            <option value="61–90 Days">{tl("61–90 Days Overdue")}</option>
+            <option value="90+ Days">{tl("90+ Days Overdue")}</option>
           </select>
 
           {/* Status Filter */}
           <select
-            value={filters.status || "All"}
+            value={filters.status || tl("All")}
             onChange={(e) => onFilterChange({ ...filters, status: e.target.value, page: 1 })}
             style={{
               padding: "0.45rem 0.65rem",
@@ -193,12 +193,12 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
 
       {/* 2. Table Canvas */}
       {isLoading && students.length === 0 ? (
-        <ListSkeleton rows={5} label="Loading dues" />
+        <ListSkeleton rows={5} label={tl("Loading dues")} />
       ) : !isLoading && students.length === 0 ? (
         <EmptyState
           icon={<CheckCircle2 size={36} color="var(--color-success)" />}
-          title="No Outstanding Dues Found"
-          description="All matching student fee accounts are fully settled or no students match your filters."
+          title={tl("No Outstanding Dues Found")}
+          description={tl("All matching student fee accounts are fully settled or no students match your filters.")}
         />
       ) : (
         <div
@@ -233,12 +233,11 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                         <span>{s.student_name}</span>
                         {s.status === "Inactive" && (
                           <span style={{ fontSize: "0.65rem", padding: "0.1rem 0.35rem", borderRadius: "3px", backgroundColor: "#FEF2F2", color: "#DC2626", fontWeight: 700 }}>
-                            Inactive
-                          </span>
+                            {tl("Inactive")} </span>
                         )}
                       </div>
                       <div style={{ fontSize: "0.725rem", color: "var(--color-text-secondary)" }}>
-                        {s.student_id_code} • Father: {s.father_name}
+                        {s.student_id_code}  {tl("• Father:")} {s.father_name}
                       </div>
                     </div>
                   </Td>
@@ -281,8 +280,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                   <Td>
                     <Badge variant={badgeVariant}>
                       <Clock size={11} style={{ marginRight: "3px" }} />
-                      {s.aging_bracket} ({s.age_in_days}d)
-                    </Badge>
+                      {s.aging_bracket} ({s.age_in_days}{tl("d)")}</Badge>
                   </Td>
 
                   {/* Actions */}
@@ -290,7 +288,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                     <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
                       <button
                         onClick={() => onViewDetails(s)}
-                        title="View Unpaid Vouchers"
+                        title={tl("View Unpaid Vouchers")}
                         style={{
                           padding: "0.3rem 0.55rem",
                           borderRadius: "var(--radius-xs)",
@@ -312,7 +310,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
                       {canCollectPayment && (
                         <button
                           onClick={() => onRecordPayment(s)}
-                          title="Record Payment"
+                          title={tl("Record Payment")}
                           style={{
                             padding: "0.3rem 0.65rem",
                             borderRadius: "var(--radius-xs)",
@@ -355,8 +353,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
           }}
         >
           <span style={{ color: "var(--color-text-secondary)" }}>
-            Showing page <strong>{page}</strong> of <strong>{totalPages}</strong> ({total} total students)
-          </span>
+            {tl("Showing page")} <strong>{page}</strong>  {tl("of")} <strong>{totalPages}</strong> ({total}{' '}{tl("total students)")}</span>
 
           <div style={{ display: "flex", gap: "0.35rem" }}>
             <Button
@@ -365,8 +362,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               disabled={page <= 1 || isLoading}
               onClick={() => onFilterChange({ ...filters, page: page - 1 })}
             >
-              Previous
-            </Button>
+              {tl("Previous")} </Button>
             <Button
               variant="outline"
               size="sm"
@@ -374,8 +370,7 @@ export const StudentDuesTable: React.FC<StudentDuesTableProps> = ({
               disabled={page >= totalPages || isLoading}
               onClick={() => onFilterChange({ ...filters, page: page + 1 })}
             >
-              Next
-            </Button>
+              {tl("Next")} </Button>
           </div>
         </div>
       )}

@@ -194,6 +194,7 @@ export interface BulkReceiptsRequest {
   date_from?: string;
   date_to?: string;
   preset?: string;
+  lang?: "en" | "ur";
   search?: string;
   sort_by?: string;
 }

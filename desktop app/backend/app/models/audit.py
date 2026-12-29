@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from backend.app.core.money import Money
 from sqlalchemy import (
     Column,
     Integer,
@@ -41,7 +42,7 @@ class AuditLog(TenantMixin, Base):
     class_name = Column(String(50), nullable=True, index=True)
     
     # Financial amount (PKR)
-    amount = Column(Float, nullable=True)
+    amount = Column(Money, nullable=True)
     
     # Old & New values for audit diffs
     previous_value = Column(Text, nullable=True)

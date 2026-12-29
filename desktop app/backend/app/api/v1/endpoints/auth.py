@@ -10,10 +10,12 @@ from backend.app.schemas.user import (
     SetupStatusResponse,
     UserResponse,
     TotpCodeRequest,
+    ChangePinRequest,
 )
 from backend.app.services.auth_service import auth_service
 from backend.app.services.audit_service import audit_service
-from backend.app.core.auth_deps import get_current_active_user, require_admin
+from backend.app.core.auth_deps import (
+    get_current_active_user, get_token_from_header, require_admin)
 from backend.app.models.user import User
 
 router = APIRouter()
@@ -88,6 +90,7 @@ def staff_login(
         pin=payload.pin,
         ip_address=client_ip,
         totp_code=payload.totp_code,
+        school_code=payload.school_code or payload.school_slug,
     )
     _set_session_cookie(response, result.access_token)
     return result
@@ -101,6 +104,7 @@ def staff_logout(
     response: Response,
     current_user: User = Depends(get_current_active_user),
     request: Request = None,
+    token: str = Depends(get_token_from_header),
     db: Session = Depends(get_db),
 ):
     from backend.app.core.middleware import client_ip as _cip
@@ -115,8 +119,33 @@ def staff_logout(
         user_id=current_user.id,
         ip_address=client_ip,
     )
+    # Denylist the presented token so a copied bearer token stops
+    # working at logout, not only at its 8-hour expiry.
+    from backend.app.core.security import revoke_token
+    revoke_token(token or "", db=db)
     response.delete_cookie(SESSION_COOKIE, path="/")
     return {"success": True, "message": "Logged out successfully."}
+
+
+@router.post(
+    "/change-pin",
+    response_model=AuthTokenResponse,
+    summary="Change your own PIN (required at first sign-in when it was issued by an admin)",
+)
+def change_pin(
+    payload: ChangePinRequest,
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+) -> AuthTokenResponse:
+    from backend.app.core.middleware import client_ip as _cip
+    result = auth_service.change_pin(
+        db=db, user=current_user, current_pin=payload.current_pin,
+        new_pin=payload.new_pin, confirm_pin=payload.confirm_pin,
+        ip_address=_cip(request))
+    _set_session_cookie(response, result.access_token)
+    return result
 
 
 @router.get(

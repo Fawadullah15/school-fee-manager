@@ -98,6 +98,9 @@ def list_schools(
     db: Session = Depends(get_db),
 ):
     if getattr(current_user, "is_super_admin", False):
+        # Platform view (school management only): usage counts span
+        # schools. Core endpoints never get this unfiltered session.
+        db.info.pop("tenant_school_id", None)
         schools = db.query(School).order_by(School.id).all()
     else:
         schools = (
@@ -119,6 +122,7 @@ def current_school(
         raise HTTPException(status_code=404, detail="School not found.")
     data = _serialize(db, school)
     data["is_super_admin"] = bool(getattr(current_user, "is_super_admin", False))
+    data["current_role"] = current_user.role
     return data
 
 
@@ -132,16 +136,31 @@ def bootstrap_super_admin(
 ):
     # Platform view for this check: clear tenant filter on users.
     db.info.pop("tenant_school_id", None)
-    existing = db.query(User).filter(User.is_super_admin.is_(True)).first()
-    if existing:
+    # Atomic claim: one UPDATE that only lands while no super-admin
+    # exists (the partial unique index in migration 019 is the
+    # database-level backstop), so two simultaneous claims cannot
+    # both win.
+    from sqlalchemy import exists, update
+    from sqlalchemy.exc import IntegrityError
+    stmt = (update(User)
+            .where(User.id == current_user.id,
+                   ~exists().where(User.is_super_admin.is_(True)))
+            .values(is_super_admin=True))
+    try:
+        result = db.execute(stmt)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="A super administrator already exists.",
         )
-    user = db.query(User).filter(User.id == current_user.id).first()
-    user.is_super_admin = True
-    db.commit()
-    return {"is_super_admin": True, "username": user.username}
+    if result.rowcount != 1:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A super administrator already exists.",
+        )
+    return {"is_super_admin": True, "username": current_user.username}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED,
@@ -151,6 +170,9 @@ def create_school(
     current_user: User = Depends(require_super_admin),
     db: Session = Depends(get_db),
 ):
+    # Platform view: creating a school + its first admin writes rows
+    # for the NEW school, outside the super-admin's own tenant.
+    db.info.pop("tenant_school_id", None)
     if payload.plan not in PLAN_TIERS:
         raise HTTPException(status_code=422, detail="Unknown plan tier.")
     slug = _slugify(payload.slug or payload.name)
@@ -165,25 +187,30 @@ def create_school(
 
     admin_created = None
     if payload.admin_username:
-        if not payload.admin_pin or len(payload.admin_pin) < 4:
+        if (not payload.admin_pin or not payload.admin_pin.isdigit()
+                or not (6 <= len(payload.admin_pin) <= 12)):
             db.rollback()
             raise HTTPException(
                 status_code=422,
-                detail="School admin PIN must be at least 4 characters.",
+                detail="School admin PIN must be 6 to 12 digits.",
             )
         admin_username = payload.admin_username.strip().lower()
+        # Usernames are unique per school: only this (new) school's
+        # usernames can collide, other schools may reuse the name.
         if db.query(User).filter(
-            User.username == admin_username
+            User.username == admin_username,
+            User.school_id == school.id,
         ).first():
             db.rollback()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="That username is already taken.",
+                detail="That username is already taken in this school.",
             )
         admin = User(
             name=payload.admin_name or "School Administrator",
             username=admin_username,
             pin_hash=hash_pin(payload.admin_pin),
+            must_change_pin=True,
             role="Administrator",
             is_active=True,
             school_id=school.id,
@@ -205,6 +232,8 @@ def update_school(
     db: Session = Depends(get_db),
 ):
     is_super = bool(getattr(current_user, "is_super_admin", False))
+    if is_super:
+        db.info.pop("tenant_school_id", None)  # platform view, see list
     own = (current_user.school_id or 1) == school_id
     if not is_super and not (own and current_user.role in ("Administrator", "Admin")):
         raise HTTPException(status_code=403, detail="Not allowed for this school.")

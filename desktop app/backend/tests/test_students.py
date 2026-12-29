@@ -179,10 +179,12 @@ def test_search_and_filter_students():
     assert len(data2["items"]) >= 1
 
     # Filter by class
+    # Legacy "Class 5" filter resolves to canonical "Grade 5".
     res3 = client.get("/api/v1/students?class_name=Class 5")
     assert res3.status_code == 200
     data3 = res3.json()
-    assert all(s["class_name"] == "Class 5" for s in data3["items"])
+    assert len(data3["items"]) >= 1
+    assert all(s["class_name"] == "Grade 5" for s in data3["items"])
 
     # Filter by status
     res4 = client.get("/api/v1/students?status=Active")
@@ -197,7 +199,8 @@ def test_get_available_classes():
     classes = res.json()
     assert isinstance(classes, list)
     assert len(classes) >= 1
-    assert "Class 5" in classes
+    assert "Grade 5" in classes
+    assert "Class 5" not in classes
 
 
 def test_dashboard_live_student_count():
