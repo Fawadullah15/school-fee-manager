@@ -59,6 +59,8 @@ at purchase time.
 | `DATABASE_URL` | Yes (hosted) | Neon Postgres URL. The app refuses to start on Vercel without it, instead of silently using throwaway local storage. |
 | `ENVIRONMENT` | Yes | `production` |
 | `CRON_SECRET` | For daily auto-backup | See "Setting CRON_SECRET" below. Without it the cron endpoint stays disabled (403); due backups still run when staff sign in. |
+| `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` | For Google Drive backup | Free Google Cloud OAuth web client, see below. Without them the Drive card shows setup-needed and download backup still works. |
+| `PUBLIC_APP_URL` | With Drive backup | e.g. `https://school-fee-manager-one.vercel.app` (no trailing slash). |
 | `APP_AUTH_SECRET` | Optional | Session signing secret. If unset, one is generated and stored in the database. |
 | `LICENSE_AUTH_ENABLED` | Leave unset | Enforcement stays OFF. |
 | `VAPID_PUBLIC_KEY` | Optional | Web push notifications. |
@@ -88,6 +90,37 @@ broken meanwhile, backups just run at staff sign-in instead.
    shows a fresh automatic snapshot.
 5. To rotate: generate a new value, replace the variable, redeploy.
    The old value stops working immediately.
+
+## Setting up Google Drive backup (exact steps, do once, free)
+
+Each school connects its own Google account in Settings -> Backup ->
+Google Drive Backup (Online). Scope is `drive.file` only: the app can
+see only files it creates, in a folder named
+"School Fee Manager Backups". Refresh tokens are encrypted at rest
+with a key derived from host secrets and never leave in a backup
+export. Until the steps below are done, the card honestly shows
+setup-needed; no fake success.
+
+1. Go to console.cloud.google.com, create/select a project (free,
+   no card for this API use).
+2. APIs & Services -> Library -> enable **Google Drive API**.
+3. APIs & Services -> OAuth consent screen: External, app name
+   "School Fee Manager", your support email; add scope
+   `.../auth/drive.file`; while in Testing, add each school admin
+   Google account as a test user (or publish the app; drive.file is
+   a non-sensitive scope).
+4. APIs & Services -> Credentials -> Create credentials -> OAuth
+   client ID -> Web application. Authorized redirect URI exactly:
+   `https://school-fee-manager-one.vercel.app/api/v1/backup/drive/callback`
+5. In Vercel project -> Settings -> Environment Variables (Production)
+   add `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` and
+   `PUBLIC_APP_URL=https://school-fee-manager-one.vercel.app`.
+   Paste secrets only there: never chat, email, repo or screenshot.
+6. Redeploy, then in the app: Settings -> Backup -> Connect Google
+   Drive -> allow -> Upload Backup to Drive. Verify the file appears
+   in Drive folder "School Fee Manager Backups" and the card shows
+   last upload file/date. Optional toggle: also upload automatically
+   when a backup is downloaded.
 
 ## School settings, support contact, health
 

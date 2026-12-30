@@ -1,6 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, Path, status, UploadFile, File
-from fastapi.responses import Response
+from fastapi import HTTPException
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from backend.app.db.session import get_db
@@ -275,18 +276,12 @@ def clear_google_drive_folder(
     return backup_service.get_google_drive_status(db=db)
 
 
-@router.get(
-    "/export",
-    summary="Download a full JSON backup bundle of school data (Administrator only)",
-)
-def export_backup_bundle(
-    current_user: Optional[User] = Depends(require_admin),
-    db: Session = Depends(get_db),
-) -> Response:
-    """One-click cloud backup: every table as JSON in a single download.
+def build_backup_bundle(current_user, db):
+    """Full JSON backup bundle (shared by download and Drive upload).
 
     Works on Postgres (cloud) and SQLite (desktop) alike. Secrets are
-    never exported: PIN hashes and license key material are redacted.
+    never exported: PIN hashes, license key material and Google Drive
+    tokens are redacted (token setting key carries the token marker).
     """
     import json
     from datetime import date, datetime, timezone
@@ -372,18 +367,48 @@ def export_backup_bundle(
         "table_counts": counts,
         "tables": tables,
     }
+    return bundle
+
+
+def _audit_backup(db, current_user, details):
     try:
         from backend.app.services.audit_service import audit_service
-
         audit_service.log_event(
             db=db,
             user_id=current_user.id if current_user else None,
             username=current_user.username if current_user else "Administrator",
             action="BACKUP_EXPORTED",
             module="BACKUP",
-            details="Downloaded full JSON backup bundle.",
+            details=details,
             status="SUCCESS",
         )
+    except Exception:
+        pass
+
+
+@router.get(
+    "/export",
+    summary="Download a full JSON backup bundle of school data (Administrator only)",
+)
+def export_backup_bundle(
+    current_user: Optional[User] = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Response:
+    import json
+    from datetime import datetime, timezone
+    bundle = build_backup_bundle(current_user, db)
+    _audit_backup(db, current_user, "Downloaded full JSON backup bundle.")
+    # Optional auto-upload to the school's connected Google Drive.
+    # Download must never fail because Drive failed.
+    try:
+        from backend.app.modules.backup import google_drive_oauth as drive
+        school_id = getattr(current_user, "school_id", None) or 1
+        conn = drive.load_connection(db, school_id) or {}
+        if conn.get("auto_upload") and conn.get("refresh_token_encrypted"):
+            stamp0 = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            drive.upload_backup(
+                db, school_id, f"school-fee-backup-{stamp0}.json",
+                json.dumps(bundle, ensure_ascii=False, default=str).encode())
     except Exception:
         pass
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -394,6 +419,89 @@ def export_backup_bundle(
             "Content-Disposition": f'attachment; filename="school-fee-backup-{stamp}.json"'
         },
     )
+
+
+# --- Online Google Drive backup (per school OAuth, drive.file) ---
+
+class DriveAutoUploadRequest(BaseModel):
+    enabled: bool
+
+
+def _drive_school_id(current_user):
+    return getattr(current_user, "school_id", None) or 1
+
+
+@router.get("/drive/status", summary="Online Google Drive connection status")
+def drive_status(current_user: Optional[User] = Depends(require_admin),
+                 db: Session = Depends(get_db)):
+    from backend.app.modules.backup import google_drive_oauth as drive
+    return drive.public_status(db, _drive_school_id(current_user))
+
+
+@router.post("/drive/connect", summary="Start Google Drive connect (returns Google sign-in URL)")
+def drive_connect(current_user: Optional[User] = Depends(require_admin),
+                  db: Session = Depends(get_db)):
+    from backend.app.modules.backup import google_drive_oauth as drive
+    try:
+        url = drive.auth_url(_drive_school_id(current_user),
+                             current_user.id if current_user else None)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {"auth_url": url}
+
+
+@router.get("/drive/callback", summary="Google OAuth callback")
+def drive_callback(code: str = "", state: str = "",
+                   db: Session = Depends(get_db)):
+    from backend.app.modules.backup import google_drive_oauth as drive
+    target = drive.public_app_url() + "/settings/backup"
+    try:
+        if not code:
+            raise RuntimeError("Google sign-in was cancelled.")
+        drive.exchange_code(db, code, state)
+        return RedirectResponse(target + "?drive=connected", status_code=302)
+    except Exception:
+        return RedirectResponse(target + "?drive=error", status_code=302)
+
+
+@router.post("/drive/upload", summary="Upload a fresh backup to connected Google Drive")
+def drive_upload(current_user: Optional[User] = Depends(require_admin),
+                 db: Session = Depends(get_db)):
+    import json
+    from datetime import datetime, timezone
+    from backend.app.modules.backup import google_drive_oauth as drive
+    bundle = build_backup_bundle(current_user, db)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    try:
+        result = drive.upload_backup(
+            db, _drive_school_id(current_user),
+            f"school-fee-backup-{stamp}.json",
+            json.dumps(bundle, ensure_ascii=False, default=str).encode())
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    _audit_backup(db, current_user, "Uploaded full JSON backup to Google Drive.")
+    return {"success": True, **result,
+            "status": drive.public_status(db, _drive_school_id(current_user))}
+
+
+@router.post("/drive/auto-upload", summary="Toggle auto-upload after backup download")
+def drive_auto_upload(payload: DriveAutoUploadRequest,
+                      current_user: Optional[User] = Depends(require_admin),
+                      db: Session = Depends(get_db)):
+    from backend.app.modules.backup import google_drive_oauth as drive
+    try:
+        return drive.set_auto_upload(db, _drive_school_id(current_user),
+                                     payload.enabled)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/drive/disconnect", summary="Disconnect Google Drive for this school")
+def drive_disconnect(current_user: Optional[User] = Depends(require_admin),
+                     db: Session = Depends(get_db)):
+    from backend.app.modules.backup import google_drive_oauth as drive
+    drive.disconnect(db, _drive_school_id(current_user))
+    return drive.public_status(db, _drive_school_id(current_user))
 
 
 class RestoreJsonRequest(BaseModel):

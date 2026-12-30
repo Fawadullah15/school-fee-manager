@@ -178,6 +178,7 @@ import type {
   TestBackupResponse,
 
   GoogleDriveStatusResponse,
+  DriveOnlineStatus,
 
   RestorePreviewResponse,
 
@@ -1934,6 +1935,28 @@ export async function setGoogleDriveFolder(folderPath: string): Promise<GoogleDr
 }
 
 
+
+export async function getDriveOnlineStatus(): Promise<DriveOnlineStatus> {
+  return await fetchFromApi<DriveOnlineStatus>("/backup/drive/status");
+}
+
+export async function connectDriveOnline(): Promise<{ auth_url: string }> {
+  return await fetchFromApi<{ auth_url: string }>("/backup/drive/connect", { method: "POST" });
+}
+
+export async function uploadBackupToDrive(): Promise<{ success: boolean; file_name: string; uploaded_at: string; status: DriveOnlineStatus }> {
+  return await fetchFromApi("/backup/drive/upload", { method: "POST", timeoutMs: 120000 });
+}
+
+export async function setDriveAutoUpload(enabled: boolean): Promise<DriveOnlineStatus> {
+  return await fetchFromApi<DriveOnlineStatus>("/backup/drive/auto-upload", {
+    method: "POST", body: JSON.stringify({ enabled }),
+  });
+}
+
+export async function disconnectDriveOnline(): Promise<DriveOnlineStatus> {
+  return await fetchFromApi<DriveOnlineStatus>("/backup/drive/disconnect", { method: "POST" });
+}
 
 export async function clearGoogleDriveFolder(): Promise<GoogleDriveStatusResponse> {
 
