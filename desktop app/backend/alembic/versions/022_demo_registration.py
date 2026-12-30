@@ -41,6 +41,9 @@ def upgrade():
         if name not in cols:
             kwargs = {"nullable": True}
             if default is not None:
+                # Postgres boolean rejects integer default 0.
+                if bind.dialect.name == "postgresql" and default == "0":
+                    default = "false"
                 kwargs = {"nullable": False,
                           "server_default": sa.text(default)}
             op.add_column("schools", sa.Column(name, type_, **kwargs))
