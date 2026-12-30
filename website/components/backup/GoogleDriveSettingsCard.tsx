@@ -23,6 +23,7 @@ export function GoogleDriveSettingsCard({
   const { tl } = useLanguage();
   const [folderPathInput, setFolderPathInput] = useState("");
   const [isDirty, setIsDirty] = useState(false);
+  const [pathError, setPathError] = useState("");
 
   useEffect(() => {
     if (status?.folder_path) {
@@ -38,8 +39,14 @@ export function GoogleDriveSettingsCard({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!folderPathInput.trim()) return;
-    await onSavePath(folderPathInput.trim());
+    const value = folderPathInput.trim();
+    if (!value) return;
+    if (/^https?:\/\//i.test(value) || value.toLowerCase().includes("drive.google.com")) {
+      setPathError(tl("That is a web link, not a folder on this computer. Enter the local Google Drive for Desktop folder path, for example G:\\My Drive\\SchoolBackups."));
+      return;
+    }
+    setPathError("");
+    await onSavePath(value);
     setIsDirty(false);
   };
 
@@ -186,6 +193,7 @@ export function GoogleDriveSettingsCard({
               }}
             />
           </div>
+          {pathError && <p role="alert" style={{ fontSize: "0.78rem", color: "var(--color-error)", marginTop: "0.375rem", lineHeight: 1.4, fontWeight: 600 }}>{pathError}</p>}
           <p style={{ fontSize: "0.72rem", color: "var(--color-text-secondary)", marginTop: "0.375rem", lineHeight: 1.4 }}>{tl("Enter the local folder path synchronized by")}{' '}<strong>{tl("Google Drive for Desktop")}</strong>{' '}{tl("on this machine. When you create a backup, the software automatically copies the exact snapshot into this folder.")}</p>
         </div>
 

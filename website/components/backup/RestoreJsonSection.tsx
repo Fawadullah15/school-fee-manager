@@ -120,7 +120,7 @@ export function RestoreJsonSection({ onRestored }: { onRestored?: () => void }) 
     >
       <div>
         <h2 style={{ fontSize: "1rem", fontWeight: 700, margin: 0 }}>{tl("Restore from Backup File")}</h2>
-        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>{tl("Choose a backup JSON file downloaded from this software. Preview it first — restoring replaces students, fees, payments and other school data with the file&apos;s contents. Staff user accounts and logins are preserved.")}</p>
+        <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", margin: "0.25rem 0 0" }}>{tl("Choose a backup JSON file downloaded from this software. Preview it first — restoring replaces students, fees, payments and other school data with the file's contents. Staff user accounts and logins are preserved.")}</p>
       </div>
 
       <div

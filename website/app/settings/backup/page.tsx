@@ -189,7 +189,7 @@ export default function BackupAndRestorePage() {
     <AppShell>
       <SettingsPageShell
         title={tl("Database Backup & Safety")}
-        description={tl("Download a JSON backup of your school data and keep it safe. On the hosted online version this download is your real backup; local file snapshots only apply to the desktop version.")}
+        description={tl("Download a JSON backup of your school data and keep it safe.")}
         icon={<DatabaseBackup size={24} color="#fff" />}
         accentColor="#059669"
         accentBg="#F0FDF4"
@@ -264,12 +264,13 @@ export default function BackupAndRestorePage() {
             <div>
               <div style={{ fontWeight: 700, fontSize: "0.9375rem" }}>{tl("Download Full Backup")}</div>
               <div style={{ fontSize: "0.8125rem", opacity: 0.8, marginTop: "0.25rem" }}>
-                {tl("One file with all students, fees and payments. Keep it safe — your school owns its data.")} </div>
+                {tl("One file with all students, fees and payments. Keep it safe — your school owns its data.")} {tl("Keep the file safe, for example in Google Drive or on a USB. Download a fresh backup every week.")}</div>
             </div>
             <Button onClick={async () => {
               try {
                 await downloadBackupExport();
                 showAlert("success", tl("Backup downloaded successfully."));
+                await loadData();
               } catch (err: any) {
                 showAlert("error", err?.message || tl("Backup could not be prepared. Please try again."));
               }
@@ -294,10 +295,20 @@ export default function BackupAndRestorePage() {
           >
             <Info size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: "2px" }} />
             <div style={{ fontSize: "0.8125rem", lineHeight: 1.5, color: "var(--color-text-secondary)" }}>
-              <strong style={{ color: "var(--color-text)" }}>{tl("Important:")}</strong>{' '}{tl("Backups are provided as a data-protection feature. Please periodically verify that your backups are being created successfully and can be restored. Maintaining reliable backups remains the user&apos;s responsibility.")}</div>
+              <strong style={{ color: "var(--color-text)" }}>{tl("Important:")}</strong>{' '}{tl("Backups are provided as a data-protection feature. Please periodically verify that your backups are being created successfully and can be restored. Maintaining reliable backups remains the user's responsibility.")}</div>
           </div>
 
-          {/* Settings Grid */}
+          {health?.hosted && (
+            <details style={{ padding: "0.875rem 1.125rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
+              <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.875rem", minHeight: "44px", display: "flex", alignItems: "center" }}>{tl("Desktop version options")}</summary>
+              <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: "0.5rem 0 0" }}>
+                {tl("Local folders, Google Drive folder sync and scheduled snapshots work only in the desktop version. On this online version, Download Full Backup above is your real backup.")}
+              </p>
+            </details>
+          )}
+
+          {/* Settings Grid (desktop version only) */}
+          {health && !health.hosted && (<>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "1.25rem" }}>
 
             <LocalBackupSettingsCard
@@ -334,6 +345,7 @@ export default function BackupAndRestorePage() {
               onSearchChange={setSearchQuery}
             />
           </div>
+          </>)}
 
           {/* Modals */}
           <RestoreUploadModal

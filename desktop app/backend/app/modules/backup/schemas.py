@@ -47,6 +47,11 @@ class BackupHealthStatus(BaseModel):
     local_disk_free_gb: float = 0.0
     backup_age_days: Optional[int] = None
     warning_message: Optional[str] = None
+    # Hosted (online) version: the JSON download is the real backup.
+    hosted: bool = False
+    last_download_at: Optional[str] = None
+    last_download_by: Optional[str] = None
+    total_downloads: int = 0
 
 
 class GoogleDriveStatusResponse(BaseModel):
