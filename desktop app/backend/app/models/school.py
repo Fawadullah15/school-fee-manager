@@ -33,6 +33,16 @@ class School(Base):
     demo_contact_name = Column(String(100), nullable=True)
     demo_contact_email = Column(String(120), nullable=True, index=True)
 
+    # Super Admin centre (migration 023): demo lead follow-up,
+    # explicit suspension by the platform owner, and the clean real
+    # school created when a demo converts. Payment/expiry
+    # enforcement stays separate and OFF until approved.
+    lead_status = Column(String(30), nullable=True, index=True)
+    lead_note = Column(Text, nullable=True)
+    converted_school_id = Column(Integer, nullable=True)
+    suspended_at = Column(DateTime, nullable=True)
+    suspend_reason = Column(Text, nullable=True)
+
     # Per-school branding basics
     logo_url = Column(String(500), nullable=True)
     primary_color = Column(String(20), nullable=True)

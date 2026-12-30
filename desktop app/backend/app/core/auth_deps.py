@@ -166,6 +166,14 @@ def get_current_user(
                 detail="Your 14-day demo has ended. Message Quantum AI "
                        "on WhatsApp to continue with your school account.",
             )
+        # Explicit suspension by the platform Super Admin blocks the
+        # school even while payment/expiry enforcement is OFF.
+        if _school is not None and not _school.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This school account is suspended. Please contact "
+                       "Quantum AI support.",
+            )
 
     # Phase 3: scope every query in this request to the user's school
     # (super-admin may switch via X-School-Id header).

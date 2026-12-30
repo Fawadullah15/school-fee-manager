@@ -12,7 +12,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { LABEL_UR_EXAMS, LABEL_UR_EXTRA, LABEL_UR_PHASE4 } from "@/lib/label-ur";
+import { LABEL_UR_EXAMS, LABEL_UR_EXTRA, LABEL_UR_PHASE4, LABEL_UR_SUPER_ADMIN } from "@/lib/label-ur";
 import {
   LANGUAGE_STORAGE_KEY,
   dirForLanguage,
@@ -305,6 +305,7 @@ const en = {
   dangerZone: "Danger Zone & Factory Reset",
   aboutSoftware: "About & Software Information",
   schoolsPlan: "Schools & Plan",
+  superAdminCentre: "Super Admin Centre",
   gsmSettings: "GSM / SMS Settings",
   printWord: "Print",
   exportWord: "Export",
@@ -644,6 +645,7 @@ const ur: Record<TranslationKey, string> = {
   dangerZone: "خطرے کا علاقہ و فیکٹری ری سیٹ",
   aboutSoftware: "تعارف و سافٹ ویئر کی معلومات",
   schoolsPlan: "اسکول و پلان",
+  superAdminCentre: "سپر ایڈمن مرکز",
   gsmSettings: "GSM / SMS ترتیبات",
   printWord: "چھاپیں",
   exportWord: "برآمد کریں",
@@ -709,6 +711,7 @@ const dictionaries: Record<Language, Record<TranslationKey, string>> = { en, ur 
 export const PAGE_TITLE_KEYS: Record<string, TranslationKey> = {
   "/": "feeDashboard",
   "/dashboard": "feeDashboard",
+  "/super-admin": "superAdminCentre",
   "/login": "signIn",
   "/admin-login": "signIn",
   "/academic-setup": "academicSetup",
@@ -842,7 +845,7 @@ const LABEL_UR_BASE: Record<string, string> = {
 /** Phase 3: the expanded exact-match dictionary (lib/label-ur.ts,
  *  ~2.8k harvested admin UI strings) merged under the original
  *  hand-written labels, which win on any overlap. */
-export const LABEL_UR: Record<string, string> = { ...LABEL_UR_EXTRA, ...LABEL_UR_PHASE4, ...LABEL_UR_EXAMS, ...LABEL_UR_BASE };
+export const LABEL_UR: Record<string, string> = { ...LABEL_UR_EXTRA, ...LABEL_UR_PHASE4, ...LABEL_UR_EXAMS, ...LABEL_UR_SUPER_ADMIN, ...LABEL_UR_BASE };
 
 /** Phase 4: dictionary entries whose key contains {0}, {1}, … are
  *  message templates. They translate already-interpolated runtime

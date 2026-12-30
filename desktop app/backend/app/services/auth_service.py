@@ -229,6 +229,10 @@ class AuthService:
                     "Your 14-day demo has ended. Message Quantum AI on "
                     "WhatsApp to continue with your school account.",
                     status_code=403)
+            if _school is not None and not _school.is_active:
+                raise AppException(
+                    "This school account is suspended. Please contact "
+                    "Quantum AI support.", status_code=403)
 
         # TOTP two-factor (Phase 2): required only when enabled.
         if getattr(user, "totp_enabled", False):
