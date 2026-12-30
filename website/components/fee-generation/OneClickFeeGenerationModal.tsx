@@ -87,9 +87,15 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedMonth, setSelectedMonth] = useState<string>(String(currentDate.getMonth() + 1));
-  const [dueDate, setDueDate] = useState<string>(
-    `2026-${String(currentDate.getMonth() + 1).padStart(2, "0")}-10`
-  );
+  const [dueDate, setDueDate] = useState<string>(() => {
+    // 10th of this month, or a week ahead if that is already past.
+    const tenth = new Date(currentDate.getFullYear(),
+      currentDate.getMonth(), 10);
+    const due = tenth > currentDate
+      ? tenth
+      : new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return due.toISOString().slice(0, 10);
+  });
 
   // Filter Scope States
   const [filterScope, setFilterScope] = useState<FilterScope>("full_school");
@@ -117,15 +123,32 @@ export const OneClickFeeGenerationModal: React.FC<OneClickFeeGenerationModalProp
   const [progressTotal, setProgressTotal] = useState<number>(0);
   const [generationResult, setGenerationResult] = useState<FeeGenerationSummaryResponse | null>(null);
 
+  // Keep picker in sync when parent classes arrive after mount.
+  useEffect(() => {
+    if (initialClasses.length) {
+      setClassList((prev) =>
+        Array.from(new Set([...prev, ...initialClasses])));
+    }
+  }, [initialClasses]);
+
   // Load Classes & Active Students on Open
   useEffect(() => {
     if (isOpen) {
       getAvailableClasses()
-        .then((cls) => setClassList(cls))
+        .then((cls) => setClassList((prev) =>
+          Array.from(new Set([...prev, ...cls]))))
         .catch(() => {});
 
       getStudents({ page: 1, page_size: 500, status: "Active" })
-        .then((res) => setAllStudents(res.items))
+        .then((res) => {
+          setAllStudents(res.items);
+          const fromStudents = res.items
+            .map((s) => s.class_name).filter(Boolean);
+          if (fromStudents.length) {
+            setClassList((prev) =>
+              Array.from(new Set([...prev, ...fromStudents])));
+          }
+        })
         .catch(() => {});
     }
   }, [isOpen]);

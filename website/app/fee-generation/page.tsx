@@ -18,6 +18,7 @@ import {
   executeFeeGeneration,
   getMonthlyFees,
   getAvailableClasses,
+  getSchoolClasses,
 } from "@/lib/api";
 import {
   FeeGenerationPreviewRequest,
@@ -72,11 +73,35 @@ export default function FeeGenerationPage() {
   const [error, setError] = useState<string | null>(null);
   const { success, error: toastError, info } = useToast();
 
-  // Load available classes on mount
+  // Load available classes on mount from real data: student classes
+  // plus configured school classes, merged. One retry if the first
+  // load comes back empty (cold start), so the picker never sits on
+  // "All Classes" alone while Grade 1/2 exist.
   useEffect(() => {
-    getAvailableClasses()
-      .then(setAvailableClasses)
+    let cancelled = false;
+    const load = async (): Promise<string[]> => {
+      const [fromStudents, configured] = await Promise.allSettled([
+        getAvailableClasses(),
+        getSchoolClasses(true),
+      ]);
+      const names = [
+        ...(fromStudents.status === "fulfilled" ? fromStudents.value : []),
+        ...(configured.status === "fulfilled"
+          ? configured.value.map((c) => c.name)
+          : []),
+      ];
+      return Array.from(new Set(names.filter(Boolean)));
+    };
+    load()
+      .then(async (names) => {
+        if (cancelled) return;
+        if (names.length) { setAvailableClasses(names); return; }
+        await new Promise((r) => setTimeout(r, 2000));
+        const retry = await load().catch(() => []);
+        if (!cancelled && retry.length) setAvailableClasses(retry);
+      })
       .catch((err) => console.error(tl("Failed to load classes:"), err));
+    return () => { cancelled = true; };
   }, []);
 
   // Fetch monthly fee vouchers

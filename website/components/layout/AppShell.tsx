@@ -111,9 +111,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {isAuthenticated && demoInfo?.is_demo && (
             <div role="status" style={{ background: "#FFF3D6", border: "1px solid #FFE3A3", color: "#5C4300", borderRadius: 16, padding: "0.8rem 1rem", marginBottom: "1rem", display: "flex", flexWrap: "wrap", gap: "0.6rem 1rem", alignItems: "center", justifyContent: "space-between", fontWeight: 650, lineHeight: 1.55 }}>
               <span>
-                {language === "ur"
-                  ? `یہ آپ کا 14 دن کا ڈیمو اسکول ہے، نمونہ ڈیٹا کے ساتھ۔${demoInfo.demo_expires_at ? ` ڈیمو ${new Date(demoInfo.demo_expires_at).toLocaleDateString("ur-PK")} کو ختم ہوگا۔` : ""}`
-                  : `This is your 14-day demo school with sample data.${demoInfo.demo_expires_at ? ` Demo ends ${new Date(demoInfo.demo_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` : ""}`}
+                {(() => {
+                  const ends = demoInfo.demo_expires_at
+                    ? new Date(demoInfo.demo_expires_at) : null;
+                  const daysLeft = ends ? Math.max(0, Math.ceil(
+                    (ends.getTime() - Date.now()) / 86400000)) : null;
+                  if (language === "ur") {
+                    return `یہ آپ کا ڈیمو اسکول ہے، نمونہ ڈیٹا کے ساتھ۔${daysLeft !== null ? ` ${daysLeft} دن باقی ہیں` : ""}${ends ? `، ڈیمو ${ends.toLocaleDateString("ur-PK")} کو ختم ہوگا۔` : ""}`;
+                  }
+                  return `This is your demo school with sample data.${daysLeft !== null ? ` ${daysLeft} day${daysLeft === 1 ? "" : "s"} left` : ""}${ends ? `, demo ends ${ends.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` : ""}`;
+                })()}
               </span>
               <a href="https://wa.me/923141976210" target="_blank" rel="noopener noreferrer"
                 style={{ background: "#17202B", color: "#FFFFFF", borderRadius: 999, padding: "0.55rem 1.1rem", fontWeight: 800, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" }}>

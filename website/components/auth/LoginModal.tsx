@@ -34,7 +34,7 @@ export function LoginModal({ isOpen, onClose, onDismiss }: LoginModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !pin.trim()) {
-      warning(tl("Credentials Required"), tl("Please enter your username and PIN."));
+      warning(tl("Credentials Required"), tl("Please enter your username or email and PIN."));
       return;
     }
 
@@ -74,8 +74,8 @@ export function LoginModal({ isOpen, onClose, onDismiss }: LoginModalProps) {
         </div>
 
         <Input
-          label={tl("Staff Username")}
-          placeholder={tl("Enter username")}
+          label={tl("Username or email")}
+          placeholder={tl("Enter username or email")}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required

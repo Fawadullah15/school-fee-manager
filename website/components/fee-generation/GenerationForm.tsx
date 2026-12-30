@@ -48,9 +48,15 @@ export const GenerationForm: React.FC<GenerationFormProps> = ({
   const [selectedYear, setSelectedYear] = useState<string>("2026");
   const [selectedMonth, setSelectedMonth] = useState<string>(String(currentDate.getMonth() + 1));
   const [selectedClass, setSelectedClass] = useState<string>("All");
-  const [dueDate, setDueDate] = useState<string>(
-    `2026-${String(currentDate.getMonth() + 1).padStart(2, "0")}-10`
-  );
+  const [dueDate, setDueDate] = useState<string>(() => {
+    // 10th of this month, or a week ahead if that is already past.
+    const tenth = new Date(currentDate.getFullYear(),
+      currentDate.getMonth(), 10);
+    const due = tenth > currentDate
+      ? tenth
+      : new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+    return due.toISOString().slice(0, 10);
+  });
 
   const handleMonthChange = (month: string) => {
     setSelectedMonth(month);

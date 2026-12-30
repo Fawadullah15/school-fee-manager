@@ -62,6 +62,33 @@ def test_register_creates_isolated_demo_and_signs_in(client, db):
         Student.school_id == school.id).all()
     assert len(students) == 6
     assert all("Demo" in (s.remarks or "") for s in students)
+    # Correct genders (2026-12-30 live-test defect: all were Male).
+    by_name = {s.first_name: s.gender for s in students}
+    assert by_name["Fatima"] == "Female"
+    assert by_name["Ayesha"] == "Female"
+    assert by_name["Zainab"] == "Female"
+    assert by_name["Ali"] == "Male"
+    # Seeded fee due date is never already past on arrival.
+    from datetime import date as _date
+    from backend.app.models.monthly_fee import MonthlyFee
+    fees = db.query(MonthlyFee).filter(
+        MonthlyFee.school_id == school.id).all()
+    assert len(fees) == 6
+    assert all(f.due_date > _date.today().isoformat() for f in fees)
+    # Richer sample data across modules, tenant-scoped.
+    from backend.app.models.attendance_exams import (
+        AttendanceRecord, ExamMark, ExamTerm)
+    from backend.app.models.expense import Expense
+    from backend.app.models.parent_portal import Notice
+    from backend.app.models.phase4c import StaffMember, TimetableEntry
+    from backend.app.models.phase5 import HomeworkEntry
+    for model, minimum in ((StaffMember, 2), (AttendanceRecord, 6),
+                           (HomeworkEntry, 2), (Notice, 1),
+                           (TimetableEntry, 30), (Expense, 2),
+                           (ExamTerm, 1), (ExamMark, 12)):
+        count = db.query(model).filter(
+            model.school_id == school.id).count()
+        assert count >= minimum, (model.__tablename__, count)
 
     # Signed in straight away: own students visible, dashboard works.
     headers = {"Authorization": f"Bearer {body['access_token']}"}
@@ -71,6 +98,12 @@ def test_register_creates_isolated_demo_and_signs_in(client, db):
     assert current.status_code == 200, current.text
     assert current.json()["is_demo"] is True
     assert current.json()["id"] == school.id
+    # Fee-generation class picker source lists real demo classes.
+    classes = client.get("/api/v1/students/classes/list",
+                         headers=headers)
+    assert classes.status_code == 200, classes.text
+    assert "Grade 1" in classes.json()
+    assert "Grade 2" in classes.json()
     listed = client.get("/api/v1/students", headers=headers)
     assert listed.status_code == 200, listed.text
     rows = listed.json()
