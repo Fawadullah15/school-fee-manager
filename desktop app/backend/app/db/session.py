@@ -501,7 +501,7 @@ def init_db() -> None:
                         SELECT MAX(id)
                         FROM fee_structures
                         WHERE is_active = 1
-                        GROUP BY LOWER(TRIM(class_name))
+                        GROUP BY school_id, LOWER(TRIM(class_name))
                     ) AND is_active = 1;
                     """)
                 )
@@ -509,7 +509,10 @@ def init_db() -> None:
 
                 # 2. Performance Indexes on Students, Payments, MonthlyFees, and Expenses
                 performance_indexes = [
-                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_fee_structures_active_class ON fee_structures(class_name) WHERE is_active = 1;",
+                    # Per-school: two schools may both have an active
+                    # "Grade 1" structure (demo registration).
+                    "DROP INDEX IF EXISTS uq_fee_structures_active_class;",
+                    "CREATE UNIQUE INDEX IF NOT EXISTS uq_fee_structures_active_school_class ON fee_structures(school_id, class_name) WHERE is_active = 1;",
                     "CREATE UNIQUE INDEX IF NOT EXISTS uq_payments_receipt_number ON payments(receipt_number);",
                     "CREATE INDEX IF NOT EXISTS ix_students_first_name ON students(first_name);",
                     "CREATE INDEX IF NOT EXISTS ix_students_last_name ON students(last_name);",

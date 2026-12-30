@@ -27,6 +27,14 @@ export interface UserUpdatePayload {
   is_active?: boolean;
 }
 
+export interface DemoRegisterResponse extends AuthTokenResponse {
+  is_demo?: boolean;
+  demo_expires_at?: string | null;
+  demo_days?: number;
+  school_name?: string | null;
+  school_slug?: string | null;
+}
+
 export interface AuthTokenResponse {
   access_token: string;
   token_type: string;

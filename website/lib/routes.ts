@@ -21,6 +21,7 @@ export const ROUTES = {
   student: "/student",
   parent: "/parent",
   landing: "/landing",
+  tryDemo: "/try-demo",
 } as const;
 
 export type PortalRole = "teacher" | "student" | "parent";
@@ -40,6 +41,7 @@ const NON_RETURN_PATHS = new Set<string>([
   ROUTES.chooser,
   ROUTES.adminLogin,
   ROUTES.landing,
+  ROUTES.tryDemo,
 ]);
 
 /** Validate a `next` return destination: only a same-site

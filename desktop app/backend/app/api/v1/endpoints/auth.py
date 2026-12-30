@@ -11,6 +11,8 @@ from backend.app.schemas.user import (
     UserResponse,
     TotpCodeRequest,
     ChangePinRequest,
+    DemoRegisterRequest,
+    DemoRegisterResponse,
 )
 from backend.app.services.auth_service import auth_service
 from backend.app.services.audit_service import audit_service
@@ -69,6 +71,35 @@ def bootstrap_admin(
     )
     _set_session_cookie(response, result.access_token)
     return result
+
+
+@router.post(
+    "/register-demo",
+    response_model=DemoRegisterResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a free 14-day demo school (email + own PIN)",
+)
+def register_demo(
+    payload: DemoRegisterRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> DemoRegisterResponse:
+    from backend.app.core.errors import AppException
+    if payload.website:
+        raise AppException("Registration could not be completed.",
+                           status_code=400)
+    if payload.pin != payload.confirm_pin:
+        raise AppException("PIN and Confirmation PIN do not match.",
+                           status_code=400)
+    from backend.app.core.middleware import client_ip as _cip
+    from backend.app.services.demo_registration_service import register_demo as _register
+    result = _register(
+        db, name=payload.name, email=payload.email,
+        school_name=payload.school_name, phone=payload.phone,
+        pin=payload.pin, ip_address=_cip(request))
+    _set_session_cookie(response, result["access_token"])
+    return DemoRegisterResponse(**result)
 
 
 @router.post(

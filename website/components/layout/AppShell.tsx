@@ -11,7 +11,7 @@ import { useLicensing } from "@/lib/licensing-context";
 import { FirstRunSetupModal } from "@/components/auth/FirstRunSetupModal";
 import { LicenseActivationModal } from "@/components/licensing/LicenseActivationModal";
 import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
-import { setAuthToken } from "@/lib/api";
+import { setAuthToken, fetchFromApi } from "@/lib/api";
 import { loginRedirectFor } from "@/lib/routes";
 import { getModules } from "@/lib/phase7b-api";
 import Link from "next/link";
@@ -52,6 +52,13 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, [isDrawerOpen]);
   const { user, isAuthenticated, isInitialized, isLoading, mustChangePin, clearMustChangePin, logout, refreshUser } = useAuth();
+  const { language } = useLanguage();
+  // Self-service demo banner: only for is_demo tenants.
+  const [demoInfo, setDemoInfo] = useState<{ is_demo?: boolean; demo_expires_at?: string | null } | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) { setDemoInfo(null); return; }
+    fetchFromApi<any>("/schools/current").then((r) => setDemoInfo(r)).catch(() => setDemoInfo(null));
+  }, [isAuthenticated]);
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
 
   // Signed out on a protected staff page: go cleanly to the
@@ -101,6 +108,19 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
       <div className="main-wrapper">
         <Navbar onMenuClick={() => setIsDrawerOpen(true)} />
         <main className="content-area" id="main-content" tabIndex={-1}>
+          {isAuthenticated && demoInfo?.is_demo && (
+            <div role="status" style={{ background: "#FFF3D6", border: "1px solid #FFE3A3", color: "#5C4300", borderRadius: 16, padding: "0.8rem 1rem", marginBottom: "1rem", display: "flex", flexWrap: "wrap", gap: "0.6rem 1rem", alignItems: "center", justifyContent: "space-between", fontWeight: 650, lineHeight: 1.55 }}>
+              <span>
+                {language === "ur"
+                  ? `یہ آپ کا 14 دن کا ڈیمو اسکول ہے، نمونہ ڈیٹا کے ساتھ۔${demoInfo.demo_expires_at ? ` ڈیمو ${new Date(demoInfo.demo_expires_at).toLocaleDateString("ur-PK")} کو ختم ہوگا۔` : ""}`
+                  : `This is your 14-day demo school with sample data.${demoInfo.demo_expires_at ? ` Demo ends ${new Date(demoInfo.demo_expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.` : ""}`}
+              </span>
+              <a href="https://wa.me/923141976210" target="_blank" rel="noopener noreferrer"
+                style={{ background: "#17202B", color: "#FFFFFF", borderRadius: 999, padding: "0.55rem 1.1rem", fontWeight: 800, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" }}>
+                {language === "ur" ? "اصل اکاؤنٹ کے لیے واٹس ایپ کریں" : "WhatsApp to get your real account"}
+              </a>
+            </div>
+          )}
           {isAuthenticated && isLicensed && modulePending ? (
             <div className="card empty-state-card" role="status" aria-label={tl("Loading")}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--color-text)" }}>{tl("Loading…")}</h2>

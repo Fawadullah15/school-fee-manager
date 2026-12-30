@@ -24,7 +24,7 @@ class AuditLog(TenantMixin, Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     user_id = Column(Integer, nullable=True, index=True)
-    username = Column(String(100), nullable=False, default="System", index=True)
+    username = Column(String(120), nullable=False, default="System", index=True)
     
     # Action: 'STUDENT_CREATED', 'PAYMENT_RECORDED', 'FEE_GENERATED', 'EXPENSE_ADDED', etc.
     action = Column(String(100), nullable=False, index=True)

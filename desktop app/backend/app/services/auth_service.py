@@ -217,6 +217,19 @@ class AuthService:
                 "This staff account has been disabled. Please contact "
                 "the administrator.", status_code=403)
 
+        # Self-service demo expiry: only is_demo tenants, never real
+        # schools, never super-admins.
+        if not getattr(user, "is_super_admin", False):
+            from backend.app.models.school import School
+            from backend.app.services.demo_registration_service import demo_expired
+            _school = (db.query(School)
+                       .filter(School.id == (user.school_id or 1)).first())
+            if demo_expired(_school):
+                raise AppException(
+                    "Your 14-day demo has ended. Message Quantum AI on "
+                    "WhatsApp to continue with your school account.",
+                    status_code=403)
+
         # TOTP two-factor (Phase 2): required only when enabled.
         if getattr(user, "totp_enabled", False):
             from backend.app.services import totp_service

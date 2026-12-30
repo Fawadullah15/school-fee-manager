@@ -72,6 +72,11 @@ def _serialize(db, school):
             school.plan_expires_at.isoformat() if school.plan_expires_at else None
         ),
         "expired": school_expired(school),
+        "is_demo": bool(getattr(school, "is_demo", False)),
+        "demo_expires_at": (
+            school.demo_expires_at.isoformat()
+            if getattr(school, "demo_expires_at", None) else None
+        ),
         "logo_url": school.logo_url,
         "primary_color": school.primary_color,
         "contact_phone": school.contact_phone,
