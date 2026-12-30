@@ -25,6 +25,7 @@ from backend.app.api.v1.endpoints import (
     expenses,
     voucher_templates,
     schools,
+    super_admin,
     attendance,
     exams,
     transport,
@@ -52,6 +53,7 @@ api_router.include_router(licensing.router, prefix="/license", tags=["Offline In
 api_router.include_router(auth.router, prefix="/auth", tags=["Staff Authentication & PIN Access"])
 api_router.include_router(users.router, prefix="/users", tags=["Staff & Role Management"])
 api_router.include_router(schools.router, prefix="/schools", tags=["Multi-School & Plans (Phase 3)"])
+api_router.include_router(super_admin.router, prefix="/super-admin", tags=["Super Admin Centre"])
 
 api_router.include_router(academic.router, prefix="/academic", tags=["Academic Classes, Sections & Factory Reset"])
 

@@ -232,6 +232,7 @@ _PREFIX_MODULE = [
     ("/api/v1/audit", "audit"),
     ("/api/v1/api-keys", "api_keys"),
     ("/api/v1/schools", "schools"),
+    ("/api/v1/super-admin", "schools"),
     ("/api/v1/help", "dashboard"),
     ("/api/v1/license", "settings"),
 ]

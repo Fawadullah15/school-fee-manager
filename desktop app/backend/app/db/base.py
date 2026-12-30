@@ -48,6 +48,7 @@ from backend.app.models.phase6c import LibraryBook, LibraryMember, LibraryIssue,
 from backend.app.models.hardening import PaymentIdempotencyKey, BackgroundJob, BackupSnapshot
 from backend.app.models.role_separation import NoticeRead, OfficeChatThread, OfficeChatMessage
 from backend.app.modules.backup.models import BackupRecord
+from backend.app.models.platform import PlatformPayment, SupportTicket
 
 __all__ = [
     "Base",
