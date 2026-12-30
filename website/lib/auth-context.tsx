@@ -21,6 +21,7 @@ interface AuthContextType {
   role: UserRole | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   isAdministration: boolean;
   isCashier: boolean; // Alias for isAdministration for backwards compatibility
   isViewer: boolean;
@@ -182,6 +183,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAuthenticated = !!user;
 
   const isAdmin = role === "Admin" || role === "Administrator";
+  const isSuperAdmin = !!user?.is_super_admin;
   const isAdministration = role === "Administration" || role === "Cashier" || isAdmin;
   const isCashier = isAdministration;
   const isViewer = role === "Viewer";
@@ -202,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         isAuthenticated,
         isAdmin,
+        isSuperAdmin,
         isAdministration,
         isCashier,
         isViewer,

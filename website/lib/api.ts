@@ -2157,6 +2157,10 @@ export async function staffLogout(): Promise<{ success: boolean }> {
   } finally {
 
     setAuthToken(null);
+    try {
+      window.localStorage.removeItem("sfm_school_id");
+      window.localStorage.removeItem("sfm_school_context_name");
+    } catch { /* storage unavailable */ }
 
   }
 

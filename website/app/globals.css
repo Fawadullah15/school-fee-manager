@@ -1667,3 +1667,72 @@ html[dir="rtl"] .sidebar-link { padding: 0.7rem 1rem 0.7rem 2.6rem; font-size: 1
   transition: background-color 9999s ease-in-out 0s;
 }
 .app-sidebar .sidebar-search button { color: #e8f1f8 !important; }
+
+/* ============================================================
+   Platform Control shell (2026-12-30): the Quantum AI Super
+   Admin is a separate control plane from the distributed
+   school software. Dark navy Quantum AI branding, platform
+   nav only; school shells keep school name/logo/theme.
+   ============================================================ */
+.platform-shell { background: linear-gradient(180deg, #071214 0, #0b1c26 220px, var(--color-bg) 220px); }
+.platform-shell .app-navbar { background: rgba(2, 7, 8, 0.92); color: #f0fdfa; }
+.platform-shell .navbar-title { color: #f0fdfa; }
+.platform-shell .navbar-subtitle { color: #99f6e4; }
+.platform-shell .navbar-date { color: #c9d6e2; }
+.platform-shell .navbar-user { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22); }
+.platform-shell .navbar-user-name { color: #f0fdfa; }
+.platform-shell .navbar-user-role { color: #67e8f9; }
+.app-sidebar.platform-sidebar {
+  background: linear-gradient(170deg, #071214 0%, #020708 55%, #0a1f2e 100%);
+  border-inline-end: 1px solid rgba(103, 232, 249, 0.25);
+}
+.platform-brand { display: flex; align-items: center; gap: 0.8rem; padding: 1.15rem 1.15rem 0.9rem; }
+.platform-brand img { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: #fff; flex-shrink: 0; }
+.platform-brand-name { font-size: 1.18rem; font-weight: 850; color: #f0fdfa; line-height: 1.25; }
+.platform-brand-sub { font-size: 0.95rem; font-weight: 750; color: #67e8f9; line-height: 1.4; }
+.platform-brand-mode { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #99f6e4; line-height: 1.5; }
+html[dir="rtl"] .platform-brand-mode { letter-spacing: 0; text-transform: none; }
+.platform-owner-badge {
+  margin: 0 0.95rem 0.9rem; display: flex; gap: 0.55rem; align-items: center;
+  background: rgba(20, 184, 166, 0.16); border: 1px solid rgba(103, 232, 249, 0.4);
+  color: #ccfbf1; border-radius: 14px; padding: 0.65rem 0.8rem;
+  font-size: 0.92rem; font-weight: 700; line-height: 1.45;
+}
+.platform-nav { gap: 0.35rem; }
+.platform-nav-head {
+  padding: 0.8rem 0.85rem 0.35rem; font-size: 0.8rem; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; color: #7dd3fc;
+}
+html[dir="rtl"] .platform-nav-head { letter-spacing: 0; text-transform: none; font-size: 0.92rem; }
+.platform-nav-item {
+  display: flex; align-items: center; gap: 0.85rem; width: 100%;
+  min-height: 52px; padding: 0.7rem 1rem; border-radius: var(--radius-full);
+  background: transparent; border: none; cursor: pointer; text-align: start;
+  color: #e8f1f8; font-size: 1.05rem; font-weight: 650; font-family: inherit;
+  text-decoration: none; line-height: 1.4;
+}
+.platform-nav-item:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.platform-nav-item.active { background: #14b8a6; color: #04211d; font-weight: 850; box-shadow: 0 6px 18px rgba(0,0,0,0.35); }
+.platform-nav-create { border: 1.5px dashed rgba(103,232,249,0.55); color: #a5f3fc; }
+.platform-nav-note { margin: 0; padding: 0 0.85rem 0.5rem; color: #b6c7d6; font-size: 0.92rem; line-height: 1.55; }
+.platform-footer {
+  display: flex; align-items: center; gap: 0.65rem; padding: 0.9rem 1.1rem;
+  border-top: 1px solid rgba(255,255,255,0.16); color: #f0fdfa;
+}
+.platform-footer > div { flex: 1; min-width: 0; }
+.platform-footer-name { font-weight: 800; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.platform-footer-role { color: #67e8f9; font-size: 0.85rem; font-weight: 700; }
+.platform-footer-hint { color: #7d93a8; }
+/* Owner viewing one school: clear mode banner in school shell. */
+.school-context-banner {
+  background: #020708; color: #f0fdfa; border: 1px solid rgba(103,232,249,0.45);
+  border-radius: 16px; padding: 0.8rem 1rem; margin-bottom: 1rem;
+  display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center;
+  justify-content: space-between; font-weight: 700; line-height: 1.55;
+}
+.school-context-banner .ctx-school { color: #67e8f9; }
+.school-context-banner a {
+  background: #14b8a6; color: #04211d; border-radius: 999px; font-weight: 850;
+  padding: 0.55rem 1.1rem; text-decoration: none; min-height: 44px;
+  display: inline-flex; align-items: center;
+}

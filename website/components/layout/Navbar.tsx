@@ -19,9 +19,13 @@ import { NotificationBell } from "@/components/layout/NotificationBell";
 export interface NavbarProps {
   /** Opens the mobile navigation drawer. */
   onMenuClick?: () => void;
+  /** "platform" shows Quantum AI Platform Control identity and
+   *  hides school-only items (notification bell). */
+  variant?: "platform" | "school";
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" }) => {
+  const isPlatform = variant === "platform";
   // Static hosting serves pages at "/students/" while the prerender
   // (and every route table below) uses "/students". Normalize the
   // trailing slash so the first client render matches the
@@ -94,6 +98,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
       "/reports": { en: "Collections, payment methods & reconciliations", ur: "وصولی، ادائیگی کے طریقے و ملان" },
     };
     const sub = subtitles[pathname];
+    if (isPlatform) {
+      return {
+        title: tl("Quantum AI Super Admin"),
+        subtitle: tl("Platform Control — owner only"),
+      };
+    }
     return {
       title: key ? t(key) : tl("School Fee Manager"),
       subtitle: sub ? (language === "ur" ? sub.ur : sub.en)
@@ -150,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
 
         <div className="navbar-date">{todayFormatted}</div>
 
-        {isAuthenticated && user ? <NotificationBell /> : null}
+        {!isPlatform && isAuthenticated && user ? <NotificationBell /> : null}
 
         {isAuthenticated && user ? (
           <div className="navbar-user">
@@ -159,7 +169,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
             </div>
             <div className="navbar-user-meta">
               <span className="navbar-user-name">{user.name}</span>
-              <span className="navbar-user-role">{tl(role ? role.charAt(0).toUpperCase() + role.slice(1) : "Staff")}</span>
+              <span className="navbar-user-role">{isPlatform ? tl("Platform owner") : tl(role ? role.charAt(0).toUpperCase() + role.slice(1) : "Staff")}</span>
             </div>
             <button
               type="button"

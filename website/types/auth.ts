@@ -12,6 +12,9 @@ export interface User {
   last_login_at?: string | null;
   /** Backend may require a PIN change before entering the app. */
   must_change_pin?: boolean;
+  /** Platform owner flag from the server; school users never have it. */
+  is_super_admin?: boolean;
+  school_id?: number | null;
 }
 
 export interface UserCreatePayload {

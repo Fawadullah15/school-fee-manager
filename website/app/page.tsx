@@ -15,7 +15,7 @@ import { LAST_ROLE_KEY, PORTAL_TOKEN_KEYS, resolveRootTarget, type PortalRole } 
 
 export default function RootPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isSuperAdmin } = useAuth();
   const { tl } = useLanguage();
 
   useEffect(() => {
@@ -31,9 +31,9 @@ export default function RootPage() {
       // storage unavailable: treat as signed out
     }
     router.replace(
-      resolveRootTarget({ staffAuthenticated: isAuthenticated, portalTokens, lastRole })
+      resolveRootTarget({ staffAuthenticated: isAuthenticated, staffIsSuperAdmin: isSuperAdmin, portalTokens, lastRole })
     );
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, isAuthenticated, isSuperAdmin, router]);
 
   return (
     <div

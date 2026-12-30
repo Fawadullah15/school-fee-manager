@@ -3,8 +3,10 @@ import { useLanguage } from "@/lib/i18n-context";
 
 import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { PlugZap, KeyRound, Hourglass } from "lucide-react";
+import { PlugZap, KeyRound, Hourglass, Lock, Crown } from "lucide-react";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { PlatformSidebar, type PlatformTab } from "@/components/layout/PlatformSidebar";
+import { exitSchoolContext, readSchoolContext, shellVariantForPath } from "@/lib/platform-mode";
 import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/lib/auth-context";
 import { useLicensing } from "@/lib/licensing-context";
@@ -35,13 +37,23 @@ const ROUTE_MODULES: Record<string, string> = {
 
 interface AppShellProps {
   children: React.ReactNode;
+  /** "platform" = Quantum AI Super Admin control shell;
+   *  "school" (default) = one distributed school's software. */
+  variant?: "platform" | "school";
+  platformTab?: PlatformTab;
+  onPlatformTab?: (tab: PlatformTab) => void;
+  onCreateSchool?: () => void;
 }
 
-export const AppShell: React.FC<AppShellProps> = ({ children }) => {
+export const AppShell: React.FC<AppShellProps> = ({
+  children, variant, platformTab = "schools", onPlatformTab, onCreateSchool,
+}) => {
   const { tl, tlf } = useLanguage();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const shell = variant ?? shellVariantForPath(pathname);
+  const isPlatform = shell === "platform";
 
   // Close the mobile drawer on navigation / Escape.
   useEffect(() => { setIsDrawerOpen(false); }, [pathname]);
@@ -51,14 +63,16 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [isDrawerOpen]);
-  const { user, isAuthenticated, isInitialized, isLoading, mustChangePin, clearMustChangePin, logout, refreshUser } = useAuth();
+  const { user, isAuthenticated, isInitialized, isLoading, mustChangePin, clearMustChangePin, logout, refreshUser, isSuperAdmin } = useAuth();
   const { language } = useLanguage();
   // Self-service demo banner: only for is_demo tenants.
-  const [demoInfo, setDemoInfo] = useState<{ is_demo?: boolean; demo_expires_at?: string | null } | null>(null);
+  const [demoInfo, setDemoInfo] = useState<{ is_demo?: boolean; demo_expires_at?: string | null; name?: string } | null>(null);
+  const [schoolContextName, setSchoolContextName] = useState("");
   useEffect(() => {
-    if (!isAuthenticated) { setDemoInfo(null); return; }
+    if (!isAuthenticated || isPlatform) { setDemoInfo(null); return; }
     fetchFromApi<any>("/schools/current").then((r) => setDemoInfo(r)).catch(() => setDemoInfo(null));
-  }, [isAuthenticated]);
+    try { setSchoolContextName(readSchoolContext(window.localStorage)?.name || ""); } catch { setSchoolContextName(""); }
+  }, [isAuthenticated, isPlatform, pathname]);
   const { isLicensed, isBackendConnected, isLoadingLicense, licenseStatus, refreshLicense } = useLicensing();
 
   // Signed out on a protected staff page: go cleanly to the
@@ -69,10 +83,10 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   // render AppShell.
   const [modules, setModules] = useState<Record<string, boolean> | null>(null);
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isPlatform) return;
     getModules().then((r) => setModules(r.modules || {}))
       .catch(() => setModules({}));
-  }, [isAuthenticated, pathname]);
+  }, [isAuthenticated, isPlatform, pathname]);
   const routeModule = ROUTE_MODULES[
     Object.keys(ROUTE_MODULES)
       .filter((r) => pathname === r || pathname.startsWith(r + "/"))
@@ -102,13 +116,49 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     );
   }
 
+  const ownerBlocked = isPlatform && isAuthenticated && isLicensed && !isSuperAdmin;
+  // Blocked school users get school chrome only: no platform
+  // navigation or owner identity is shown to them.
+  const chromePlatform = isPlatform && !ownerBlocked;
+
   return (
-    <div className="app-container">
-      <Sidebar isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+    <div className={`app-container${chromePlatform ? " platform-shell" : " school-shell"}`}>
+      {chromePlatform ? (
+        <PlatformSidebar
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          tab={platformTab}
+          onTab={(tab) => onPlatformTab?.(tab)}
+          onCreateSchool={() => onCreateSchool?.()}
+        />
+      ) : (
+        <Sidebar isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+      )}
       <div className="main-wrapper">
-        <Navbar onMenuClick={() => setIsDrawerOpen(true)} />
+        <Navbar onMenuClick={() => setIsDrawerOpen(true)} variant={chromePlatform ? "platform" : "school"} />
         <main className="content-area" id="main-content" tabIndex={-1}>
-          {isAuthenticated && demoInfo?.is_demo && (
+          {!isPlatform && isAuthenticated && isSuperAdmin && (
+            <div role="status" className="school-context-banner">
+              <span>
+                <Crown size={17} aria-hidden="true" style={{ verticalAlign: "-3px", marginInlineEnd: 6 }} />
+                {tl("Platform owner viewing school software")}
+                {": "}
+                <span className="ctx-school">{schoolContextName || demoInfo?.name || tl("Current school")}</span>
+                {" · "}{tl("This is one school's separate system, not Platform Control.")}
+              </span>
+              <a
+                href="/super-admin"
+                onClick={(e) => {
+                  e.preventDefault();
+                  try { exitSchoolContext(window.localStorage); } catch { /* storage unavailable */ }
+                  router.push("/super-admin");
+                }}
+              >
+                {tl("Back to Platform Control")}
+              </a>
+            </div>
+          )}
+          {!isPlatform && isAuthenticated && demoInfo?.is_demo && (
             <div role="status" style={{ background: "#FFF3D6", border: "1px solid #FFE3A3", color: "#5C4300", borderRadius: 16, padding: "0.8rem 1rem", marginBottom: "1rem", display: "flex", flexWrap: "wrap", gap: "0.6rem 1rem", alignItems: "center", justifyContent: "space-between", fontWeight: 650, lineHeight: 1.55 }}>
               <span>
                 {(() => {
@@ -128,7 +178,18 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
               </a>
             </div>
           )}
-          {isAuthenticated && isLicensed && modulePending ? (
+          {ownerBlocked ? (
+            <div className="card empty-state-card" role="alert">
+              <div className="icon-badge icon-badge--pink" style={{ width: 64, height: 64, marginBottom: "1.1rem" }}>
+                <Lock size={26} aria-hidden="true" />
+              </div>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, letterSpacing: "-0.02em", color: "var(--color-text)", marginBottom: "0.5rem" }}>
+                {tl("Platform Control is owner only")}</h2>
+              <p style={{ fontSize: "0.95rem", color: "var(--color-text-secondary)", maxWidth: "480px", marginBottom: "1.25rem" }}>
+                {tl("This area belongs to the Quantum AI Super Admin who gives access to schools. Your school software is separate and your records are safe there.")}</p>
+              <Link href="/dashboard" className="btn btn-primary">{tl("Go to my school dashboard")}</Link>
+            </div>
+          ) : isAuthenticated && isLicensed && modulePending ? (
             <div className="card empty-state-card" role="status" aria-label={tl("Loading")}>
               <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--color-text)" }}>{tl("Loading…")}</h2>
             </div>

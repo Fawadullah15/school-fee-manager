@@ -17,7 +17,7 @@ import { ROUTES, safeNextPath } from "@/lib/routes";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isInitialized } = useAuth();
+  const { isAuthenticated, isLoading, isInitialized, isSuperAdmin } = useAuth();
   const { isLicensed, isLoadingLicense } = useLicensing();
   const { tl } = useLanguage();
   const [nextPath, setNextPath] = useState<string | null>(null);
@@ -33,8 +33,8 @@ export default function AdminLoginPage() {
     try {
       next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     } catch { /* default to dashboard */ }
-    router.replace(next ?? ROUTES.dashboard);
-  }, [isLoading, isAuthenticated, router]);
+    router.replace(next ?? (isSuperAdmin ? ROUTES.superAdmin : ROUTES.dashboard));
+  }, [isLoading, isAuthenticated, isSuperAdmin, router]);
 
   return (
     <div

@@ -11,6 +11,7 @@
  *   /student     student sign-in + home
  *   /parent      parent sign-in + home
  *   /landing     public sales page
+ *   /super-admin Quantum AI Platform Control (owner only)
  */
 export const ROUTES = {
   root: "/",
@@ -22,6 +23,7 @@ export const ROUTES = {
   parent: "/parent",
   landing: "/landing",
   tryDemo: "/try-demo",
+  superAdmin: "/super-admin",
 } as const;
 
 export type PortalRole = "teacher" | "student" | "parent";
@@ -77,10 +79,11 @@ export function loginRedirectFor(pathname: string | null | undefined): string {
  *  the chooser instead of guessing. Signed out: chooser. */
 export function resolveRootTarget(input: {
   staffAuthenticated: boolean;
+  staffIsSuperAdmin?: boolean;
   portalTokens: Partial<Record<PortalRole, boolean>>;
   lastRole?: string | null;
 }): string {
-  if (input.staffAuthenticated) return ROUTES.dashboard;
+  if (input.staffAuthenticated) return input.staffIsSuperAdmin ? ROUTES.superAdmin : ROUTES.dashboard;
   const roles = (Object.keys(PORTAL_TOKEN_KEYS) as PortalRole[]).filter(
     (r) => input.portalTokens[r]
   );
