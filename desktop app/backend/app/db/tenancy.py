@@ -99,6 +99,7 @@ SCHOOL_SCOPED_SETTING_BASES = (
     "sms_settings",
     "whatsapp_settings",
     "support_contact",
+    "google_drive_token_settings",
 )
 # Installation-global keys: one value for the whole installation,
 # never school-scoped. Documented in docs/ONLINE_SAAS_RUNBOOK.md.

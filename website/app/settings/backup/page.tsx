@@ -40,6 +40,7 @@ import { RestoreConfirmationModal } from "@/components/backup/RestoreConfirmatio
 import { RestoreUploadModal } from "@/components/backup/RestoreUploadModal";
 import { TestBackupModal } from "@/components/backup/TestBackupModal";
 import { RestoreJsonSection } from "@/components/backup/RestoreJsonSection";
+import { GoogleDriveOnlineCard } from "@/components/backup/GoogleDriveOnlineCard";
 import { useLanguage } from "@/lib/i18n-context";
 
 export default function BackupAndRestorePage() {
@@ -278,6 +279,8 @@ export default function BackupAndRestorePage() {
               {tl("Download Backup")} </Button>
           </div>
 
+          <GoogleDriveOnlineCard onChanged={loadData} />
+
           {/* Restore from downloaded JSON backup (dry-run preview first) */}
           <RestoreJsonSection onRestored={loadData} />
 
@@ -302,7 +305,7 @@ export default function BackupAndRestorePage() {
             <details style={{ padding: "0.875rem 1.125rem", backgroundColor: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
               <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: "0.875rem", minHeight: "44px", display: "flex", alignItems: "center" }}>{tl("Desktop version options")}</summary>
               <p style={{ fontSize: "0.8125rem", color: "var(--color-text-secondary)", lineHeight: 1.6, margin: "0.5rem 0 0" }}>
-                {tl("Local folders, Google Drive folder sync and scheduled snapshots work only in the desktop version. On this online version, Download Full Backup above is your real backup.")}
+                {tl("Local folders and scheduled snapshots work only in the desktop version. On this online version, use Download Full Backup or Google Drive Backup above.")}
               </p>
             </details>
           )}

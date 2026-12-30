@@ -113,3 +113,14 @@ export interface RestoreUploadedFileRequest {
   temp_file_token: string;
   confirm_loss_warning?: boolean;
 }
+
+export interface DriveOnlineStatus {
+  configured: boolean;
+  connected: boolean;
+  account_email?: string | null;
+  folder_name: string;
+  auto_upload: boolean;
+  last_upload_at?: string | null;
+  last_upload_file?: string | null;
+  setup_message?: string | null;
+}
