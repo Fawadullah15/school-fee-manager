@@ -86,31 +86,36 @@ def _seed_sample_data(db: Session, school) -> None:
                                 fee_head_id=head.id, amount=3500,
                                 school_id=school_id))
     students = [
-        ("DEMO-001", "Ali", "Demo", "Grade 1"),
-        ("DEMO-002", "Fatima", "Demo", "Grade 1"),
-        ("DEMO-003", "Ahmed", "Sample", "Grade 1"),
-        ("DEMO-004", "Ayesha", "Sample", "Grade 2"),
-        ("DEMO-005", "Bilal", "Example", "Grade 2"),
-        ("DEMO-006", "Zainab", "Example", "Grade 2"),
+        ("DEMO-001", "Ali", "Demo", "Grade 1", "Male"),
+        ("DEMO-002", "Fatima", "Demo", "Grade 1", "Female"),
+        ("DEMO-003", "Ahmed", "Sample", "Grade 1", "Male"),
+        ("DEMO-004", "Ayesha", "Sample", "Grade 2", "Female"),
+        ("DEMO-005", "Bilal", "Example", "Grade 2", "Male"),
+        ("DEMO-006", "Zainab", "Example", "Grade 2", "Female"),
     ]
-    for idx, (sid, first, last, class_name) in enumerate(students):
+    # Due date must never already be past on arrival: the 10th of the
+    # billing month, or a week from today when registering after it.
+    tenth = today.replace(day=10)
+    due = tenth if tenth > today else today + timedelta(days=7)
+    created_students = []
+    for idx, (sid, first, last, class_name, gender) in enumerate(students):
         student = Student(
             student_id=sid, first_name=first, last_name=last,
             father_name="Demo Guardian",
             guardian_phone="03000000000",
-            class_name=class_name, section="A",
+            class_name=class_name, section="A", gender=gender,
             admission_date=today.isoformat(), monthly_fee=3500,
             status="Active", remarks="Demo student (sample data)",
             school_id=school_id)
         db.add(student)
         db.flush()
+        created_students.append(student)
         paid = 3500 if idx < 2 else 0
         fee = MonthlyFee(
             student_id=student.id, billing_year=today.year,
             billing_month=today.month, billing_period=period,
             class_name=class_name,
-            due_date=today.replace(day=10).isoformat()
-            if today.day <= 28 else today.isoformat(),
+            due_date=due.isoformat(),
             current_amount=3500, previous_arrears=0, late_fee=0,
             total_due=3500, paid_amount=paid,
             status="Paid" if paid else "Unpaid",
@@ -136,6 +141,103 @@ def _seed_sample_data(db: Session, school) -> None:
             db.add(PaymentAllocation(
                 payment_id=payment.id, monthly_fee_id=fee.id,
                 allocated_amount=paid, school_id=school_id))
+    # Richer sample data so main pages look alive on arrival:
+    # teachers, attendance, homework, notice, timetable, expenses,
+    # exam term with marks. All labelled demo/sample, tenant-scoped.
+    from backend.app.models.attendance_exams import (
+        AttendanceRecord, ExamMark, ExamSubject, ExamTerm)
+    from backend.app.models.expense import Expense, ExpenseCategory
+    from backend.app.models.parent_portal import Notice
+    from backend.app.models.phase4c import StaffMember, TimetableEntry
+    from backend.app.models.phase5 import HomeworkEntry
+
+    for name, designation, salary in (
+            ("Miss Amina Demo", "Teacher (Demo)", 45000),
+            ("Mr Hassan Sample", "Teacher (Demo)", 48000)):
+        db.add(StaffMember(
+            name=name, designation=designation,
+            phone="03000000000", basic_salary=salary,
+            allowances=5000, deductions=0, is_active=True,
+            school_id=school_id))
+    for idx, student in enumerate(created_students):
+        db.add(AttendanceRecord(
+            student_id=student.id, class_name=student.class_name,
+            section="A", attendance_date=today.isoformat(),
+            status="Absent" if idx == 5 else "Present",
+            remarks="Demo attendance (sample data)",
+            marked_by="Demo", school_id=school_id))
+    for class_name, subject, title, desc in (
+            ("Grade 1", "Mathematics", "Counting practice (Demo)",
+             "Write numbers 1 to 50 in your notebook. Sample homework."),
+            ("Grade 2", "English", "Reading practice (Demo)",
+             "Read page 12 aloud and write five new words. Sample homework.")):
+        db.add(HomeworkEntry(
+            class_name=class_name, section="A", subject=subject,
+            title=title, description=desc,
+            homework_date=today.isoformat(),
+            due_date=(today + timedelta(days=1)).isoformat(),
+            is_published=True, school_id=school_id))
+    db.add(Notice(
+        title="Welcome to your demo school (Sample notice)",
+        body="This is a sample notice. Publish your own notices for "
+             "parents, students and teachers from here.",
+        audience="school", is_published=True, school_id=school_id))
+    for class_name, teacher in (("Grade 1", "Miss Amina Demo"),
+                                ("Grade 2", "Mr Hassan Sample")):
+        for period, subject, start, end in (
+                (1, "Mathematics", "08:00", "08:45"),
+                (2, "English", "08:45", "09:30"),
+                (3, "Urdu", "09:45", "10:30")):
+            for day in ("Monday", "Tuesday", "Wednesday",
+                        "Thursday", "Friday"):
+                db.add(TimetableEntry(
+                    class_name=class_name, section="A",
+                    day_of_week=day, period_number=period,
+                    start_time=start, end_time=end, subject=subject,
+                    teacher_name=teacher, room="Demo Room",
+                    school_id=school_id))
+    category = ExpenseCategory(
+        name="Office (Demo)", description="Sample expense category",
+        is_active=True, school_id=school_id)
+    db.add(category)
+    db.flush()
+    for title, amount in (("Stationery (Demo)", 2500),
+                          ("Electricity bill (Demo)", 8000)):
+        db.add(Expense(
+            title=title, category_id=category.id, amount=amount,
+            expense_date=today, payment_method="Cash",
+            vendor="Demo vendor",
+            description="Sample expense (demo data)",
+            school_id=school_id))
+    term = ExamTerm(
+        name=f"First Term {today.year} (Demo)",
+        academic_year=str(today.year),
+        start_date=today.isoformat(),
+        end_date=(today + timedelta(days=30)).isoformat(),
+        is_active=True, school_id=school_id)
+    db.add(term)
+    db.flush()
+    marks_cycle = (85, 92, 78, 95, 88, 90)
+    for class_name in ("Grade 1", "Grade 2"):
+        for subject_name in ("Mathematics", "English"):
+            subject = ExamSubject(
+                exam_term_id=term.id, class_name=class_name,
+                section="A", name=subject_name, total_marks=100,
+                pass_marks=40, school_id=school_id)
+            db.add(subject)
+            db.flush()
+            for idx, student in enumerate(created_students):
+                if student.class_name != class_name:
+                    continue
+                db.add(ExamMark(
+                    exam_subject_id=subject.id,
+                    student_id=student.id,
+                    marks_obtained=marks_cycle[idx],
+                    is_absent=False,
+                    remarks="Demo marks (sample data)",
+                    school_id=school_id))
+    db.flush()
+
     # School profile name so sidebar/receipts show their school.
     import json as _json
     from backend.app.models.settings import SystemSetting

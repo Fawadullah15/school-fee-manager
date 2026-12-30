@@ -11,7 +11,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Languages, ArrowRight } from "lucide-react";
+import { Languages, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
 import { registerDemo } from "@/lib/api";
 import { LOGO_Q_DATA_URI } from "@/lib/logo-q";
@@ -41,6 +41,10 @@ const STR = {
     errConfirm: "The two PINs do not match.",
     errGeneric: "Registration could not be completed. Please check your details and try again.",
     errDuplicate: "This email is already registered. Please sign in with your email and PIN, or use a different email.",
+    benefits: ["14 days free, no card needed", "Your own private demo school, nobody else can see it", "Sample students, fees, attendance and exams already added", "English and Urdu, works on phone and computer"],
+    emailHelp: "You will sign in with this email and your PIN.",
+    pinHelp: "Choose 6 to 12 digits you will remember. Do not share it.",
+    steps: "1. Register  ·  2. Your demo opens  ·  3. Explore everything",
   },
   ur: {
     toggle: "English",
@@ -65,6 +69,10 @@ const STR = {
     errConfirm: "دونوں پن ایک جیسے نہیں ہیں۔",
     errGeneric: "اندراج مکمل نہیں ہو سکا۔ براہ کرم تفصیلات جانچ کر دوبارہ کوشش کریں۔",
     errDuplicate: "یہ ای میل پہلے سے درج ہے۔ براہ کرم اپنی ای میل اور پن سے لاگ ان کریں، یا دوسری ای میل استعمال کریں۔",
+    benefits: ["14 دن مفت، کارڈ کی ضرورت نہیں", "آپ کا اپنا نجی ڈیمو اسکول، کوئی اور نہیں دیکھ سکتا", "نمونہ طلبہ، فیس، حاضری اور امتحانات پہلے سے شامل", "انگریزی اور اردو، فون اور کمپیوٹر دونوں پر"],
+    emailHelp: "آپ اسی ای میل اور اپنے پن سے لاگ ان کریں گے۔",
+    pinHelp: "6 سے 12 ہندسے منتخب کریں جو یاد رہیں۔ کسی کو نہ بتائیں۔",
+    steps: "1۔ اندراج کریں  ·  2۔ ڈیمو کھل جائے گا  ·  3۔ سب کچھ دیکھیں",
   },
 } as const;
 
@@ -142,7 +150,16 @@ export default function TryDemoPage() {
           <img src={LOGO_Q_DATA_URI} alt="" width={72} height={72}
             style={{ width: 72, height: 72, borderRadius: 18, objectFit: "cover", display: "block", marginBottom: "1rem" }} />
           <h1 style={{ margin: "0 0 0.5rem", fontSize: "clamp(1.6rem,5vw,2.1rem)", fontWeight: 850, letterSpacing: "-0.02em", color: "#17202B" }}>{s.title}</h1>
-          <p style={{ margin: "0 0 1.5rem", color: "#46536A", lineHeight: 1.65 }}>{s.sub}</p>
+          <p style={{ margin: "0 0 1rem", color: "#46536A", lineHeight: 1.65 }}>{s.sub}</p>
+          <ul style={{ listStyle: "none", margin: "0 0 1rem", padding: 0, display: "grid", gap: "0.55rem" }}>
+            {s.benefits.map((b) => (
+              <li key={b} style={{ display: "flex", gap: "0.55rem", alignItems: "flex-start", color: "#17202B", fontWeight: 650, lineHeight: 1.5 }}>
+                <CheckCircle2 size={20} color="#0E7A5F" aria-hidden style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{b}</span>
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: "0 0 1.5rem", background: "#FFF3D6", borderRadius: 12, padding: "0.7rem 0.9rem", fontWeight: 750, color: "#5C4300", textAlign: "center" }}>{s.steps}</p>
 
           <form onSubmit={onSubmit} noValidate>
             <div style={{ display: "grid", gap: "1rem" }}>
@@ -152,7 +169,8 @@ export default function TryDemoPage() {
               </div>
               <div>
                 <label htmlFor="demo-email" style={labelStyle}>{s.email}</label>
-                <input id="demo-email" style={inputStyle} type="email" dir="ltr" value={form.email} onChange={set("email")} autoComplete="email" placeholder="you@school.edu.pk" />
+                <input id="demo-email" style={inputStyle} type="email" dir="ltr" value={form.email} onChange={set("email")} autoComplete="email" placeholder="you@school.edu.pk" aria-describedby="demo-email-help" />
+                <p id="demo-email-help" style={{ margin: "0.35rem 0 0", fontSize: "0.85rem", color: "#46536A" }}>{s.emailHelp}</p>
               </div>
               <div>
                 <label htmlFor="demo-school" style={labelStyle}>{s.school}</label>
@@ -172,6 +190,7 @@ export default function TryDemoPage() {
                   <input id="demo-confirm" style={inputStyle} type="password" inputMode="numeric" dir="ltr" value={form.confirm_pin} onChange={set("confirm_pin")} autoComplete="new-password" />
                 </div>
               </div>
+              <p style={{ margin: "-0.4rem 0 0", fontSize: "0.85rem", color: "#46536A" }}>{s.pinHelp}</p>
               {/* Honeypot: hidden from people, catches simple bots. */}
               <input type="text" name="website" value={form.website} onChange={set("website")}
                 tabIndex={-1} autoComplete="off" aria-hidden="true"
@@ -183,6 +202,7 @@ export default function TryDemoPage() {
               )}
               <button type="submit" disabled={busy}
                 style={{ minHeight: 56, borderRadius: 999, border: "none", background: "#17202B", color: "#FFFFFF", fontWeight: 800, fontSize: "1.05rem", cursor: busy ? "wait" : "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", font: "inherit", opacity: busy ? 0.75 : 1 }}>
+                {busy && <Loader2 size={19} aria-hidden className="spin-animate" />}
                 {busy ? s.creating : s.submit}
                 {!busy && <ArrowRight size={19} aria-hidden className="rtl-flip" />}
               </button>

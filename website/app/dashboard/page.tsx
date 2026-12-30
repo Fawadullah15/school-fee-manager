@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { MetricCard } from "@/components/dashboard/MetricCard";
 import { FeeStatusBreakdown } from "@/components/dashboard/FeeStatusBreakdown";
 import { RecentPaymentsTable } from "@/components/dashboard/RecentPaymentsTable";
+import { DemoWelcomeChecklist } from "@/components/dashboard/DemoWelcomeChecklist";
 
 
 import { Button } from "@/components/ui/Button";
@@ -125,6 +126,8 @@ export default function DashboardPage() {
 
           </div>
         </div>
+
+        <DemoWelcomeChecklist />
 
         {/* ── R3 Admin home: money + today strip (existing summary data,
             quick actions only — no new API, no route changes) ── */}
