@@ -35,7 +35,7 @@ def get_backup_health(
     current_user: Optional[User] = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> BackupHealthStatus:
-    return backup_service.get_health_status(db=db)
+    return backup_service.get_health_status(db=db, school_id=getattr(current_user, 'school_id', None))
 
 
 @router.get(

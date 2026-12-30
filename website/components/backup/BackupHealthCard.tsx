@@ -49,6 +49,27 @@ export function BackupHealthCard({
 
   const isHealthy = health.overall_status === "Healthy";
 
+  if (health.hosted) {
+    return (
+      <div style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-lg)", padding: "1.25rem 1.5rem", boxShadow: "var(--shadow-sm)", display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+        <div style={{ width: "48px", height: "48px", borderRadius: "var(--radius-md)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: isHealthy ? "rgba(22,163,74,0.1)" : "rgba(245,158,11,0.12)", color: isHealthy ? "var(--color-success)" : "var(--color-warning)" }}>
+          {isHealthy ? <ShieldCheck size={24} /> : <AlertTriangle size={24} />}
+        </div>
+        <div style={{ flex: 1, minWidth: "220px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+            <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--color-text)", margin: 0 }}>{tl("Backup status")}</h2>
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", padding: "2px 8px", borderRadius: "9999px", background: isHealthy ? "var(--color-success-light)" : "var(--color-warning-light)", color: isHealthy ? "var(--color-success)" : "var(--color-warning)", border: `1px solid ${isHealthy ? "var(--color-success-border)" : "var(--color-warning-border)"}` }}>{tl(health.overall_status)}</span>
+          </div>
+          <p style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)", margin: "0.35rem 0 0", lineHeight: 1.5 }}>
+            {health.last_download_at
+              ? <>{tl("Last backup downloaded")}: <strong style={{ color: "var(--color-text)" }}>{formatLocalDateTime12Hour(health.last_download_at)}</strong>{health.last_download_by ? <> {tl("by")} {health.last_download_by}</> : null} · {health.total_downloads ?? 0} {tl("backup downloads")}. {isHealthy ? tl("Your backup is up to date. Keep the downloaded file safe.") : tl("Download a fresh backup below.")}</>
+              : <>{tl("No backup downloaded yet")}. {tl("Download your first backup below and keep the file safe.")}</>}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{
       background: "var(--color-card)",

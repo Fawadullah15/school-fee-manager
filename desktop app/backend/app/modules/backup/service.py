@@ -92,6 +92,13 @@ class BackupService:
         # Normalize Google Drive folder path and enabled state
         if "google_drive_folder_path" in updated_dict:
             raw_path = (updated_dict["google_drive_folder_path"] or "").strip()
+            if raw_path.lower().startswith(("http://", "https://")) or "drive.google.com" in raw_path.lower():
+                raise AppException(
+                    "That is a web link, not a folder on this computer. "
+                    "Enter the local Google Drive for Desktop folder path "
+                    "(for example G:\\My Drive\\SchoolBackups), or leave it empty. "
+                    "On the hosted online version, use Download Full Backup instead."
+                )
             updated_dict["google_drive_folder_path"] = raw_path if raw_path else None
             updated_dict["google_drive_enabled"] = bool(raw_path)
             self.gdrive_provider.folder_path = raw_path
@@ -132,8 +139,36 @@ class BackupService:
     # ==========================================
     # 2. Health & Diagnostics
     # ==========================================
-    def get_health_status(self, db: Session) -> BackupHealthStatus:
+    def get_health_status(self, db: Session, school_id=None) -> BackupHealthStatus:
         settings = self.get_settings(db)
+        try:
+            hosted = (db.bind.dialect.name if db.bind is not None else "") == "postgresql"
+        except Exception:
+            hosted = False
+        # Recorded JSON downloads (audit trail, per school).
+        last_download_at = None
+        last_download_by = None
+        total_downloads = 0
+        download_age_days = None
+        try:
+            from backend.app.models.audit import AuditLog
+            q = db.query(AuditLog).filter(
+                AuditLog.action == "BACKUP_EXPORTED",
+                AuditLog.status == "SUCCESS",
+            )
+            if school_id:
+                q = q.filter(AuditLog.school_id == int(school_id))
+            total_downloads = q.count()
+            latest_dl = q.order_by(AuditLog.id.desc()).first()
+            if latest_dl and latest_dl.created_at:
+                dt = latest_dl.created_at
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                last_download_at = dt.isoformat()
+                last_download_by = latest_dl.username
+                download_age_days = (datetime.now(timezone.utc) - dt).days
+        except Exception:
+            pass
         storage_info = self.local_provider.get_storage_info()
 
         # Query latest successful local backup
@@ -192,7 +227,18 @@ class BackupService:
         overall = "Healthy"
         warning = None
 
-        if not latest_local:
+        if hosted:
+            if last_download_at is None:
+                overall = "Attention Required"
+                warning = "No backup downloaded yet. Download your first backup below and keep the file safe."
+            elif download_age_days is not None and download_age_days > 7:
+                overall = "Attention Required"
+                warning = f"Your last backup download is {download_age_days} days old. Download a fresh backup below."
+            else:
+                overall = "Healthy"
+                warning = None
+            backup_age_days = download_age_days
+        elif not latest_local:
             overall = "Attention Required"
             warning = "No backup has been created yet. Please create your first backup to secure your school data."
         elif backup_age_days is not None and backup_age_days > 7:
@@ -213,6 +259,10 @@ class BackupService:
             local_disk_free_gb=storage_info["free_gb"],
             backup_age_days=backup_age_days,
             warning_message=warning,
+            hosted=hosted,
+            last_download_at=last_download_at,
+            last_download_by=last_download_by,
+            total_downloads=total_downloads,
         )
 
     def test_backup_connection(self, db: Session) -> TestBackupResponse:
@@ -482,10 +532,9 @@ class BackupService:
         if dialect == "postgresql":
             return BackupCreateResponse(
                 success=False,
-                message=("This school runs on the hosted database, so "
-                         "local file snapshots do not contain your "
-                         "data. Use 'Download JSON backup' on this "
-                         "page instead and keep the file safe."),
+                message=("On the online version your backup is the "
+                         "Download Full Backup file below. Download it "
+                         "and keep the file safe."),
                 local_status="Not available on hosted database",
                 cloud_status="Skipped",
                 backup_records=[],

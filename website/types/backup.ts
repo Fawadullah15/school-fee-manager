@@ -30,6 +30,10 @@ export interface BackupHealthStatus {
   local_disk_free_gb: number;
   backup_age_days?: number | null;
   warning_message?: string | null;
+  hosted?: boolean;
+  last_download_at?: string | null;
+  last_download_by?: string | null;
+  total_downloads?: number;
 }
 
 export interface BackupRecord {
