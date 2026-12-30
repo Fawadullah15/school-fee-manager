@@ -26,7 +26,8 @@ class User(TenantMixin, Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
     name = Column(String(100), nullable=False)
-    username = Column(String(50), nullable=False, index=True)
+    # 120: self-service demo admins sign in with their email address.
+    username = Column(String(120), nullable=False, index=True)
     pin_hash = Column(String(255), nullable=False)
     
     # Role: 'Administrator', 'Cashier', 'Viewer'

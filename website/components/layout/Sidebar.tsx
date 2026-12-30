@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, Layers, CreditCard, History, AlertCircle, BarChart3, MessageSquare, Settings, GraduationCap, Sparkles, Users2, Receipt, Bus, Wallet, CalendarDays, Zap, ClipboardCheck, Award, BookOpen, CalendarOff, ScrollText, ContactRound, LibraryBig, Package, QrCode, FileBarChart, UserCheck, FolderOpen, Search, Star, ChevronDown, Clock3, Rows3, Rows2, X } from "lucide-react";
 import { APP_METADATA } from "@/lib/constants";
+import { LOGO_Q_DATA_URI } from "@/lib/logo-q";
 import { useAuth } from "@/lib/auth-context";
 import { getSchoolProfile } from "@/lib/api";
 import { getModules } from "@/lib/phase7b-api";
@@ -178,7 +179,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
       <aside className={`app-sidebar${isOpen ? " open" : ""}${compact ? " compact" : ""}`} aria-label={t("mainNavigation")}>
         <div className="sidebar-brand">
           <div className="sidebar-logo">
-            {schoolLogo ? <img src={schoolLogo} alt={tl("School Logo")} width={44} height={44} decoding="async" onError={() => setSchoolLogo(null)} /> : <GraduationCap size={22} aria-hidden="true" />}
+            {/* School custom logo overrides; default is the Quantum AI Q emblem. */}
+            <img src={schoolLogo || LOGO_Q_DATA_URI} alt={tl("School Logo")} width={44} height={44} decoding="async" style={{ width: 44, height: 44, borderRadius: 10, objectFit: "cover", background: "#FFFFFF" }} onError={() => setSchoolLogo(null)} />
           </div>
           <div className="sidebar-school-name" title={schoolName || APP_METADATA.name}>{schoolName || APP_METADATA.name}</div>
           <button type="button" className="sidebar-density" onClick={toggleDensity}

@@ -211,6 +211,8 @@ import type {
 
   AuthTokenResponse,
 
+  DemoRegisterResponse,
+
   SetupStatusResponse,
 
   SchoolProfile,
@@ -2110,6 +2112,18 @@ export async function staffLogin(data: { username: string; pin: string; totp_cod
 }
 
 
+
+export async function registerDemo(data: {
+  name: string; email: string; school_name: string;
+  phone?: string; pin: string; confirm_pin: string; website?: string;
+}): Promise<DemoRegisterResponse> {
+  const res = await fetchFromApi<DemoRegisterResponse>("/auth/register-demo", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  if (res.access_token) setAuthToken(res.access_token);
+  return res;
+}
 
 export async function staffLogout(): Promise<{ success: boolean }> {
 

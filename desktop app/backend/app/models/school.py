@@ -23,6 +23,16 @@ class School(Base):
     plan = Column(String(20), default="Trial", nullable=False)
     plan_expires_at = Column(DateTime, nullable=True)
 
+    # Self-service demo registration (migration 022): a demo tenant is
+    # created when a visitor registers from the landing page. Demo
+    # expiry applies ONLY to these tenants; real schools are never
+    # locked by it and licence enforcement stays separate/OFF.
+    is_demo = Column(Boolean, default=False, server_default="0",
+                     nullable=False, index=True)
+    demo_expires_at = Column(DateTime, nullable=True)
+    demo_contact_name = Column(String(100), nullable=True)
+    demo_contact_email = Column(String(120), nullable=True, index=True)
+
     # Per-school branding basics
     logo_url = Column(String(500), nullable=True)
     primary_color = Column(String(20), nullable=True)

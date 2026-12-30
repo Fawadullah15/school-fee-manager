@@ -153,6 +153,20 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    # Self-service demo expiry (is_demo tenants only; real schools
+    # and super-admins are never locked by this).
+    if not getattr(user, "is_super_admin", False):
+        from backend.app.models.school import School
+        from backend.app.services.demo_registration_service import demo_expired
+        _school = (db.query(School)
+                   .filter(School.id == (user.school_id or 1)).first())
+        if demo_expired(_school):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your 14-day demo has ended. Message Quantum AI "
+                       "on WhatsApp to continue with your school account.",
+            )
+
     # Phase 3: scope every query in this request to the user's school
     # (super-admin may switch via X-School-Id header).
     apply_tenant_context(db, user, x_school_id)

@@ -124,6 +124,32 @@ class BootstrapAdminRequest(BaseModel):
         return v
 
 
+class DemoRegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=5, max_length=120)
+    school_name: str = Field(..., min_length=2, max_length=200)
+    phone: Optional[str] = Field(None, max_length=30)
+    pin: str = Field(..., min_length=6, max_length=12)
+    confirm_pin: str = Field(..., min_length=6, max_length=12)
+    # Honeypot: real users never fill this hidden field.
+    website: Optional[str] = Field(None, max_length=200)
+
+    @field_validator("pin")
+    @classmethod
+    def validate_pin(cls, v: str) -> str:
+        if not v.isdigit():
+            raise ValueError("PIN must contain digits only.")
+        return v
+
+
+class DemoRegisterResponse(AuthTokenResponse):
+    is_demo: bool = True
+    demo_expires_at: Optional[str] = None
+    demo_days: int = 14
+    school_name: Optional[str] = None
+    school_slug: Optional[str] = None
+
+
 class SetupStatusResponse(BaseModel):
     is_initialized: bool
     total_users: int

@@ -11,6 +11,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, GraduationCap, BookOpen, HeartHandshake, ArrowRight, Languages } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
+import { LOGO_Q_DATA_URI } from "@/lib/logo-q";
 
 type RoleKey = "admin" | "teacher" | "student" | "parent";
 const LAST_ROLE_KEY = "sfm_last_role";
@@ -94,7 +95,8 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
       </div>
 
       <div style={{ textAlign: "center", margin: "1.2rem 0 1.8rem", maxWidth: 560 }}>
-        <div aria-hidden style={{ width: 64, height: 64, margin: "0 auto 0.9rem", borderRadius: 20, background: "var(--color-ink)", color: "var(--color-on-primary)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🎓</div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOGO_Q_DATA_URI} alt="" width={76} height={76} style={{ width: 76, height: 76, margin: "0 auto 0.9rem", borderRadius: 20, objectFit: "cover", background: "#FFFFFF", display: "block" }} />
         <p style={{ margin: 0, fontWeight: 700, color: "var(--color-text-secondary)", fontSize: "0.85rem", letterSpacing: ".04em" }}>
           {schoolName || tl("School Fee Manager")}
         </p>

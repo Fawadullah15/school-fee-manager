@@ -8,6 +8,7 @@ import {
   ArrowRight, CheckCircle2, Sparkles,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n-context";
+import { LOGO_Q_DATA_URI } from "@/lib/logo-q";
 
 /**
  * Public landing page. Premium colourful bento design (cream, coral,
@@ -260,9 +261,8 @@ export default function LandingClient() {
       <header style={{ padding: "1rem 0" }}>
         <div style={{ ...wrap, display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center", justifyContent: "space-between" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.6rem", fontSize: "1.15rem", fontWeight: 800 }}>
-            <span style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: "#FFD2C7", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-              <GraduationCap size={23} color="#9A3412" aria-hidden />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LOGO_Q_DATA_URI} alt="" width={44} height={44} style={{ width: 44, height: 44, borderRadius: 12, objectFit: "cover", backgroundColor: "#FFFFFF" }} />
             {s.brand}
           </span>
           <nav aria-label={tl("Landing")} style={{ display: "flex", flexWrap: "wrap", gap: "1.1rem", alignItems: "center" }}>
@@ -312,7 +312,7 @@ export default function LandingClient() {
             </h1>
             <p style={{ ...lead, fontSize: "1.13rem", marginBottom: "1.75rem" }}>{s.heroLead}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem" }}>
-              <a href="/teacher?demo=1" className="sfm-btn" style={btnPrimary}>
+              <a href="/try-demo" className="sfm-btn" style={btnPrimary}>
                 {s.tryDemo} <ArrowRight size={19} aria-hidden style={{ transform: isUrdu ? "scaleX(-1)" : undefined }} />
               </a>
               <a href="#contact" className="sfm-btn" style={btnOutline}>{s.talkToUs}</a>
@@ -398,7 +398,7 @@ export default function LandingClient() {
           <p style={lead}>{s.demoLead}</p>
           <div style={grid}>
             {[
-              { title: s.liveDemo, text: s.liveDemoText, href: "/parent?demo=1", cta: s.openDemo, Icon: PlayCircle, pal: PALETTE[3] },
+              { title: s.liveDemo, text: s.liveDemoText, href: "/try-demo", cta: s.openDemo, Icon: PlayCircle, pal: PALETTE[3] },
               { title: s.userGuide, text: s.userGuideText, href: "/help", cta: s.readGuide, Icon: BookOpen, pal: PALETTE[1] },
               { title: s.videoTitle, text: s.videoText, href: "/student?demo=1", cta: s.studentView, Icon: GraduationCap, pal: PALETTE[4] },
             ].map(({ title, text, href, cta, Icon, pal }) => (
