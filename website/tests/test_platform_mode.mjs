@@ -1,0 +1,77 @@
+/**
+ * Regression tests: Super Admin Platform Control is a separate
+ * shell from distributed school software (2026-12-30).
+ * Run: node tests/test_platform_mode.mjs (from website/)
+ */
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import assert from "node:assert";
+
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+function load(rel) {
+  const src = readFileSync(new URL(rel, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  });
+  const mod = { exports: {} };
+  new Function("module", "exports", "require", outputText)(mod, mod.exports, require);
+  return mod.exports;
+}
+const pm = load("../lib/platform-mode.ts");
+const routes = load("../lib/routes.ts");
+let passed = 0;
+const check = (name, fn) => { fn(); passed += 1; console.log(`ok - ${name}`); };
+
+check("only /super-admin uses the platform shell", () => {
+  assert.equal(pm.shellVariantForPath("/super-admin"), "platform");
+  assert.equal(pm.shellVariantForPath("/super-admin/"), "platform");
+  for (const p of ["/dashboard", "/students", "/teacher", "/parent", "/login", null]) {
+    assert.equal(pm.shellVariantForPath(p), "school", String(p));
+  }
+});
+
+check("owner lands in Platform Control, school admin in school", () => {
+  assert.equal(pm.staffHomeFor(true), "/super-admin");
+  assert.equal(pm.staffHomeFor(false), "/dashboard");
+  assert.equal(routes.resolveRootTarget({
+    staffAuthenticated: true, staffIsSuperAdmin: true, portalTokens: {},
+  }), "/super-admin");
+  assert.equal(routes.resolveRootTarget({
+    staffAuthenticated: true, staffIsSuperAdmin: false, portalTokens: {},
+  }), "/dashboard");
+  assert.equal(routes.ROUTES.superAdmin, "/super-admin");
+});
+
+check("school context enter/read/exit round-trip", () => {
+  const store = new Map();
+  const storage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  };
+  assert.equal(pm.readSchoolContext(storage), null);
+  pm.enterSchoolContext(storage, { id: 7, name: "Chain School" });
+  assert.deepEqual(pm.readSchoolContext(storage), { id: "7", name: "Chain School" });
+  pm.exitSchoolContext(storage);
+  assert.equal(pm.readSchoolContext(storage), null);
+});
+
+check("shells are distinct in source", () => {
+  const shell = readFileSync(new URL("../components/layout/AppShell.tsx", import.meta.url), "utf8");
+  assert.ok(shell.includes("PlatformSidebar"), "platform sidebar used");
+  assert.ok(shell.includes("Platform Control is owner only"), "owner-only page");
+  assert.ok(shell.includes("Back to Platform Control"), "mode exit banner");
+  const sidebar = readFileSync(new URL("../components/layout/Sidebar.tsx", import.meta.url), "utf8");
+  assert.ok(!sidebar.includes("/super-admin"), "no platform controls in school sidebar");
+  const platform = readFileSync(new URL("../components/layout/PlatformSidebar.tsx", import.meta.url), "utf8");
+  assert.ok(platform.includes("Quantum AI") && platform.includes("Platform Control"));
+  assert.ok(!platform.includes("/fee-generation") && !platform.includes("/students"),
+    "no school daily modules in platform nav");
+  const page = readFileSync(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes('variant="platform"'));
+  assert.ok(page.includes("How access flows") && page.includes("School onboarding checklist"));
+  assert.ok(page.includes("Open school software"));
+});
+
+console.log(`\n${passed} passed`);

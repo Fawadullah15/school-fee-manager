@@ -8,7 +8,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { fetchFromApi } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n-context";
-import { Building2, Crown, LifeBuoy, ReceiptText, ScrollText, Sparkles } from "lucide-react";
+import { Building2, CheckCircle2, Circle, Crown, LifeBuoy, ReceiptText, School, ScrollText, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { enterSchoolContext } from "@/lib/platform-mode";
+import type { PlatformTab } from "@/components/layout/PlatformSidebar";
 
 type School = any;
 const card: React.CSSProperties = { background: "#fff", border: "1px solid #E2E8F0", borderRadius: 16, padding: 18, marginBottom: 16 };
@@ -20,7 +23,8 @@ const chip: React.CSSProperties = { display: "inline-block", padding: "3px 10px"
 
 export default function SuperAdminPage() {
   const { tl, tlf } = useLanguage();
-  const [tab, setTab] = useState("schools");
+  const router = useRouter();
+  const [tab, setTab] = useState<PlatformTab>("schools");
   const [overview, setOverview] = useState<any>(null);
   const [schools, setSchools] = useState<School[]>([]);
   const [leads, setLeads] = useState<School[]>([]);
@@ -66,6 +70,11 @@ export default function SuperAdminPage() {
     catch (e: any) { setError(e?.message || tl("Could not load school.")); }
   };
 
+  const openSchoolSoftware = (s: School) => {
+    try { enterSchoolContext(window.localStorage, { id: s.id, name: s.name }); } catch { /* storage unavailable */ }
+    router.push("/dashboard");
+  };
+
   const stateLabel = (s: string) => tl({ paid: "Paid", trial: "Trial", demo: "Demo", demo_expired: "Demo ended", expired: "Expired", suspended: "Suspended" }[s] || s);
   const money = (v: any) => `Rs. ${Number(v || 0).toLocaleString("en-PK")}`;
   const date = (v: any) => v ? String(v).slice(0, 10) : tl("Not set");
@@ -89,6 +98,10 @@ export default function SuperAdminPage() {
             <br />{tl("Expiry:")} {date(s.is_demo ? s.demo_expires_at : s.plan_expires_at)}
             {s.days_left !== null && s.days_left !== undefined ? ` (${tlf("{0} days left", s.days_left)})` : ""}
             {" · "}{tl("Paid total:")} {money(s.total_paid)}
+            <br />{tl("Access given:")} {tl("School Admin")} {s.access?.school_admin ? "✓" : "—"}
+            {" · "}{tl("Teacher logins:")} {s.access?.teachers ?? 0}
+            {" · "}{tl("Student logins:")} {s.access?.students ?? 0}
+            {" · "}{tl("Parent logins:")} {s.access?.parents ?? 0}
             <br />{tl("Backup:")} {s.backup?.last_download_at ? date(s.backup.last_download_at) : tl("No backup downloaded yet")}
             {" · "}{tl("Google Drive:")} {s.backup?.drive_connected ? tl("Connected") : tl("Not connected")}
             {lead && <><br />{s.demo_contact_name || ""} · {s.demo_contact_email || ""} · {s.contact_phone || ""}</>}
@@ -96,6 +109,7 @@ export default function SuperAdminPage() {
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
           <button style={btnSoft} onClick={() => openDetail(s.id)}>{tl("Open")}</button>
+          <button style={btnSoft} onClick={() => openSchoolSoftware(s)}><School size={17} /> {tl("Open school software")}</button>
           {lead && !s.converted_school_id && (
             <button style={btn} onClick={() => { setConvertLead(s); setConvertForm({ name: s.name, plan: "Basic", admin_name: s.demo_contact_name || "", admin_username: s.demo_contact_email || "", admin_pin: "" }); }}>
               {tl("Convert to real school")}
@@ -116,19 +130,39 @@ export default function SuperAdminPage() {
   );
 
   return (
-    <AppShell>
+    <AppShell
+      variant="platform"
+      platformTab={tab}
+      onPlatformTab={(next) => setTab(next)}
+      onCreateSchool={() => { setTab("schools"); setShowCreate(true); }}
+    >
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px 48px" }}>
         <div style={{ ...card, background: "linear-gradient(135deg,#0F172A,#0F766E)", color: "#fff", border: "none" }}>
           <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
             <Crown size={34} />
             <div>
-              <h1 style={{ margin: 0, fontSize: 30, color: "#fff" }}>{tl("Super Admin Centre")}</h1>
-              <p style={{ margin: "6px 0 0", opacity: .95, color: "#ECFDF5" }}>{tl("One platform. You give access to schools. Each school sees only its own system.")}</p>
+              <h1 style={{ margin: 0, fontSize: 30, color: "#fff" }}>{tl("Quantum AI Super Admin")}</h1>
+              <p style={{ margin: "6px 0 0", opacity: .95, color: "#ECFDF5", fontWeight: 800 }}>{tl("Platform Control — owner only")}</p>
+              <p style={{ margin: "4px 0 0", opacity: .95, color: "#ECFDF5" }}>{tl("One platform. You give access to schools. Each school sees only its own system.")}</p>
             </div>
           </div>
           {overview && <p style={{ marginBottom: 0, color: "#ECFDF5" }}>{overview.licensing_enforced
             ? tl("Payment and expiry enforcement is ON.")
             : tl("Payment and expiry enforcement is OFF. Only your explicit suspend blocks a school.")}</p>}
+        </div>
+
+        <div style={{ ...card, background: "#F0FDFA", borderColor: "#99F6E4" }} aria-label={tl("How access flows")}>
+          <strong>{tl("How access flows")}</strong>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10, fontWeight: 750 }}>
+            <span style={chip}>{tl("You, Super Admin")}</span><span aria-hidden="true">→</span>
+            <span style={chip}>{tl("School Admin access")}</span><span aria-hidden="true">→</span>
+            <span style={chip}>{tl("Teacher")}</span>
+            <span style={chip}>{tl("Student")}</span>
+            <span style={chip}>{tl("Parent")}</span>
+          </div>
+          <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.6 }}>
+            {tl("You create the school and give its School Admin access. The School Admin then gives Teacher, Student and Parent logins inside that school. Every school and every login stays separate.")}
+          </p>
         </div>
 
         {error && <div style={{ ...card, borderColor: "#FCA5A5", color: "#991B1B" }}>{tl(error)}</div>}
@@ -244,6 +278,27 @@ export default function SuperAdminPage() {
               <button style={btnSoft} onClick={() => setDetail(null)}>{tl("Close")}</button>
             </div>
             <p>{tl("Students:")} {detail.students} · {tl("Staff users:")} {detail.users} · {tl("Plan:")} {tl(detail.plan)} · {tl("Expiry:")} {date(detail.plan_expires_at)} · {tl("Paid total:")} {money(detail.total_paid)}</p>
+
+            <h3>{tl("School onboarding checklist")}</h3>
+            <div style={{ display: "grid", gap: 8, lineHeight: 1.6 }}>
+              {[
+                [true, tl("School created by Super Admin")],
+                [!!detail.access?.school_admin, `${tl("School Admin access given")}${detail.admin_username ? `: ${detail.admin_username}` : ""}${detail.access?.admin_last_login_at ? ` · ${tl("Last sign-in:")} ${date(detail.access.admin_last_login_at)}` : ` · ${tl("Not signed in yet")}`}`],
+                [(detail.access?.teachers ?? 0) > 0, `${tl("Teacher logins given by School Admin:")} ${detail.access?.teachers ?? 0}`],
+                [(detail.access?.students ?? 0) > 0, `${tl("Student logins given by School Admin:")} ${detail.access?.students ?? 0}`],
+                [(detail.access?.parents ?? 0) > 0, `${tl("Parent logins given by School Admin:")} ${detail.access?.parents ?? 0}`],
+              ].map(([done, label]: any, i: number) => (
+                <div key={i} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  {done ? <CheckCircle2 size={20} color="#0F766E" /> : <Circle size={20} color="#94A3B8" />}
+                  <span>{label}</span>
+                </div>
+              ))}
+            </div>
+            <p style={{ color: "#475569", lineHeight: 1.7 }}>
+              {tl("Login links for this school:")} {tl("School Admin")} /admin-login · {tl("Teacher")} /teacher · {tl("Student")} /student · {tl("Parent")} /parent
+              <br />{tl("The School Admin gives Teacher, Student and Parent logins from Roles & Access inside the school software.")}
+            </p>
+            <button style={btn} onClick={() => openSchoolSoftware(detail)}><School size={17} /> {tl("Open this school's software")}</button>
 
             <h3><ReceiptText size={19} /> {tl("Record payment")}</h3>
             <label>{tl("Amount")}<input style={input} inputMode="decimal" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} /></label>

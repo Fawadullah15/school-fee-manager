@@ -32,6 +32,8 @@ const STR = {
     parentDesc: "My child's fees, attendance, results and notices",
     urdu: "Urdu",
     help: "Don't have a login? Ask the school office — they will give you a username and PIN.",
+    schoolSection: "School software",
+    ownerNote: "Quantum AI platform owner? Sign in as Admin. After sign-in you enter Platform Control, separate from every school.",
   },
   ur: {
     welcome: "خوش آمدید",
@@ -48,6 +50,8 @@ const STR = {
     parentDesc: "میرے بچے کی فیس، حاضری، نتائج اور نوٹس",
     urdu: "English",
     help: "لاگ ان نہیں ہے؟ اسکول آفس سے رابطہ کریں — وہ آپ کو صارف نام اور پن دیں گے۔",
+    schoolSection: "اسکول سافٹ ویئر",
+    ownerNote: "کوانٹم اے آئی پلیٹ فارم مالک؟ ایڈمن کے طور پر سائن ان کریں۔ سائن ان کے بعد آپ پلیٹ فارم کنٹرول میں جائیں گے، ہر اسکول سے الگ۔",
   },
 } as const;
 
@@ -106,6 +110,9 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
         <p style={{ margin: 0, color: "var(--color-text-secondary)", fontSize: "1rem" }}>{s.sub}</p>
       </div>
 
+      <div style={{ width: "100%", maxWidth: 880, marginBottom: "0.8rem", fontWeight: 850, color: "var(--color-text)", fontSize: "1.05rem" }}>
+        {s.schoolSection}
+      </div>
       <div style={{ width: "100%", maxWidth: 880, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))", gap: "1rem" }}>
         {cards.map((c) => {
           const inner = (
@@ -132,6 +139,7 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
       </div>
 
       <p style={{ marginTop: "1.8rem", color: "var(--color-text-secondary)", fontSize: "0.9rem", textAlign: "center", maxWidth: 520 }}>{s.help}</p>
+      <p style={{ marginTop: "0.9rem", background: "#020708", color: "#ccfbf1", borderRadius: 16, padding: "0.85rem 1.1rem", fontSize: "0.92rem", fontWeight: 700, textAlign: "center", maxWidth: 640, lineHeight: 1.6 }}>{s.ownerNote}</p>
     </div>
   );
 }

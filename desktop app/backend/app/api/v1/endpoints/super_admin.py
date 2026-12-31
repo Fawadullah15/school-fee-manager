@@ -28,6 +28,8 @@ from backend.app.models.platform import (
 )
 from backend.app.models.school import PLAN_TIERS, School
 from backend.app.models.settings import SystemSetting
+from backend.app.models.parent_portal import ParentAccount
+from backend.app.models.phase7a import StudentAccount, TeacherAccount
 from backend.app.models.student import Student
 from backend.app.models.user import User
 from backend.app.services.plan_service import plan_limits, school_expired
@@ -95,6 +97,19 @@ def _school_row(db, school, payments_by_school=None, tickets_by_school=None):
              .filter(User.school_id == school.id,
                      User.role.in_(("Administrator", "Admin")))
              .order_by(User.id).first())
+    # Connected access chain: Super Admin gave this school its
+    # admin; that admin gives teacher/student/parent logins.
+    def _active(model):
+        return (db.query(model)
+                .filter(model.school_id == school.id,
+                        model.is_active.is_(True)).count())
+    access = {
+        "school_admin": bool(admin and admin.is_active),
+        "admin_last_login_at": _iso(admin.last_login_at) if admin else None,
+        "teachers": _active(TeacherAccount),
+        "students": _active(StudentAccount),
+        "parents": _active(ParentAccount),
+    }
     if payments_by_school is None:
         pays = (db.query(PlatformPayment)
                 .filter(PlatformPayment.school_id == school.id)
@@ -137,6 +152,7 @@ def _school_row(db, school, payments_by_school=None, tickets_by_school=None):
         "students": students, "users": users,
         "admin_username": admin.username if admin else None,
         "admin_name": admin.name if admin else None,
+        "access": access,
         "last_login_at": _iso(admin.last_login_at) if admin else None,
         "total_paid": str(total_paid),
         "payments_count": len(pays),

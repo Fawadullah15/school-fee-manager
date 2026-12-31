@@ -6,7 +6,7 @@ import { LayoutDashboard, Users, Layers, CreditCard, History, AlertCircle, BarCh
 import { APP_METADATA } from "@/lib/constants";
 import { LOGO_Q_DATA_URI } from "@/lib/logo-q";
 import { useAuth } from "@/lib/auth-context";
-import { fetchFromApi, getSchoolProfile } from "@/lib/api";
+import { getSchoolProfile } from "@/lib/api";
 import { getModules } from "@/lib/phase7b-api";
 import { useLanguage, TranslationKey } from "@/lib/i18n-context";
 
@@ -91,7 +91,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   const [recent, setRecent] = useState<string[]>([]);
   const [openGroups, setOpenGroups] = useState<string[]>(["main", "fees", "people"]);
   const [compact, setCompact] = useState(false);
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const isActive = useCallback((href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"), [pathname]);
@@ -106,7 +105,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
   useEffect(() => {
     if (!isAuthenticated) return;
     getModules().then((r) => setModules(r.modules || {})).catch(() => {});
-    fetchFromApi<any>("/schools/current").then((r) => setIsSuperAdmin(!!r?.is_super_admin)).catch(() => setIsSuperAdmin(false));
   }, [isAuthenticated]);
 
   useEffect(() => {
@@ -228,12 +226,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         </nav>
         {!isViewer && (
           <div className="sidebar-footer">
-            {isSuperAdmin && (<div className="sidebar-row">
-              <Link href="/super-admin" aria-label={t("superAdminCentre")} aria-current={pathname.startsWith("/super-admin") ? "page" : undefined}
-                className={`sidebar-link${pathname.startsWith("/super-admin") ? " active" : ""}`} onClick={onClose}>
-                <Star size={22} aria-hidden="true" /><span className="sidebar-link-label">{t("superAdminCentre")}</span>
-              </Link>
-            </div>)}
             <div className="sidebar-row">
             <Link href="/settings" aria-label={t("settings")} aria-current={pathname.startsWith("/settings") ? "page" : undefined}
               className={`sidebar-link${pathname.startsWith("/settings") ? " active" : ""}`} onClick={onClose}>

@@ -17,7 +17,7 @@ import { LAST_ROLE_KEY, PORTAL_TOKEN_KEYS, ROUTES, resolveRootTarget, safeNextPa
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isInitialized } = useAuth();
+  const { isAuthenticated, isLoading, isInitialized, isSuperAdmin } = useAuth();
   const { isLicensed, isLoadingLicense } = useLicensing();
   const { tl } = useLanguage();
   // Intended protected page carried from a signed-out redirect.
@@ -38,7 +38,7 @@ export default function LoginPage() {
       next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     } catch { /* no return target */ }
     if (isAuthenticated) {
-      router.replace(next ?? ROUTES.dashboard);
+      router.replace(next ?? (isSuperAdmin ? ROUTES.superAdmin : ROUTES.dashboard));
       return;
     }
     if (next) return; // staff destination pending: show chooser
@@ -56,7 +56,7 @@ export default function LoginPage() {
     } catch {
       // storage unavailable: stay on the chooser
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [isLoading, isAuthenticated, isSuperAdmin, router]);
 
   if (isLoading || isLoadingLicense || isAuthenticated) {
     return (
