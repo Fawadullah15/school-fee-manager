@@ -74,4 +74,14 @@ check("shells are distinct in source", () => {
   assert.ok(page.includes("Open school software"));
 });
 
+check("owner entry clear at top of chooser, demo name hidden in owner context", () => {
+  const chooser = readFileSync(new URL("../components/auth/RoleChooser.tsx", import.meta.url), "utf8");
+  assert.ok(chooser.includes("Platform Control — Owner sign in"));
+  assert.ok(chooser.includes("ownerContext ? \"Quantum AI\""));
+  assert.ok(chooser.indexOf("ownerTitle") < chooser.indexOf("schoolSection}"), "owner card before school cards");
+  const login = readFileSync(new URL("../app/login/page.tsx", import.meta.url), "utf8");
+  assert.ok(login.includes("ownerContext={nextPath === ROUTES.superAdmin}"));
+  assert.ok(login.includes("adminLogin}?next="), "next preserved to admin sign-in");
+});
+
 console.log(`\n${passed} passed`);

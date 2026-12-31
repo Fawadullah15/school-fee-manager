@@ -34,6 +34,11 @@ const STR = {
     help: "Don't have a login? Ask the school office — they will give you a username and PIN.",
     schoolSection: "School software",
     ownerNote: "Quantum AI platform owner? Sign in as Admin. After sign-in you enter Platform Control, separate from every school.",
+    ownerTitle: "Platform Control — Owner sign in",
+    ownerDesc: "Quantum AI owner only. Sign in with your Admin login to control all schools.",
+    ownerButton: "Owner sign in",
+    ownerHeading: "Platform Control",
+    ownerSub: "Owner only. Sign in as Admin to continue to Platform Control.",
   },
   ur: {
     welcome: "خوش آمدید",
@@ -52,10 +57,15 @@ const STR = {
     help: "لاگ ان نہیں ہے؟ اسکول آفس سے رابطہ کریں — وہ آپ کو صارف نام اور پن دیں گے۔",
     schoolSection: "اسکول سافٹ ویئر",
     ownerNote: "کوانٹم اے آئی پلیٹ فارم مالک؟ ایڈمن کے طور پر سائن ان کریں۔ سائن ان کے بعد آپ پلیٹ فارم کنٹرول میں جائیں گے، ہر اسکول سے الگ۔",
+    ownerTitle: "پلیٹ فارم کنٹرول — مالک سائن ان",
+    ownerDesc: "صرف کوانٹم اے آئی مالک کے لیے۔ تمام اسکولوں کو کنٹرول کرنے کے لیے ایڈمن لاگ ان سے سائن ان کریں۔",
+    ownerButton: "مالک سائن ان",
+    ownerHeading: "پلیٹ فارم کنٹرول",
+    ownerSub: "صرف مالک کے لیے۔ پلیٹ فارم کنٹرول میں جانے کے لیے ایڈمن کے طور پر سائن ان کریں۔",
   },
 } as const;
 
-export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
+export function RoleChooser({ onAdmin, ownerContext = false }: { onAdmin: () => void; ownerContext?: boolean }) {
   const { language, toggleLanguage , tl, tlf } = useLanguage();
   const s = STR[language === "ur" ? "ur" : "en"];
   const [lastRole, setLastRole] = useState<RoleKey | null>(null);
@@ -102,13 +112,23 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={LOGO_Q_DATA_URI} alt="" width={76} height={76} style={{ width: 76, height: 76, margin: "0 auto 0.9rem", borderRadius: 20, objectFit: "cover", background: "#FFFFFF", display: "block" }} />
         <p style={{ margin: 0, fontWeight: 700, color: "var(--color-text-secondary)", fontSize: "0.85rem", letterSpacing: ".04em" }}>
-          {schoolName || tl("School Fee Manager")}
+          {ownerContext ? "Quantum AI" : (schoolName || tl("School Fee Manager"))}
         </p>
         <h1 style={{ margin: "0.35rem 0 0.4rem", fontSize: "clamp(1.7rem,5vw,2.4rem)", fontWeight: 850, letterSpacing: "-0.02em", color: "var(--color-text)" }}>
-          {s.welcome} — {s.choose}
+          {ownerContext ? s.ownerHeading : `${s.welcome} — ${s.choose}`}
         </h1>
-        <p style={{ margin: 0, color: "var(--color-text-secondary)", fontSize: "1rem" }}>{s.sub}</p>
+        <p style={{ margin: 0, color: "var(--color-text-secondary)", fontSize: "1rem" }}>{ownerContext ? s.ownerSub : s.sub}</p>
       </div>
+
+      <button type="button" onClick={() => { remember("admin"); onAdmin(); }} aria-label={s.ownerButton}
+        style={{ width: "100%", maxWidth: 880, marginBottom: "1.4rem", background: "#020708", color: "#F0FDFA", border: "2px solid #14B8A6", borderRadius: 24, padding: "1.25rem 1.4rem", textAlign: "start", cursor: "pointer", font: "inherit", display: "flex", alignItems: "center", gap: "1rem", minHeight: 96, flexWrap: "wrap", boxSizing: "border-box" }}>
+        <span style={{ width: 58, height: 58, borderRadius: "50%", background: "#134E4A", color: "#5EEAD4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ShieldCheck size={30} /></span>
+        <span style={{ flex: "1 1 220px" }}>
+          <span style={{ display: "block", fontSize: "1.3rem", fontWeight: 850 }}>{s.ownerTitle}</span>
+          <span style={{ display: "block", color: "#CCFBF1", fontSize: "0.95rem", lineHeight: 1.5, marginTop: 4 }}>{s.ownerDesc}</span>
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 850, whiteSpace: "nowrap" }}>{s.ownerButton} <ArrowRight size={18} className="rtl-flip" /></span>
+      </button>
 
       <div style={{ width: "100%", maxWidth: 880, marginBottom: "0.8rem", fontWeight: 850, color: "var(--color-text)", fontSize: "1.05rem" }}>
         {s.schoolSection}
@@ -139,7 +159,6 @@ export function RoleChooser({ onAdmin }: { onAdmin: () => void }) {
       </div>
 
       <p style={{ marginTop: "1.8rem", color: "var(--color-text-secondary)", fontSize: "0.9rem", textAlign: "center", maxWidth: 520 }}>{s.help}</p>
-      <p style={{ marginTop: "0.9rem", background: "#020708", color: "#ccfbf1", borderRadius: 16, padding: "0.85rem 1.1rem", fontSize: "0.92rem", fontWeight: 700, textAlign: "center", maxWidth: 640, lineHeight: 1.6 }}>{s.ownerNote}</p>
     </div>
   );
 }

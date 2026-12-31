@@ -76,7 +76,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <RoleChooser onAdmin={() => router.push(nextPath ? `${ROUTES.adminLogin}?next=${encodeURIComponent(nextPath)}` : ROUTES.adminLogin)} />
+      <RoleChooser ownerContext={nextPath === ROUTES.superAdmin} onAdmin={() => router.push(nextPath ? `${ROUTES.adminLogin}?next=${encodeURIComponent(nextPath)}` : ROUTES.adminLogin)} />
       {!isInitialized && isLicensed && <FirstRunSetupModal isOpen={true} />}
     </>
   );
