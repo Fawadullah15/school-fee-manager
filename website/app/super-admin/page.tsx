@@ -80,10 +80,8 @@ export default function SuperAdminPage() {
   const date = (v: any) => v ? String(v).slice(0, 10) : tl("Not set");
 
   const counts = overview ? [
-    [tl("Schools"), overview.total_schools], [tl("Paid schools"), overview.paid_schools],
-    [tl("Demo schools"), overview.demo_schools], [tl("New demo leads"), overview.demo_leads_new],
-    [tl("Expiring in 30 days"), overview.expiring_30_days], [tl("Suspended"), overview.suspended_schools],
-    [tl("Open tickets"), overview.open_tickets], [tl("Total collected"), money(overview.total_collected)],
+    [tl("Schools"), overview.total_schools], [tl("Paid"), overview.paid_schools],
+    [tl("Demo leads"), overview.demo_leads_new], [tl("Expiring"), overview.expiring_30_days],
   ] : [];
 
   const schoolCard = (s: School, lead = false) => (
@@ -97,12 +95,10 @@ export default function SuperAdminPage() {
             {tl("Students:")} {s.students} · {tl("Staff users:")} {s.users} · {tl("Admin:")} {s.admin_username || tl("Not set")}
             <br />{tl("Expiry:")} {date(s.is_demo ? s.demo_expires_at : s.plan_expires_at)}
             {s.days_left !== null && s.days_left !== undefined ? ` (${tlf("{0} days left", s.days_left)})` : ""}
-            {" · "}{tl("Paid total:")} {money(s.total_paid)}
             <br />{tl("Access given:")} {tl("School Admin")} {s.access?.school_admin ? "✓" : "—"}
             {" · "}{tl("Teacher logins:")} {s.access?.teachers ?? 0}
             {" · "}{tl("Student logins:")} {s.access?.students ?? 0}
             {" · "}{tl("Parent logins:")} {s.access?.parents ?? 0}
-            <br />{tl("Backup:")} {s.backup?.last_download_at ? date(s.backup.last_download_at) : tl("No backup downloaded yet")}
             {" · "}{tl("Google Drive:")} {s.backup?.drive_connected ? tl("Connected") : tl("Not connected")}
             {lead && <><br />{s.demo_contact_name || ""} · {s.demo_contact_email || ""} · {s.contact_phone || ""}</>}
           </div>
@@ -137,56 +133,25 @@ export default function SuperAdminPage() {
       onCreateSchool={() => { setTab("schools"); setShowCreate(true); }}
     >
       <div style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px 48px" }}>
-        <div style={{ ...card, background: "linear-gradient(135deg,#0F172A,#0F766E)", color: "#fff", border: "none" }}>
-          <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-            <Crown size={34} />
-            <div>
-              <h1 style={{ margin: 0, fontSize: 30, color: "#fff" }}>{tl("Quantum AI Super Admin")}</h1>
-              <p style={{ margin: "6px 0 0", opacity: .95, color: "#ECFDF5", fontWeight: 800 }}>{tl("Platform Control — owner only")}</p>
-              <p style={{ margin: "4px 0 0", opacity: .95, color: "#ECFDF5" }}>{tl("One platform. You give access to schools. Each school sees only its own system.")}</p>
-            </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0, fontSize: "clamp(24px,4vw,32px)", lineHeight: 1.15, overflowWrap: "anywhere", color: "#F0FDFA" }}>{tl("Platform Control")}</h1>
+            <p style={{ margin: "6px 0 0", color: "#CCFBF1" }}>{tl("You give school access. Each school stays separate.")}</p>
           </div>
-          {overview && <p style={{ marginBottom: 0, color: "#ECFDF5" }}>{overview.licensing_enforced
-            ? tl("Payment and expiry enforcement is ON.")
-            : tl("Payment and expiry enforcement is OFF. Only your explicit suspend blocks a school.")}</p>}
+          <button style={{ ...btn, fontSize: 16, padding: "12px 22px" }} onClick={() => { setTab("schools"); setShowCreate(!showCreate); }}>{tl("Create school")}</button>
         </div>
-
-        <div style={{ ...card, background: "#F0FDFA", borderColor: "#99F6E4" }} aria-label={tl("How access flows")}>
-          <strong>{tl("How access flows")}</strong>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10, fontWeight: 750 }}>
-            <span style={chip}>{tl("You, Super Admin")}</span><span aria-hidden="true">→</span>
-            <span style={chip}>{tl("School Admin access")}</span><span aria-hidden="true">→</span>
-            <span style={chip}>{tl("Teacher")}</span>
-            <span style={chip}>{tl("Student")}</span>
-            <span style={chip}>{tl("Parent")}</span>
-          </div>
-          <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.6 }}>
-            {tl("You create the school and give its School Admin access. The School Admin then gives Teacher, Student and Parent logins inside that school. Every school and every login stays separate.")}
-          </p>
-        </div>
-
         {error && <div style={{ ...card, borderColor: "#FCA5A5", color: "#991B1B" }}>{tl(error)}</div>}
         {notice && <div style={{ ...card, borderColor: "#6EE7B7", color: "#065F46" }}>{notice}</div>}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 16 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
           {counts.map(([label, value]: any) => (
-            <div key={label} style={{ ...card, marginBottom: 0, textAlign: "center" }}>
-              <div style={{ fontSize: 26, fontWeight: 800 }}>{value}</div>
+            <div key={label} style={{ ...card, marginBottom: 0, textAlign: "center", padding: "12px 10px", flex: "1 1 40%", boxSizing: "border-box" }}>
+              <div style={{ fontSize: 24, fontWeight: 800 }}>{value}</div>
               <div style={{ color: "#475569" }}>{label}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-          {[
-            ["schools", tl("Schools"), Building2], ["leads", tl("Demo leads"), Sparkles],
-            ["tickets", tl("Support tickets"), LifeBuoy], ["audit", tl("Audit log"), ScrollText],
-          ].map(([id, label, Icon]: any) => (
-            <button key={id} onClick={() => setTab(id)}
-              style={tab === id ? btn : btnSoft}><Icon size={18} /> {label}</button>
-          ))}
-          <button style={btn} onClick={() => setShowCreate(!showCreate)}>{tl("Create school")}</button>
-        </div>
 
         {showCreate && (
           <div style={card}>
@@ -277,6 +242,7 @@ export default function SuperAdminPage() {
               <h2 style={{ margin: 0 }}>{detail.name}</h2>
               <button style={btnSoft} onClick={() => setDetail(null)}>{tl("Close")}</button>
             </div>
+            <p>{tl("Backup:")} {detail.backup?.last_download_at ? date(detail.backup.last_download_at) : tl("No backup downloaded yet")} · {tl("Google Drive:")} {detail.backup?.drive_connected ? tl("Connected") : tl("Not connected")}</p>
             <p>{tl("Students:")} {detail.students} · {tl("Staff users:")} {detail.users} · {tl("Plan:")} {tl(detail.plan)} · {tl("Expiry:")} {date(detail.plan_expires_at)} · {tl("Paid total:")} {money(detail.total_paid)}</p>
 
             <h3>{tl("School onboarding checklist")}</h3>

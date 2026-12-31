@@ -70,7 +70,9 @@ check("shells are distinct in source", () => {
     "no school daily modules in platform nav");
   const page = readFileSync(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
   assert.ok(page.includes('variant="platform"'));
-  assert.ok(page.includes("How access flows") && page.includes("School onboarding checklist"));
+  assert.ok(!page.includes("How access flows"), "no large access box");
+  assert.ok(page.includes("You give school access. Each school stays separate."));
+  assert.ok(page.includes("School onboarding checklist"));
   assert.ok(page.includes("Open school software"));
 });
 

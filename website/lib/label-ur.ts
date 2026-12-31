@@ -4585,6 +4585,8 @@ export const LABEL_UR_SUPER_ADMIN: Record<string, string> = {
   "Quantum AI Super Admin": "کوانٹم اے آئی سپر ایڈمن",
   "Super Admin": "سپر ایڈمن",
   "Platform Control": "پلیٹ فارم کنٹرول",
+  "You give school access. Each school stays separate.": "آپ اسکول کو رسائی دیتے ہیں۔ ہر اسکول الگ رہتا ہے۔",
+  "Expiring": "میعاد ختم ہونے والی",
   "Platform Control — owner only": "پلیٹ فارم کنٹرول — صرف مالک کے لیے",
   "Owner only. Schools cannot enter here.": "صرف مالک کے لیے۔ اسکول یہاں داخل نہیں ہو سکتے۔",
   "Platform": "پلیٹ فارم",
