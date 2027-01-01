@@ -535,7 +535,7 @@ html[dir="rtl"] .role-login-hero p { line-height: 2.2; }
     box-shadow: var(--shadow-lg);
   }
   html[dir="rtl"] .app-sidebar { transform: translateX(110%); }
-  .app-sidebar.open { transform: translateX(0); }
+  .app-sidebar.open, html[dir="rtl"] .app-sidebar.open { transform: translateX(0); }
   .sidebar-scrim {
     display: block; position: fixed; inset: 0; z-index: 55;
     background: rgba(12, 13, 15, 0.5); border: none; cursor: pointer;
