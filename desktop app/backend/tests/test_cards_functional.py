@@ -71,6 +71,8 @@ def setup_world(client, db, world):
     db.add(ExamSubject(school_id=1, exam_term_id=term.id,
                        class_name=CLS, name="Mathematics"))
     db.commit()
+    from backend.app.services.phase7b_service import update_modules as _um
+    _um(db, 1, {"behaviour": True, "library": True, "hostel": True, "online_exams": True, "store": True, "inventory": True})
     world.update(admin=admin.username, students=[s.id for s in students],
                  staff=staff.id, term=term.id)
     return world
