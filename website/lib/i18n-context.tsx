@@ -28,6 +28,8 @@ const STORAGE_KEY = LANGUAGE_STORAGE_KEY;
 const en = {
   quickActions: "Quick Actions",
   dashboard: "Dashboard",
+  fees: "Fees",
+  teachers: "Teachers",
   students: "Students",
   siblings: "Siblings",
   feeGeneration: "Fee Generation",
@@ -368,6 +370,8 @@ export type TranslationKey = keyof typeof en;
 const ur: Record<TranslationKey, string> = {
   quickActions: "فوری اقدامات",
   dashboard: "ڈیش بورڈ",
+  fees: "فیس",
+  teachers: "اساتذہ",
   students: "طلبہ",
   siblings: "بہن بھائی",
   feeGeneration: "فیس کی تیاری",

@@ -25,13 +25,14 @@ const ROUTE_MODULES: Record<string, string> = {
   "/admissions": "admissions", "/enquiries": "enquiries",
   "/attendance": "attendance", "/qr-attendance": "attendance",
   "/staff-attendance": "attendance", "/exams": "exams",
-  "/exam-reports": "exams", "/online-exams": "exams",
+  "/exam-reports": "exams", "/online-exams": "online_exams",
+  "/behaviour": "behaviour", "/hostel": "hostel",
   "/question-bank": "exams", "/homework": "homework",
   "/timetable": "timetable", "/timetable-generator": "timetable",
   "/certificates": "certificates", "/id-cards": "id_cards",
   "/transport": "transport", "/payroll": "payroll",
   "/library": "library", "/inventory": "inventory",
-  "/store": "inventory", "/whatsapp": "whatsapp", "/sms": "sms",
+  "/store": "store", "/whatsapp": "whatsapp", "/sms": "sms",
   "/website-cms": "website",
 };
 
@@ -198,7 +199,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--color-text)", marginBottom: "0.5rem" }}>
                 {tl("This module is turned off")}</h2>
               <p style={{ fontSize: "0.95rem", color: "var(--color-text-secondary)", maxWidth: "460px", marginBottom: "1.25rem" }}>
-                {tl("An admin turned this module off for your school in Customization. Your records are safe. Turn it back on to use it again.")}</p>
+                {tl("Turn it on in Settings, Customization, Modules.")}</p>
               <Link href="/dashboard" className="btn btn-primary">{tl("Go to Dashboard")}</Link>
             </div>
           ) : isAuthenticated && isLicensed ? (

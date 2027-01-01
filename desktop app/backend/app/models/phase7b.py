@@ -31,7 +31,14 @@ TOGGLEABLE_MODULES = (
     "attendance", "exams", "transport", "payroll", "timetable", "library",
     "inventory", "homework", "parent_portal", "website", "admissions",
     "enquiries", "certificates", "id_cards", "sms", "whatsapp",
+    "hostel", "behaviour", "online_exams", "store",
 )
+# Minimal menu: these stay hidden until a school turns them on in
+# Customization > Modules. Explicit saved choices are preserved.
+DEFAULT_OFF_MODULES = frozenset({
+    "library", "inventory", "store", "hostel", "behaviour",
+    "online_exams",
+})
 REPORT_LAYOUTS = ("classic", "modern", "compact")
 PAPER_SIZES = ("A4", "A5", "Letter", "Thermal80", "Thermal58")
 

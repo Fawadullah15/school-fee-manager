@@ -84,12 +84,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
     return () => clearInterval(interval);
   }, []);
 
-  const todayFormatted = new Intl.DateTimeFormat(language === "ur" ? "ur-PK" : "en-GB", {
-    weekday: "short",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(new Date());
 
   // Page heading from the i18n dictionary for every route, so the
   // title follows English/Urdu on all admin pages (Phase 2).
@@ -98,16 +92,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
       PAGE_TITLE_KEYS[Object.keys(PAGE_TITLE_KEYS)
         .filter((r) => r !== "/" && pathname.startsWith(r + "/"))
         .sort((a, b) => b.length - a.length)[0] || ""];
-    const subtitles: Record<string, { en: string; ur: string }> = {
-      "/dashboard": { en: "Dashboard & System Overview", ur: "ڈیش بورڈ اور نظام کا جائزہ" },
-      "/chat": { en: "Office inbox \u2022 Chat with parents", ur: "دفتر ان باکس" },
-      "/notifications": { en: "Everything new, in one place", ur: "تمام نئی خبریں ایک جگہ" },
-      "/roles": { en: "Give logins \u2022 Assign classes to teachers", ur: "لاگ ان دیں، اساتذہ کو کلاسیں دیں" },
-      "/students": { en: "Student records, admissions & concessions", ur: "طلبہ کا ریکارڈ، داخلے و رعایتیں" },
-      "/dues": { en: "Arrears tracking & overdue aging", ur: "بقایاجات و تاخیر کی نگرانی" },
-      "/reports": { en: "Collections, payment methods & reconciliations", ur: "وصولی، ادائیگی کے طریقے و ملان" },
-    };
-    const sub = subtitles[pathname];
     if (isPlatform) {
       return {
         title: tl("Quantum AI Super Admin"),
@@ -116,8 +100,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
     }
     return {
       title: key ? t(key) : tl("School Fee Manager"),
-      subtitle: sub ? (language === "ur" ? sub.ur : sub.en)
-        : pathname.startsWith("/settings") ? t("settings") : "",
+      subtitle: "",
     };
   };
 
@@ -137,7 +120,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
         </button>
         <div style={{ minWidth: 0 }}>
           <h2 className="navbar-title">{meta.title}</h2>
-          <div className="navbar-subtitle">{tl(String(meta.subtitle ?? ""))}</div>
         </div>
       </div>
 
@@ -168,7 +150,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
           </span>
         ) : null}
 
-        {!isPlatform && <div className="navbar-date">{todayFormatted}</div>}
 
         {!isPlatform && isAuthenticated && user ? <NotificationBell /> : null}
 

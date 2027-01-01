@@ -92,6 +92,9 @@ def world(client, db):
         students[key] = {"id": st.id, "code": st.student_id,
                          "account_id": acct.id, "school_id": sid,
                          "pin_hash": acct.pin_hash}
+    from backend.app.services.phase7b_service import update_modules as _um
+    for _sid in (1, school_b.id):
+        _um(db, _sid, {"behaviour": True, "online_exams": True})
     _W.update(users); _W["school_b"] = school_b.id; _W["students"] = students
     return _W
 

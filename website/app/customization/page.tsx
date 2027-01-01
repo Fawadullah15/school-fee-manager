@@ -162,7 +162,7 @@ export default function CustomizationPage() {
 
         <section className="border rounded p-4 mt-4">
           <h2 className="font-semibold">{tl("Modules")}</h2>
-          <p className="text-sm">{tl("Turn optional modules off for this school. Students, fees and payments always stay on.")}</p>
+          <p className="text-sm">{tl("Off modules stay hidden. Data is safe.")}</p>
           <div className="grid sm:grid-cols-2 mt-2">
             {Object.entries(modules).map(([key, on]) => (
               <label key={key} className="flex items-center gap-3 min-h-[44px]">
@@ -171,7 +171,7 @@ export default function CustomizationPage() {
                     setModules((m) => ({ ...m, [key]: v }));
                     act(() => updateModules({ [key]: v }),
                     `${key} ${v ? "on" : "off"}`); })()} />
-                {key.replaceAll("_", " ")}</label>
+                {tl(key.replaceAll("_", " "))}</label>
             ))}
           </div>
         </section>

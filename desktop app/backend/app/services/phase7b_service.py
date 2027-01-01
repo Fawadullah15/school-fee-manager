@@ -23,7 +23,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.db.tenancy import active_tenant
 from backend.app.models.phase7b import (
-    TOGGLEABLE_MODULES, AdmissionApplication, CustomFieldDefinition,
+    DEFAULT_OFF_MODULES, TOGGLEABLE_MODULES, AdmissionApplication,
+    CustomFieldDefinition,
     CustomFieldValue, Enquiry, EnquiryFollowUp, ModuleToggle,
     ReportLayoutSetting, ThemeSetting, WebsiteProfile, WebsiteSection,
 )
@@ -169,7 +170,7 @@ def update_report_layout(db, school_id, data: dict):
 def get_modules(db, school_id) -> dict:
     rows = db.query(ModuleToggle).filter(
         ModuleToggle.school_id == school_id).all()
-    state = {m: True for m in TOGGLEABLE_MODULES}
+    state = {m: m not in DEFAULT_OFF_MODULES for m in TOGGLEABLE_MODULES}
     for r in rows:
         if r.module_key in state:
             state[r.module_key] = bool(r.is_enabled)

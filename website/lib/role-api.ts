@@ -210,3 +210,15 @@ export function fmtDate(value?: string | null): string {
     ? String(value)
     : d.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** Optional-module state for portal tabs (hidden modules stay out). */
+export async function fetchPortalModules(
+  token: string, demo: boolean,
+): Promise<Record<string, boolean>> {
+  if (demo || !token) return {};
+  try {
+    const r = await portalFetch<{ modules: Record<string, boolean> }>(
+      "/customization/modules/portal", token);
+    return r.modules || {};
+  } catch { return {}; }
+}

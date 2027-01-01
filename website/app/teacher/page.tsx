@@ -18,7 +18,7 @@ import { roleT } from "@/lib/role-i18n";
 import {
   Rec, UnavailableError, asList, fmtDate, initialTab, isDemoMode,
   langParam, normalizeSubmission, portalFetch, postBody, qs, roleCall,
-  todayISO, todayName,
+  fetchPortalModules, todayISO, todayName,
 } from "@/lib/role-api";
 import { teacherLogin } from "@/lib/phase7a-api";
 import { demoTeacher } from "@/lib/role-demo";
@@ -31,7 +31,7 @@ import TeacherExams from "@/components/exams/TeacherExams";
 import { ChangePinScreen } from "@/components/auth/ChangePinScreen";
 import { mustChangePin } from "@/lib/pin-change";
 
-const TABS = ["today", "attendance", "classes", "homework", "marks", "online-exams", "notices", "notifications"];
+const TABS = ["today", "attendance", "classes", "homework", "marks", "online-exams", "notices"];
 const classKey = (c: Rec) => `${c.class_name}||${c.section || ""}`;
 const classLabel = (c: Rec) => `${c.class_name}${c.section ? ` (${c.section})` : ""}`;
 
@@ -52,6 +52,8 @@ export default function TeacherPortalPage() {
   const [timetable, setTimetable] = useState<Rec[]>([]);
   const [homework, setHomework] = useState<Rec[]>([]);
   const [submissions, setSubmissions] = useState<Rec[] | null>(null);
+  const [modules, setModules] = useState<Record<string, boolean>>({});
+  useEffect(() => { if (token) fetchPortalModules(token, demo).then(setModules); }, [token, demo]);
 
   useEffect(() => {
     const lang = langParam();
@@ -252,9 +254,8 @@ export default function TeacherPortalPage() {
         { id: "classes", label: t("classes"), icon: School },
         { id: "homework", label: t("homework"), icon: NotebookPen, badge: toCheck },
         { id: "marks", label: t("marks"), icon: ClipboardCheck },
-        { id: "online-exams", label: tl("Online Exams"), icon: BookOpenCheck },
+        ...(modules.online_exams ? [{ id: "online-exams", label: tl("Online Exams"), icon: BookOpenCheck }] : []),
         { id: "notices", label: t("notices"), icon: Bell },
-        { id: "notifications", label: t("notifications"), icon: Inbox },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -363,8 +364,6 @@ export default function TeacherPortalPage() {
         <MarksTab token={token} demo={demo} classes={classes} t={t} />
       ) : tab === "online-exams" ? (
         <TeacherExams token={token} demo={demo} classes={classes} />
-      ) : tab === "notifications" ? (
-        <PortalNotificationsCard t={t} kind="teacher" token={token} demo={demo} />
       ) : (
         <NoticesTab token={token} demo={demo} classes={classes} t={t} />
       )}
