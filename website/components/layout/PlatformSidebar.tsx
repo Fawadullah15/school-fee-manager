@@ -53,15 +53,9 @@ export const PlatformSidebar: React.FC<PlatformSidebarProps> = ({
           <div className="platform-brand-text">
             <div className="platform-brand-name">Quantum AI</div>
             <div className="platform-brand-sub">{tl("Super Admin")}</div>
-            <div className="platform-brand-mode">{tl("Platform Control")}</div>
           </div>
         </div>
-        <div className="platform-owner-badge">
-          <ShieldCheck size={17} aria-hidden="true" />
-          <span>{tl("Owner only. Schools cannot enter here.")}</span>
-        </div>
         <nav className="sidebar-nav platform-nav">
-          <div className="platform-nav-head">{tl("Platform")}</div>
           {items.map((item) => (
             <button
               key={item.id}
@@ -82,10 +76,6 @@ export const PlatformSidebar: React.FC<PlatformSidebarProps> = ({
             <Plus size={22} aria-hidden="true" />
             <span>{tl("Create school")}</span>
           </button>
-          <div className="platform-nav-head">{tl("Distributed school software")}</div>
-          <p className="platform-nav-note">
-            {tl("Each school has its own separate system. Open one school to view it in school mode.")}
-          </p>
           <Link href="/dashboard" className="platform-nav-item" onClick={onClose}>
             <School size={22} aria-hidden="true" />
             <span>{contextName ? `${tl("Open school software")}: ${contextName}` : tl("Open school software")}</span>

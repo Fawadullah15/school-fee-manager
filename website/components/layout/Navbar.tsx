@@ -111,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
     if (isPlatform) {
       return {
         title: tl("Quantum AI Super Admin"),
-        subtitle: tl("Platform Control — owner only"),
+        subtitle: "",
       };
     }
     return {
@@ -168,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
           </span>
         ) : null}
 
-        <div className="navbar-date">{todayFormatted}</div>
+        {!isPlatform && <div className="navbar-date">{todayFormatted}</div>}
 
         {!isPlatform && isAuthenticated && user ? <NotificationBell /> : null}
 

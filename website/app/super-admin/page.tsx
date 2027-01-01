@@ -117,16 +117,13 @@ export default function SuperAdminPage() {
         <div>
           <strong style={{ fontSize: 18 }}>{s.name}</strong>{" "}
           <span style={chip}>{stateLabel(s.state)}</span>{" "}
-          <span style={{ ...chip, background: "#EFF6FF", color: "#1D4ED8" }}>{tl(s.plan)}</span>
           <div style={{ color: "#475569", marginTop: 6, lineHeight: 1.7 }}>
-            {tl("Students:")} {s.students} · {tl("Staff users:")} {s.users} · {tl("Admin:")} {s.admin_username || tl("Not set")}
-            <br />{tl("Expiry:")} {date(s.is_demo ? s.demo_expires_at : s.plan_expires_at)}
+            {tl("Students:")} {s.students} · {tl("Expiry:")} {date(s.is_demo ? s.demo_expires_at : s.plan_expires_at)}
             {s.days_left !== null && s.days_left !== undefined ? ` (${tlf("{0} days left", s.days_left)})` : ""}
             <br />{tl("Access given:")} {tl("School Admin")} {s.access?.school_admin ? "✓" : "—"}
             {" · "}{tl("Teacher logins:")} {s.access?.teachers ?? 0}
             {" · "}{tl("Student logins:")} {s.access?.students ?? 0}
             {" · "}{tl("Parent logins:")} {s.access?.parents ?? 0}
-            {" · "}{tl("Google Drive:")} {s.backup?.drive_connected ? tl("Connected") : tl("Not connected")}
             {lead && <><br />{s.demo_contact_name || ""} · {s.demo_contact_email || ""} · {s.contact_phone || ""}</>}
           </div>
         </div>
@@ -163,7 +160,6 @@ export default function SuperAdminPage() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
           <div style={{ minWidth: 0 }}>
             <h1 style={{ margin: 0, fontSize: "clamp(24px,4vw,32px)", lineHeight: 1.15, overflowWrap: "anywhere", color: "#F0FDFA" }}>{tl("Platform Control")}</h1>
-            <p style={{ margin: "6px 0 0", color: "#CCFBF1" }}>{tl("You give school access. Each school stays separate.")}</p>
           </div>
           <button style={{ ...btn, fontSize: 16, padding: "12px 22px" }} onClick={() => { setTab("schools"); setShowCreate(!showCreate); }} aria-expanded={showCreate}>{showCreate ? tl("Close") : tl("Create school")}</button>
         </div>
@@ -302,7 +298,6 @@ export default function SuperAdminPage() {
             </div>
             <p style={{ color: "#475569", lineHeight: 1.7 }}>
               {tl("Login links for this school:")} {tl("School Admin")} /admin-login · {tl("Teacher")} /teacher · {tl("Student")} /student · {tl("Parent")} /parent
-              <br />{tl("The School Admin gives Teacher, Student and Parent logins from Roles & Access inside the school software.")}
             </p>
             <button style={btn} onClick={() => openSchoolSoftware(detail)}><School size={17} /> {tl("Open this school's software")}</button>
 

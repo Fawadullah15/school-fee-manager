@@ -65,13 +65,13 @@ check("shells are distinct in source", () => {
   const sidebar = readFileSync(new URL("../components/layout/Sidebar.tsx", import.meta.url), "utf8");
   assert.ok(!sidebar.includes("/super-admin"), "no platform controls in school sidebar");
   const platform = readFileSync(new URL("../components/layout/PlatformSidebar.tsx", import.meta.url), "utf8");
-  assert.ok(platform.includes("Quantum AI") && platform.includes("Platform Control"));
+  assert.ok(platform.includes("Quantum AI")); assert.ok(!platform.includes("Owner only. Schools cannot enter"), "minimal sidebar");
   assert.ok(!platform.includes("/fee-generation") && !platform.includes("/students"),
     "no school daily modules in platform nav");
   const page = readFileSync(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
   assert.ok(page.includes('variant="platform"'));
   assert.ok(!page.includes("How access flows"), "no large access box");
-  assert.ok(page.includes("You give school access. Each school stays separate."));
+  assert.ok(!page.includes("You give school access"), "minimal: no subtitle clutter");
   assert.ok(page.includes("School onboarding checklist"));
   assert.ok(page.includes("Open school software"));
 });
