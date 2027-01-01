@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, LogIn, LogOut } from "lucide-react";
+import { AlertTriangle, ChevronDown, Crown, LogIn, LogOut, Settings } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { getHealthStatus } from "@/lib/api";
@@ -40,6 +40,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onDown = (e: MouseEvent) => { if (!accountRef.current?.contains(e.target as Node)) setAccountOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setAccountOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); window.removeEventListener("keydown", onKey); };
+  }, [accountOpen]);
   const { theme } = useTheme();
   const { user, role, isAuthenticated, isInitialized, logout } = useAuth();
   const { language, toggleLanguage, t, tl } = useLanguage();
@@ -163,23 +173,32 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick, variant = "school" 
         {!isPlatform && isAuthenticated && user ? <NotificationBell /> : null}
 
         {isAuthenticated && user ? (
-          <div className="navbar-user">
-            <div className="navbar-avatar" aria-hidden="true">
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div className="navbar-user-meta">
-              <span className="navbar-user-name">{user.name}</span>
-              <span className="navbar-user-role">{isPlatform ? tl("Platform owner") : tl(role ? role.charAt(0).toUpperCase() + role.slice(1) : "Staff")}</span>
-            </div>
-            <button
-              type="button"
-              className="navbar-logout"
-              onClick={async () => { await logout(); router.replace("/login"); }}
-              title={t("logout")}
-              aria-label={t("logout")}
-            >
-              <LogOut size={15} aria-hidden="true" />
+          <div className="navbar-account" ref={accountRef}>
+            <button type="button" className="navbar-user navbar-user-btn" aria-haspopup="menu"
+              aria-expanded={accountOpen} aria-label={tl("Account menu")}
+              onClick={() => setAccountOpen(!accountOpen)}>
+              <span className="navbar-avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</span>
+              <span className="navbar-user-meta">
+                <span className="navbar-user-name">{user.name}</span>
+                <span className="navbar-user-role">{isPlatform ? tl("Platform owner") : tl(role ? role.charAt(0).toUpperCase() + role.slice(1) : "Staff")}</span>
+              </span>
+              <ChevronDown size={17} aria-hidden="true" />
             </button>
+            {accountOpen && (
+              <div className="navbar-account-menu" role="menu">
+                {isPlatform && (
+                  <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); router.push("/super-admin"); }}>
+                    <Crown size={18} aria-hidden="true" /> {tl("Platform Control")}
+                  </button>
+                )}
+                <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); router.push("/settings/users"); }}>
+                  <Settings size={18} aria-hidden="true" /> {tl("Settings")}
+                </button>
+                <button type="button" role="menuitem" onClick={async () => { setAccountOpen(false); await logout(); router.replace("/login"); }}>
+                  <LogOut size={18} aria-hidden="true" /> {tl("Logout")}
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <Button variant="primary" size="sm" onClick={() => setIsLoginModalOpen(true)}>

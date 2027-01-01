@@ -4,11 +4,11 @@
  * Schools, demo leads, manual payments, expiry, suspend, support
  * tickets and platform audit. Server allows super-admin only.
  * Payment/expiry enforcement stays OFF until owner approval. */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { fetchFromApi } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n-context";
-import { Building2, CheckCircle2, Circle, Crown, LifeBuoy, ReceiptText, School, ScrollText, Sparkles } from "lucide-react";
+import { Building2, CheckCircle2, Circle, Crown, LifeBuoy, ReceiptText, School, ScrollText, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { enterSchoolContext } from "@/lib/platform-mode";
 import type { PlatformTab } from "@/components/layout/PlatformSidebar";
@@ -41,34 +41,59 @@ export default function SuperAdminPage() {
   const [ticketForm, setTicketForm] = useState({ title: "", details: "", priority: "Normal" });
   const [convertLead, setConvertLead] = useState<any>(null);
   const [convertForm, setConvertForm] = useState({ name: "", plan: "Basic", admin_name: "", admin_username: "", admin_pin: "" });
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const createRef = useRef<HTMLDivElement>(null);
+  const convertRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [ov, sc, ld, tk, au] = await Promise.all([
         fetchFromApi<any>("/super-admin/overview"),
-        fetchFromApi<School[]>(`/super-admin/schools?search=${encodeURIComponent(search)}&state=${stateFilter}`),
+        fetchFromApi<School[]>(`/super-admin/schools?search=${encodeURIComponent(search)}&state=${stateFilter === "expiring" ? "all" : stateFilter}`),
         fetchFromApi<School[]>("/super-admin/demo-leads"),
         fetchFromApi<any[]>("/super-admin/tickets"),
         fetchFromApi<any[]>("/super-admin/audit?limit=50"),
       ]);
-      setOverview(ov); setSchools(sc); setLeads(ld); setTickets(tk); setAudit(au);
+      setOverview(ov);
+      setSchools(stateFilter === "expiring" ? sc.filter((x: any) => x.days_left !== null && x.days_left !== undefined && x.days_left >= 0 && x.days_left <= 30) : sc);
+      setLeads(ld); setTickets(tk); setAudit(au); setError("");
     } catch (e: any) {
       setError(e?.message || tl("Could not load the Super Admin centre."));
-    }
+    } finally { setLoading(false); }
   }, [search, stateFilter, tl]);
 
   useEffect(() => { load(); }, [load]);
 
   const act = async (fn: () => Promise<any>, ok: string) => {
-    setError(""); setNotice("");
-    try { await fn(); setNotice(tl(ok)); await load(); if (detail) openDetail(detail.id); }
+    if (busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await fn(); setNotice(tl(ok)); await load(); if (detail?.id) await openDetail(detail.id, true); }
     catch (e: any) { setError(e?.message || tl("Something went wrong. Please try again.")); }
+    finally { setBusy(false); }
   };
 
-  const openDetail = async (id: number) => {
+  const openDetail = async (id: number, keepOpen = false) => {
+    if (!keepOpen) {
+      const known = [...schools, ...leads].find((x) => x.id === id);
+      setDetail({ id, name: known?.name || tl("Loading…"), payments: [] });
+    }
+    setDetailLoading(true); setError("");
     try { setDetail(await fetchFromApi<any>(`/super-admin/schools/${id}`)); }
-    catch (e: any) { setError(e?.message || tl("Could not load school.")); }
+    catch (e: any) { setError(e?.message || tl("Could not load school.")); if (!keepOpen) setDetail(null); }
+    finally { setDetailLoading(false); }
   };
+  useEffect(() => {
+    if (!detail) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDetail(null); };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [detail]);
+  useEffect(() => { if (showCreate) createRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [showCreate]);
+  useEffect(() => { if (convertLead) convertRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, [convertLead]);
 
   const openSchoolSoftware = (s: School) => {
     try { enterSchoolContext(window.localStorage, { id: s.id, name: s.name }); } catch { /* storage unavailable */ }
@@ -80,8 +105,10 @@ export default function SuperAdminPage() {
   const date = (v: any) => v ? String(v).slice(0, 10) : tl("Not set");
 
   const counts = overview ? [
-    [tl("Schools"), overview.total_schools], [tl("Paid"), overview.paid_schools],
-    [tl("Demo leads"), overview.demo_leads_new], [tl("Expiring"), overview.expiring_30_days],
+    { label: tl("Schools"), value: overview.total_schools, go: () => { setTab("schools"); setStateFilter("all"); setSearch(""); } },
+    { label: tl("Paid"), value: overview.paid_schools, go: () => { setTab("schools"); setStateFilter("paid"); } },
+    { label: tl("Demo leads"), value: overview.demo_leads_new, go: () => setTab("leads") },
+    { label: tl("Expiring"), value: overview.expiring_30_days, go: () => { setTab("schools"); setStateFilter("expiring"); } },
   ] : [];
 
   const schoolCard = (s: School, lead = false) => (
@@ -104,7 +131,7 @@ export default function SuperAdminPage() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}>
-          <button style={btnSoft} onClick={() => openDetail(s.id)}>{tl("Open")}</button>
+          <button style={btnSoft} disabled={detailLoading && detail?.id === s.id} onClick={() => openDetail(s.id)}>{detailLoading && detail?.id === s.id ? tl("Opening school…") : tl("Open")}</button>
           <button style={btnSoft} onClick={() => openSchoolSoftware(s)}><School size={17} /> {tl("Open school software")}</button>
           {lead && !s.converted_school_id && (
             <button style={btn} onClick={() => { setConvertLead(s); setConvertForm({ name: s.name, plan: "Basic", admin_name: s.demo_contact_name || "", admin_username: s.demo_contact_email || "", admin_pin: "" }); }}>
@@ -115,7 +142,7 @@ export default function SuperAdminPage() {
       </div>
       {lead && (
         <label style={{ display: "block", marginTop: 10 }}>{tl("Lead status")}
-          <select style={input} value={s.lead_status || "New"} onChange={(e) => act(
+          <select style={input} disabled={busy} value={s.lead_status || "New"} onChange={(e) => act(
             () => fetchFromApi(`/super-admin/demo-leads/${s.id}`, { method: "PATCH", body: JSON.stringify({ lead_status: e.target.value }) }),
             "Lead updated.")}>
             {["New", "Contacted", "Interested", "Converted", "Not interested"].map((x) => <option key={x} value={x}>{tl(x)}</option>)}
@@ -138,23 +165,25 @@ export default function SuperAdminPage() {
             <h1 style={{ margin: 0, fontSize: "clamp(24px,4vw,32px)", lineHeight: 1.15, overflowWrap: "anywhere", color: "#F0FDFA" }}>{tl("Platform Control")}</h1>
             <p style={{ margin: "6px 0 0", color: "#CCFBF1" }}>{tl("You give school access. Each school stays separate.")}</p>
           </div>
-          <button style={{ ...btn, fontSize: 16, padding: "12px 22px" }} onClick={() => { setTab("schools"); setShowCreate(!showCreate); }}>{tl("Create school")}</button>
+          <button style={{ ...btn, fontSize: 16, padding: "12px 22px" }} onClick={() => { setTab("schools"); setShowCreate(!showCreate); }} aria-expanded={showCreate}>{showCreate ? tl("Close") : tl("Create school")}</button>
         </div>
         {error && <div style={{ ...card, borderColor: "#FCA5A5", color: "#991B1B" }}>{tl(error)}</div>}
         {notice && <div style={{ ...card, borderColor: "#6EE7B7", color: "#065F46" }}>{notice}</div>}
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
-          {counts.map(([label, value]: any) => (
-            <div key={label} style={{ ...card, marginBottom: 0, textAlign: "center", padding: "12px 10px", flex: "1 1 40%", boxSizing: "border-box" }}>
-              <div style={{ fontSize: 24, fontWeight: 800 }}>{value}</div>
-              <div style={{ color: "#475569" }}>{label}</div>
-            </div>
+          {counts.map((c: any) => (
+            <button type="button" key={c.label} onClick={c.go} aria-label={c.label}
+              style={{ ...card, marginBottom: 0, textAlign: "center", padding: "12px 10px", flex: "1 1 40%", boxSizing: "border-box", cursor: "pointer", fontFamily: "inherit", minHeight: 76 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, display: "block" }}>{c.value}</div>
+              <div style={{ color: "#0F766E", fontWeight: 700, display: "block" }}>{c.label} ›</div>
+            </button>
           ))}
+          {loading && !overview && <div style={{ ...card, marginBottom: 0, flex: "1 1 100%" }} role="status">{tl("Loading schools…")}</div>}
         </div>
 
 
         {showCreate && (
-          <div style={card}>
+          <div style={card} ref={createRef}>
             <h2 style={{ marginTop: 0 }}>{tl("Create school and school admin access")}</h2>
             <label>{tl("School name")}<input style={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
             <label>{tl("Plan")}<select style={input} value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>
@@ -163,15 +192,18 @@ export default function SuperAdminPage() {
             <label>{tl("School admin username")}<input style={input} value={form.admin_username} onChange={(e) => setForm({ ...form, admin_username: e.target.value })} /></label>
             <label>{tl("School admin PIN")}<input style={input} type="password" inputMode="numeric" value={form.admin_pin} onChange={(e) => setForm({ ...form, admin_pin: e.target.value })} /></label>
             <label>{tl("Phone")}<input style={input} value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} /></label>
-            <button style={btn} onClick={() => act(async () => {
-              await fetchFromApi("/super-admin/schools", { method: "POST", body: JSON.stringify(form) });
-              setShowCreate(false); setForm({ name: "", plan: "Trial", admin_name: "", admin_username: "", admin_pin: "", contact_phone: "" });
-            }, "School created.")}>{tl("Create school")}</button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button style={btn} disabled={busy} onClick={() => act(async () => {
+                await fetchFromApi("/super-admin/schools", { method: "POST", body: JSON.stringify(form) });
+                setShowCreate(false); setForm({ name: "", plan: "Trial", admin_name: "", admin_username: "", admin_pin: "", contact_phone: "" });
+              }, "School created.")}>{busy ? tl("Loading…") : tl("Create school")}</button>
+              <button style={btnSoft} disabled={busy} onClick={() => setShowCreate(false)}>{tl("Cancel")}</button>
+            </div>
           </div>
         )}
 
         {convertLead && (
-          <div style={{ ...card, borderColor: "#FDE68A", background: "#FFFBEB" }}>
+          <div ref={convertRef} style={{ ...card, borderColor: "#FDE68A", background: "#FFFBEB" }}>
             <h2 style={{ marginTop: 0 }}>{tl("Convert demo to a clean real school")}</h2>
             <p>{tl("Demo sample data stays in the demo. The real school starts clean.")}</p>
             <label>{tl("School name")}<input style={input} value={convertForm.name} onChange={(e) => setConvertForm({ ...convertForm, name: e.target.value })} /></label>
@@ -181,7 +213,7 @@ export default function SuperAdminPage() {
             <label>{tl("School admin username")}<input style={input} value={convertForm.admin_username} onChange={(e) => setConvertForm({ ...convertForm, admin_username: e.target.value })} /></label>
             <label>{tl("School admin PIN")}<input style={input} type="password" inputMode="numeric" value={convertForm.admin_pin} onChange={(e) => setConvertForm({ ...convertForm, admin_pin: e.target.value })} /></label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button style={btn} onClick={() => act(async () => {
+              <button style={btn} disabled={busy} onClick={() => act(async () => {
                 await fetchFromApi(`/super-admin/demo-leads/${convertLead.id}/convert`, { method: "POST", body: JSON.stringify(convertForm) });
                 setConvertLead(null);
               }, "Demo converted to a clean real school.")}>{tl("Convert")}</button>
@@ -197,25 +229,29 @@ export default function SuperAdminPage() {
               <select style={input} value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}>
                 <option value="all">{tl("All schools")}</option>
                 {["paid", "trial", "demo", "expired", "suspended"].map((x) => <option key={x} value={x}>{stateLabel(x)}</option>)}
+                <option value="expiring">{tl("Expiring")}</option>
               </select>
             </div>
-            {schools.length === 0 && <div style={card}>{tl("No schools found.")}</div>}
+            {loading && <div style={card} role="status" aria-live="polite">{tl("Loading schools…")}</div>}
+            {!loading && schools.length === 0 && <div style={card}>{tl("No schools found.")}</div>}
             {schools.map((s) => schoolCard(s))}
           </>
         )}
 
         {tab === "leads" && (<>
-          {leads.length === 0 && <div style={card}>{tl("No demo leads yet.")}</div>}
+          {loading && <div style={card} role="status">{tl("Loading schools…")}</div>}
+          {!loading && leads.length === 0 && <div style={card}>{tl("No demo leads yet.")}</div>}
           {leads.map((s) => schoolCard(s, true))}
         </>)}
 
         {tab === "tickets" && (<>
-          {tickets.length === 0 && <div style={card}>{tl("No support tickets yet.")}</div>}
+          {loading && <div style={card} role="status">{tl("Loading schools…")}</div>}
+          {!loading && tickets.length === 0 && <div style={card}>{tl("No support tickets yet.")}</div>}
           {tickets.map((t) => (
             <div key={t.id} style={card}>
               <strong>{t.title}</strong> <span style={chip}>{tl(t.status)}</span> <span style={chip}>{tl(t.priority)}</span>
               <div style={{ color: "#475569", margin: "6px 0" }}>{t.school_name} · {date(t.created_at)}{t.details ? ` · ${t.details}` : ""}</div>
-              <select style={input} value={t.status} onChange={(e) => act(
+              <select style={input} disabled={busy} value={t.status} onChange={(e) => act(
                 () => fetchFromApi(`/super-admin/tickets/${t.id}`, { method: "PATCH", body: JSON.stringify({ status: e.target.value }) }),
                 "Ticket updated.")}>
                 {["Open", "In progress", "Waiting for school", "Resolved", "Closed"].map((x) => <option key={x} value={x}>{tl(x)}</option>)}
@@ -226,7 +262,7 @@ export default function SuperAdminPage() {
 
         {tab === "audit" && (
           <div style={card}>
-            {audit.length === 0 && tl("No platform activity yet.")}
+            {loading ? tl("Loading schools…") : audit.length === 0 && tl("No platform activity yet.")}
             {audit.map((a) => (
               <div key={a.id} style={{ padding: "10px 0", borderBottom: "1px solid #F1F5F9" }}>
                 <strong>{tl(a.action)}</strong> · {a.school_name || ""} · {date(a.created_at)}
@@ -237,11 +273,15 @@ export default function SuperAdminPage() {
         )}
 
         {detail && (
-          <div style={{ ...card, borderColor: "#99F6E4", background: "#F0FDF9" }}>
+          <div role="presentation" onClick={() => setDetail(null)}
+            style={{ position: "fixed", inset: 0, zIndex: 90, background: "rgba(2,7,8,0.62)", display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "16px 12px" }}>
+          <div role="dialog" aria-modal="true" aria-label={detail.name} onClick={(e) => e.stopPropagation()}
+            style={{ ...card, borderColor: "#99F6E4", background: "#F0FDF9", width: "min(860px,100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", marginBottom: 0, boxSizing: "border-box" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <h2 style={{ margin: 0 }}>{detail.name}</h2>
-              <button style={btnSoft} onClick={() => setDetail(null)}>{tl("Close")}</button>
+              <button style={{ ...btnSoft, display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setDetail(null)} aria-label={tl("Close")}><X size={18} /> {tl("Close")}</button>
             </div>
+            {detailLoading && <p role="status" style={{ fontWeight: 700, color: "#0F766E" }}>{tl("Opening school…")}</p>}
             <p>{tl("Backup:")} {detail.backup?.last_download_at ? date(detail.backup.last_download_at) : tl("No backup downloaded yet")} · {tl("Google Drive:")} {detail.backup?.drive_connected ? tl("Connected") : tl("Not connected")}</p>
             <p>{tl("Students:")} {detail.students} · {tl("Staff users:")} {detail.users} · {tl("Plan:")} {tl(detail.plan)} · {tl("Expiry:")} {date(detail.plan_expires_at)} · {tl("Paid total:")} {money(detail.total_paid)}</p>
 
@@ -306,6 +346,7 @@ export default function SuperAdminPage() {
               await fetchFromApi("/super-admin/tickets", { method: "POST", body: JSON.stringify({ school_id: detail.id, ...ticketForm }) });
               setTicketForm({ title: "", details: "", priority: "Normal" });
             }, "Ticket created.")}>{tl("Create ticket")}</button>
+          </div>
           </div>
         )}
       </div>
