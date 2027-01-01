@@ -86,4 +86,20 @@ check("owner entry clear at top of chooser, demo name hidden in owner context", 
   assert.ok(login.includes("adminLogin}?next="), "next preserved to admin sign-in");
 });
 
+check("super admin buttons give visible feedback (2027-01-01)", () => {
+  const page = readFileSync(new URL("../app/super-admin/page.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes('role="dialog"') && page.includes('aria-modal="true"'), "Open shows visible modal, not offscreen detail");
+  assert.ok(page.includes("Opening school…") && page.includes("detailLoading"), "Open loading feedback");
+  assert.ok(page.includes('setStateFilter("paid")') && page.includes('setStateFilter("expiring")') && page.includes('setTab("leads")'), "stat cards navigate/filter");
+  assert.ok(page.includes("Loading schools…") && page.includes("!loading && schools.length === 0"), "no false empty while loading");
+  assert.ok(page.includes('onClick={() => setShowCreate(false)}>{tl("Cancel")}'), "create form Cancel");
+  const nav = readFileSync(new URL("../components/layout/Navbar.tsx", import.meta.url), "utf8");
+  assert.ok(nav.includes("Account menu") && nav.includes("navbar-account-menu"), "account chip opens menu");
+  assert.ok(nav.includes("/settings/users") && nav.includes('tl("Logout")'), "menu settings + logout");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.ok(css.includes(".app-navbar { flex-wrap: wrap"), "header wraps, no clip");
+  const ur = readFileSync(new URL("../lib/label-ur.ts", import.meta.url), "utf8");
+  assert.ok(ur.includes("Loading schools…") && ur.includes("Opening school…"), "Urdu loading labels");
+});
+
 console.log(`\n${passed} passed`);

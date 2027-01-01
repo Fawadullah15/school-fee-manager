@@ -30,7 +30,7 @@ export const PlatformSidebar: React.FC<PlatformSidebarProps> = ({
   isOpen = false, onClose, tab, onTab, onCreateSchool,
 }) => {
   const { tl } = useLanguage();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [contextName, setContextName] = useState("");
   useEffect(() => {
     setContextName(readSchoolContext(window.localStorage)?.name || "");
@@ -97,7 +97,10 @@ export const PlatformSidebar: React.FC<PlatformSidebarProps> = ({
             <div className="platform-footer-name">{user?.name || tl("Super Admin")}</div>
             <div className="platform-footer-role">{tl("Platform owner")}</div>
           </div>
-          <LogOut size={17} aria-hidden="true" className="platform-footer-hint" />
+          <button type="button" className="platform-footer-logout" aria-label={tl("Logout")} title={tl("Logout")}
+            onClick={async () => { await logout(); window.location.href = "/login"; }}>
+            <LogOut size={19} aria-hidden="true" />
+          </button>
         </div>
       </aside>
     </>

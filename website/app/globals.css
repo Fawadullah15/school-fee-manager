@@ -1736,3 +1736,33 @@ html[dir="rtl"] .platform-nav-head { letter-spacing: 0; text-transform: none; fo
   padding: 0.55rem 1.1rem; text-decoration: none; min-height: 44px;
   display: inline-flex; align-items: center;
 }
+
+/* Super Admin buttons fix 2027-01-01: account menu, header fit */
+.navbar-account { position: relative; }
+.navbar-user-btn { cursor: pointer; font-family: inherit; min-height: 48px; color: inherit; }
+.navbar-account-menu {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 80;
+  min-width: 220px; background: #fff; color: #141519; border: 1px solid #e2e8f0;
+  border-radius: 16px; box-shadow: 0 18px 44px rgba(2,7,8,0.28); padding: 6px;
+}
+.navbar-account-menu button {
+  display: flex; align-items: center; gap: 0.65rem; width: 100%; min-height: 48px;
+  padding: 0.65rem 0.85rem; border: none; background: transparent; border-radius: 12px;
+  font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: start;
+}
+.navbar-account-menu button:hover { background: #eef6f5; }
+.platform-footer-logout {
+  width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.10);
+  color: #f0fdfa; cursor: pointer;
+}
+.app-navbar { flex-wrap: wrap; row-gap: 0.5rem; }
+.app-navbar > div:first-child { flex: 1 1 220px; }
+.navbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 900px) { .navbar-date { display: none; } }
+@media (max-width: 640px) {
+  .app-navbar { padding: 0.65rem 0.8rem; }
+  .navbar-title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; }
+  .navbar-actions { gap: 0.45rem; }
+  .navbar-account-menu { min-width: min(240px, 86vw); }
+}

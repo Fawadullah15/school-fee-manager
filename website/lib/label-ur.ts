@@ -4564,7 +4564,7 @@ export const LABEL_UR_SUPER_ADMIN: Record<string, string> = {
   "Expiry:": "میعاد:", "{0} days left": "{0} دن باقی", "Paid total:": "کل ادا شدہ:",
   "Backup:": "بیک اپ:", "No backup downloaded yet": "ابھی بیک اپ ڈاؤن لوڈ نہیں ہوا",
   "Google Drive:": "گوگل ڈرائیو:", "Connected": "منسلک ہے", "Not connected": "منسلک نہیں",
-  "Open": "کھولیں", "Close": "بند کریں",
+  "Open": "کھولیں", "Close": "بند کریں", "Loading schools…": "اسکول لوڈ ہو رہے ہیں…", "Opening school…": "اسکول کھل رہا ہے…", "Account menu": "اکاؤنٹ مینو",
   "Open tickets count": "کھلے ٹکٹ", "Ticket updated.": "ٹکٹ اپ ڈیٹ ہو گیا۔",
   "In progress": "جاری ہے", "Waiting for school": "اسکول کا انتظار", "Resolved": "حل ہو گیا", "Closed": "بند",
   "Low": "کم", "Normal": "عام", "High": "زیادہ", "Urgent": "فوری",
