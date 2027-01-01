@@ -88,6 +88,9 @@ def world(client, db):
                          attendance_date="2026-01-05", status="Present", school_id=1),
     ])
     db.commit()
+    from backend.app.services.phase7b_service import update_modules as _um
+    for _sid in (1, school_b.id):
+        _um(db, _sid, {"store": True, "hostel": True, "inventory": True})
     _W.update(users); _W.update(school_b=school_b.id, student_id=student.id,
                                class_name=student.class_name)
     return _W

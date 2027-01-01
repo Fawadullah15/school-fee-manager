@@ -174,7 +174,12 @@ _MODULE_PREFIXES = [
     ("/api/v1/qr-attendance", "attendance"),
     ("/api/v1/exams", "exams"),
     ("/api/v1/exam-reports", "exams"),
-    ("/api/v1/online-exams", "exams"),
+    ("/api/v1/online-exams", "online_exams"),
+    ("/api/v1/teacher/online-exams", "online_exams"),
+    ("/api/v1/student/online-exams", "online_exams"),
+    ("/api/v1/store", "store"),
+    ("/api/v1/hostel", "hostel"),
+    ("/api/v1/behaviour", "behaviour"),
     ("/api/v1/transport", "transport"),
     ("/api/v1/payroll", "payroll"),
     ("/api/v1/timetable", "timetable"),
@@ -259,12 +264,12 @@ class ModuleToggleMiddleware(BaseHTTPMiddleware):
     @staticmethod
     def _enabled(school_id, module):
         from backend.app.db.session import SessionLocal
-        from backend.app.models.phase7b import ModuleToggle
+        from backend.app.models.phase7b import DEFAULT_OFF_MODULES, ModuleToggle
         db = SessionLocal()
         try:
             row = db.query(ModuleToggle).filter(
                 ModuleToggle.school_id == school_id,
                 ModuleToggle.module_key == module).first()
-            return True if row is None else bool(row.is_enabled)
+            return (module not in DEFAULT_OFF_MODULES) if row is None else bool(row.is_enabled)
         finally:
             db.close()

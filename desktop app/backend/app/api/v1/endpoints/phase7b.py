@@ -21,7 +21,7 @@ writes need Administrator.
 """
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.auth_deps import (
@@ -140,6 +140,28 @@ def get_modules(user: User = Depends(get_current_active_user),
                 db: Session = Depends(get_db)):
     sid = _sid(db, user)
     return {"school_id": sid, "modules": svc.get_modules(db, sid)}
+
+
+@customization_router.get("/modules/portal",
+                         summary="Module toggles for portal users")
+def get_portal_modules(authorization: Optional[str] = Header(None),
+                       db: Session = Depends(get_db)):
+    """Teacher/Student/Parent tokens carry school_id; staff tokens
+    resolve through their user row. Read-only, own school only."""
+    from backend.app.core.security import decode_access_token
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    payload = decode_access_token(token) if token else None
+    if not payload:
+        raise HTTPException(status_code=401, detail="Sign in required.")
+    school_id = payload.get("school_id")
+    if not school_id:
+        user = db.query(User).filter(
+            User.id == payload.get("uid")).first()
+        school_id = user.school_id if user else None
+    if not school_id:
+        raise HTTPException(status_code=401, detail="Sign in required.")
+    return {"school_id": school_id,
+            "modules": svc.get_modules(db, school_id)}
 
 
 @customization_router.put("/modules", summary="Update module toggles (admin)")

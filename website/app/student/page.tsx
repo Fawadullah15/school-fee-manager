@@ -18,7 +18,7 @@ import { roleT } from "@/lib/role-i18n";
 import {
   Rec, asList, fmtDate, initialTab, isDemoMode, langParam,
   normalizeAttendance, normalizeSubmission, portalFetch, postBody,
-  roleCall, rs,
+  fetchPortalModules, roleCall, rs,
 } from "@/lib/role-api";
 import { studentLogin } from "@/lib/phase7a-api";
 import { demoStudent } from "@/lib/role-demo";
@@ -32,7 +32,7 @@ import { mustChangePin } from "@/lib/pin-change";
 import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
 import StudentExams from "@/components/exams/StudentExams";
 
-const TABS = ["today", "homework", "results", "attendance", "material", "exams", "library", "notices", "notifications"];
+const TABS = ["today", "homework", "results", "attendance", "material", "exams", "library", "notices"];
 type T = ReturnType<typeof roleT>;
 
 export default function StudentPortalPage() {
@@ -56,6 +56,8 @@ export default function StudentPortalPage() {
   const [attendance, setAttendance] = useState<Rec | null>(null);
   const [exams, setExams] = useState<Rec[] | null>(null);
   const [library, setLibrary] = useState<Rec[] | null>(null);
+  const [modules, setModules] = useState<Record<string, boolean>>({});
+  useEffect(() => { if (token) fetchPortalModules(token, demo).then(setModules); }, [token, demo]);
 
   useEffect(() => {
     const lang = langParam();
@@ -290,10 +292,9 @@ export default function StudentPortalPage() {
         { id: "results", label: t("results"), icon: Award },
         { id: "attendance", label: t("attendance"), icon: CalendarCheck2 },
         { id: "material", label: t("material"), icon: BookMarked },
-        { id: "exams", label: tl("Online Exams"), icon: FileText },
-        { id: "library", label: t("library"), icon: Library },
+        ...(modules.online_exams ? [{ id: "exams", label: tl("Online Exams"), icon: FileText }] : []),
+        ...(modules.library ? [{ id: "library", label: t("library"), icon: Library }] : []),
         { id: "notices", label: t("notices"), icon: Bell, badge: notices.filter((n) => !n.is_read).length },
-        { id: "notifications", label: t("notifications"), icon: Inbox },
       ]}
       activeTab={tab}
       onTabChange={setTab}
@@ -400,8 +401,6 @@ export default function StudentPortalPage() {
             ))
           )}
         </section>
-      ) : tab === "notifications" ? (
-        <PortalNotificationsCard t={t} kind="student" token={token} demo={demo} />
       ) : (
         <PortalNoticesCard notices={notices} t={t} kind="student" token={token} demo={demo} markRead />
       )}

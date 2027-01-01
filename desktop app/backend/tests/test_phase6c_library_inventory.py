@@ -63,6 +63,9 @@ def world(client, db):
                  pin_hash=hash_pin("1234"), role=role, is_active=True,
                  school_id=sid)
         db.add(u); db.commit(); db.refresh(u); users[key] = u.username
+    from backend.app.services.phase7b_service import update_modules as _um
+    for _sid in (1, school_b.id):
+        _um(db, _sid, {"library": True, "inventory": True})
     _W.update(users); _W["school_b"] = school_b.id
     return _W
 

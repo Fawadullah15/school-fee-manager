@@ -32,7 +32,7 @@ import { AttendanceCard, ResultsCard } from "@/components/roles/ResultAttendance
 import { PortalNoticesCard, PortalNotificationsCard } from "@/components/roles/PortalInbox";
 import ParentExamResults from "@/components/exams/ParentExamResults";
 
-const TABS = ["home", "fees", "attendance", "results", "homework", "leave", "notices", "notifications", "chat"];
+const TABS = ["home", "fees", "attendance", "results", "homework", "leave", "notices", "chat"];
 type T = ReturnType<typeof roleT>;
 
 export default function ParentPortalPage() {
@@ -302,7 +302,6 @@ export default function ParentPortalPage() {
         { id: "homework", label: t("homework"), icon: NotebookPen, badge: childHomework.length },
         { id: "leave", label: t("leave"), icon: CalendarOff },
         { id: "notices", label: t("notices"), icon: Bell, badge: notices.filter((n) => !n.is_read).length },
-        { id: "notifications", label: t("notifications"), icon: Inbox },
         { id: "chat", label: t("chatOffice"), icon: MessageCircle },
       ]}
       activeTab={tab}
@@ -419,9 +418,6 @@ export default function ParentPortalPage() {
           )}
           {tab === "notices" && (
             <PortalNoticesCard notices={notices} t={t} kind="parent" token={token} demo={demo} markRead />
-          )}
-          {tab === "notifications" && (
-            <PortalNotificationsCard t={t} kind="parent" token={token} demo={demo} />
           )}
           {tab === "chat" && <ChatTab token={token} demo={demo} t={t} childId={childId} />}
         </>

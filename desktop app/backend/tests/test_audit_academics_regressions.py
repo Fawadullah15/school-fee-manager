@@ -33,6 +33,8 @@ def w(client, db):
                     class_name=CLS, section="A", admission_date=TODAY, monthly_fee=5000,
                     status="Active", school_id=1)
         db.add(s); db.commit(); db.refresh(s); return s
+    from backend.app.services.phase7b_service import update_modules as _um
+    _um(db, 1, {"library": True, "inventory": True, "store": True, "hostel": True, "behaviour": True, "online_exams": True})
     return {"c": client, "h": H(u.username), "s1": stu("Ali"), "s2": stu("Fatima")}
 
 def _stu_payload(**kw):

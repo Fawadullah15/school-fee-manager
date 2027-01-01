@@ -114,8 +114,9 @@ def test_theme_report_modules_and_isolation(client, world):
     assert r.status_code == 200 and r.json()["modules"]["library"] is False
     assert client.get("/api/v1/customization/modules/check/library",
                       headers=h).json()["enabled"] is False
+    # Minimal menu: library is off by default for the other school.
     assert client.get("/api/v1/customization/modules/check/library",
-                      headers=ho).json()["enabled"] is True
+                      headers=ho).json()["enabled"] is False
     assert client.post("/api/v1/customization/modules/check", headers=h,
                        json={"module": "exams"}).json()["enabled"] is True
     assert client.put("/api/v1/customization/modules", headers=h,
